@@ -44,10 +44,11 @@ svg:not(.board,.bild,.kurve,.fl){fill:none;stroke:currentColor;stroke-width:2;st
 .f1{background:var(--bg)}.f2{background:var(--card)}.f3{background:var(--blue);color:var(--on)}.f3 .sub{color:var(--on)}
 .fields>button:focus-visible{outline-offset:-6px}
 .role .f1{padding-top:calc(20px + var(--t))}
-.home .f1{justify-content:flex-start;padding-top:calc(76px + var(--t))}
-.home .f3{justify-content:flex-end;padding-bottom:calc(40px + var(--b))}
-.home .t1{position:relative;z-index:1}
-.deco{position:absolute;pointer-events:none;width:min(134vw,62vh);aspect-ratio:1;right:0;top:50%;transform:translate(50%,-50%) rotate(9deg)}
+.fk{background:#18226a}
+.home .f1,.home .fk,.home .f3{padding-block:0}
+.home .f1{padding-top:calc(44px + var(--t))}.home .f3{padding-bottom:var(--b)}
+.home .t1{position:relative;z-index:1;font-size:min(46px,11.8vw);white-space:nowrap}
+.deco{position:absolute;pointer-events:none;width:min(90vw,42vh);aspect-ratio:1;right:0;top:50%;transform:translate(52%,-50%) rotate(9deg)}
 
 /* Trainingsspiele */
 .train{display:flex;flex-direction:column}
@@ -140,8 +141,9 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
  .fields{flex-direction:row}
  .fields>button:where(:not(.back)){justify-content:flex-end;padding:40px 32px calc(48px + var(--b))}
  .fields .t1{font-size:clamp(28px,4.3vw,58px)}
- .home .f1,.home .f3{justify-content:flex-start;padding-top:calc(84px + var(--t))}
- .home .t1{font-size:clamp(32px,5.6vw,76px)}
+ .home .f1,.home .fk,.home .f3{justify-content:flex-start;padding:calc(84px + var(--t)) 0 0 3vw}
+ .home .f1{padding-left:calc(3vw + var(--l))}
+ .home .t1{font-size:min(4.4vw,64px)}
  .deco{right:50%;top:auto;bottom:0;width:min(74vh,56vw);transform:translate(50%,34%) rotate(9deg)}
  .picks{grid-template-columns:repeat(2,minmax(0,1fr))}
  .t2{font-size:clamp(28px,4.4vw,54px)}
@@ -187,7 +189,7 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
 }
 @media(orientation:landscape) and (max-height:599px){
  .fields>button:where(:not(.back)){padding:20px 22px 26px}
- .home .f1,.home .f3{padding-top:56px;padding-left:28px}
+ .home .f1,.home .fk,.home .f3{padding-top:56px}
  .deco{transform:translate(50%,46%) rotate(9deg)}
  .big{height:50px;font-size:19px}
  .train header{padding-block:4px 0}
@@ -215,7 +217,7 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
  .t3{font-size:38px}
  .sub,.fields small{font-size:23px}
  .fields>button:where(:not(.back)){padding-inline:52px}
- .deco{width:58vh}
+ .home .t1{font-size:min(78px,9.4vw)}.deco{width:46vh}
  .train header{padding:20px 36px 8px 24px}
  .picks{padding:14px 36px 36px;gap:16px}
  .pick{padding:30px 36px;border-radius:32px}
@@ -265,16 +267,12 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
 .big:not(.line):not(:disabled){background:linear-gradient(180deg,#7190ff,#4f70f5)}
 
 /* ---------- Alleine ---------- */
-.solo{display:grid;grid-template:"kopf kopf" auto "held held" minmax(150px,1.25fr) "frei uben" auto "bot bot" auto/1fr 1fr;gap:10px;padding:var(--t) calc(20px + var(--r)) calc(16px + var(--b)) calc(20px + var(--l))}
+.solo{display:grid;grid-template:"kopf kopf" auto "frei uben" minmax(110px,1fr) "bot bot" auto/1fr 1fr;gap:10px;padding:var(--t) calc(20px + var(--r)) calc(16px + var(--b)) calc(20px + var(--l))}
 .solo header{grid-area:kopf;margin:0 -8px;padding:12px 0 0}
-.held{grid-area:held;position:relative;overflow:hidden;border-radius:30px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;padding:18px 22px;text-align:start;isolation:isolate;min-height:0;transition:transform .12s}
-.held:active{transform:scale(.985)}
-.held>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-.held::before{content:"";position:absolute;inset:25% 0 0;z-index:-1;background:linear-gradient(180deg,#060a2400,#060a24d9 58%,#060a24f2)}
-.held .sub{color:#dbe2ff}
-.solo .free{background:var(--card);border-radius:24px;padding:14px 16px;text-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;min-height:84px;line-height:1.15;box-shadow:inset 0 1px 0 #ffffff12}
+.solo .free{position:relative;overflow:hidden;isolation:isolate;background:var(--card);border-radius:24px;padding:14px 16px;text-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;min-height:84px;line-height:1.15;box-shadow:inset 0 1px 0 #ffffff12}
 .solo .free span{font-size:20px;font-weight:600;letter-spacing:-.02em}.solo .free small{font-size:14.5px;color:var(--soft);line-height:1.25}
 .solo .drills{grid-area:uben}
+.solo .free .board{position:absolute;z-index:-1;top:14px;right:-5px;width:calc(100% + 5px);height:calc(100% - 92px)}.solo .drills .board{right:0}
 .bot{grid-area:bot;background:linear-gradient(180deg,#141d58,#0e1645);border-radius:30px;display:flex;flex-direction:column;align-items:center;padding:16px 18px 18px;text-align:center;box-shadow:inset 0 1px 0 #ffffff12}
 .bot .t3{font-size:23px}.bot .sub{font-size:16px}
 .pickbot{display:flex;align-items:center;justify-content:space-between;align-self:stretch}
@@ -358,8 +356,10 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
 
 @media(max-height:740px) and (orientation:portrait){.disc{margin-bottom:26px}.d{height:58px;border-radius:18px}.d b{font-size:24px}.who span:first-child{font-size:28px}.past button{height:32px}.more{min-height:32px;margin-top:6px}.cards{margin-top:8px}.cards .card>b{font-size:30px}.cards.tight .card>b{font-size:24px}.cards .card{padding-block:6px 7px}.duel .cards .card>b{font-size:42px}
  .bot .pills{padding:6px 0 10px}.solo .free{min-height:72px;padding:10px 14px}.solo{gap:8px}.bot{padding:12px 16px 14px}.pickbot .ib{height:58px}.pickbot b{font-size:72px}}
+@media(max-height:600px) and (orientation:portrait){.solo .free .board{display:none}}
 @media(orientation:landscape){
- .solo{grid-template:"kopf kopf" auto "held bot" minmax(0,1.6fr) "wahl bot" minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+ .solo{grid-template:"kopf kopf" auto "wahl bot" minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+ .solo .free .board{right:-7px;width:calc(100% + 7px)}.solo .drills .board{right:0}
  .solo .free{grid-area:wahl;margin-right:calc(50% + 7px)}.solo .drills{margin:0 0 0 calc(50% + 7px)}
  .bot{justify-content:center}.pickbot{flex:0 1 auto}
  .friends.lobby .list,.friends.online .list{grid-template-columns:1fr 1fr}
@@ -380,7 +380,7 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
 }
 @media(orientation:landscape) and (min-height:600px){
  .solo header,.friends header,.page>header{padding:20px 24px 8px 20px;gap:10px}.solo{padding:0 32px 32px;gap:18px}.solo header{padding:20px 0 0;margin:0 -12px}
- .held{border-radius:36px;padding:30px 34px}.solo .free{padding:22px 26px;border-radius:30px}.solo .free span{font-size:28px}.solo .free small{font-size:18px}
+ .solo .free{padding:22px 26px;border-radius:30px}.solo .free span{font-size:28px}.solo .free small{font-size:18px}
  .bot{border-radius:36px;padding:34px 40px}.bot .t3{font-size:32px}.bot .sub{font-size:20px}.pickbot b{font-size:min(15vw,26vh)}.pickbot .ib{height:120px;width:80px}.bot .pills{padding:22px 0}.bot .big{height:72px}
  .list{padding:12px 32px 32px}.tabs{padding:6px 32px 8px;max-width:640px}.tabs button{height:54px;font-size:19px}
  .friends .list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:minmax(118px,auto);gap:14px}.friends.online .list,.friends.lobby .list{gap:18px}
@@ -403,8 +403,8 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
  .free .card{min-width:150px}.big.skip{margin-top:14px;height:100px}
 }
 @media(orientation:landscape) and (max-height:599px){
- .solo{gap:10px;padding-block:0 12px}.solo header,.friends header,.page>header{padding-block:4px 0}.held{padding:12px 18px;border-radius:22px}.held .t2{font-size:28px}
- .solo .free{min-height:0;padding:8px 14px;border-radius:18px;justify-content:center}.solo .free span{font-size:17px}.solo .free small{display:none}
+ .solo{gap:10px;padding-block:0 12px}.solo header,.friends header,.page>header{padding-block:4px 0}
+ .solo .free{min-height:0;padding:8px 14px;border-radius:18px;padding-bottom:12px}.solo .free .board{top:10px;height:calc(100% - 54px)}.solo .free span{font-size:17px}.solo .free small{display:none}
  .bot{padding:8px 16px 12px;border-radius:22px}.bot .t3{font-size:19px}.pickbot b{font-size:58px}.pickbot .ib{height:56px}.bot .sub{font-size:14px}.bot .pills{padding:6px 0 8px}.pills button{height:36px;font-size:15px}.bot .big{height:46px;font-size:18px}
  .tabs{max-width:460px;padding-block:0 4px}.tabs button{height:38px}
  .friends .list{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(70px,auto);padding-block:4px}.friends footer{padding-block:4px 12px}.friends .pill,.friends footer .big{height:48px}
@@ -418,7 +418,7 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
 }
 @media(orientation:portrait) and (min-width:700px){
  .solo header,.friends header,.page>header{padding:20px 28px 8px 24px}.solo{padding:0 36px calc(36px + var(--b));gap:16px}.solo header{padding:20px 0 0;margin:0 -12px}
- .held{padding:32px 36px;border-radius:38px}.solo .free{padding:26px 28px;border-radius:32px;min-height:140px}.solo .free span{font-size:30px}.solo .free small{font-size:19px}
+ .solo .free{padding:26px 28px;border-radius:32px;min-height:140px}.solo .free span{font-size:30px}.solo .free small{font-size:19px}
  .bot{border-radius:38px;padding:34px 44px 36px}.bot .t3{font-size:34px}.bot .sub{font-size:22px}.pickbot b{font-size:170px}.pickbot .ib{height:130px;width:90px}.bot .pills{padding:20px 0 24px}.bot .big{height:76px}
  .list{padding:14px 36px 36px}.tabs{padding:6px 36px 10px}.tabs button{height:58px;font-size:21px}
  .friends .list{grid-auto-rows:minmax(120px,auto);gap:14px}.friends.online .list,.friends.lobby .list{gap:18px}.pl{padding:22px 26px;border-radius:28px}.pl span{font-size:34px}.pl small{font-size:19px}.card.add{font-size:22px;border-radius:28px;padding:0 26px}.friends footer{padding:12px 36px 36px}.friends .pill{height:76px;font-size:22px}

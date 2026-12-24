@@ -13,6 +13,8 @@
   };
   const btn = (a, label, icon, x = '') => `<button class="ib ${x}" data-a="${a}" aria-label="${label}">${icon}</button>`;
   const num = (v) => (v == null ? '–' : v.toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  // Zeichnung unter „Alleine“: ein Wurf und ein paar Trainingsziele
+  const WURF = [{ f: 'T14', p: [-99, -30], k: 0 }, { f: 'T14', p: [-97, -42], k: 1 }, { f: '12', p: [-72, -100], k: 2 }], ZIELE = ['D18', 'T13', 'D10', '2'];
   const OUT = { single: 'Single Out', double: 'Double Out', master: 'Master Out' };
   const IN = { single: 'Single In', double: 'Double In', master: 'Master In' };
   const STARTS = [101, 170, 201, 301, 501, 701, 1001];
@@ -88,6 +90,7 @@
 
     home: () => `<div class="scr fields home">${btn('go:role', 'Zurück', I.back, 'back')}
       <button class="f1" data-a="go:solo"><span class="t1">Ich spiele<br>alleine</span></button>
+      <button class="fk" data-a="karriere"><span class="t1">Ich spiele<br>Karriere</span></button>
       <button class="f3" data-a="go:friends"><span class="t1">Ich spiele<br>mit Freunden</span></button>
       <div class="deco">${Disc.svg({ nums: false })}</div></div>`,
 
@@ -100,11 +103,12 @@
       <button class="f1" data-a="oforget"><span class="t1">Neues Spiel</span></button></div>`,
 
     solo: () => {
-      const s = P.solo, b = Bot.BOTS[s.bot], m = K && Karriere.match(K);
+      // Eine Scheibe über beide Karten: links stecken Darts, rechts leuchten Ziele
+      const halb = (x, o) => Disc.svg({ ...o, nums: false, view: `${x} -176 176 352`, fit: x ? 'xMaxYMid meet' : 'xMinYMid meet' });
+      const s = P.solo, b = Bot.BOTS[s.bot];
       return `<div class="scr solo"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Alleine</h1>${btn('go:stats', 'Statistik', I.chart)}</header>
-      <button class="held" data-a="karriere">${KBild.scene(K ? KDaten.CHAPTERS[K.ch].k : 'bar')}<span class="t2">Karriere</span><span class="sub">${K ? `${esc(m.ev.name)}, ${KG && KG.visits.length ? 'Spiel läuft: ' : 'nächster Gegner: '}${esc(m.p.n)}` : 'Von der Kneipe bis zur Nummer 1 der Welt'}</span></button>
-      <button class="free" data-a="free"><span>Einfach werfen</span><small>Mit Ansager, ohne Gegner</small></button>
-      <button class="free drills" data-a="go:train"><span>Trainieren</span><small>Vier Spiele mit Rekord</small></button>
+      <button class="free" data-a="free">${halb(-176, { darts: WURF })}<span>Einfach werfen</span><small>Mit Ansager, ohne Gegner</small></button>
+      <button class="free drills" data-a="go:train">${halb(0, { goal: ZIELE })}<span>Trainieren</span><small>Vier Spiele mit Rekord</small></button>
       <section class="bot"><h2 class="t3">Gegen einen Bot</h2>
         <div class="pickbot"><button class="ib" data-a="bot:-1" aria-label="Schwächerer Bot" ${s.bot ? '' : 'disabled'}>${I.left}</button><b>${b.avg}</b><button class="ib" data-a="bot:1" aria-label="Stärkerer Bot" ${s.bot < Bot.BOTS.length - 1 ? '' : 'disabled'}>${I.right}</button></div>
         <span class="sub" role="status">${b.name}, Average ${b.avg}</span>

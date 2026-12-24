@@ -110,7 +110,7 @@
 
     function hub() {
       const k = K(), m = C.match(k), c = chap();
-      return `<div class="scr hub"><div class="kopfbild">${B.scene(c.k)}<div class="top">${btn('go:solo', 'Zurück', I.back)}<span class="geld">${euro(k.money)}</span>${btn('ksetup', 'Einstellungen', I.gear)}</div><div class="titel"><small>${esc(rankLine() === m.ev.name ? c.name : rankLine())}</small><h1>${esc(m.ev.name)}</h1><p>${esc(m.label)}${m.ev.ort ? ', ' + esc(m.ev.ort) : ''}</p></div></div>
+      return `<div class="scr hub"><div class="kopfbild">${B.scene(c.k)}<div class="top">${btn('go:home', 'Zurück', I.back)}<span class="geld">${euro(k.money)}</span>${btn('ksetup', 'Einstellungen', I.gear)}</div><div class="titel"><small>${esc(rankLine() === m.ev.name ? c.name : rankLine())}</small><h1>${esc(m.ev.name)}</h1><p>${esc(m.label)}${m.ev.ort ? ', ' + esc(m.ev.ort) : ''}</p></div></div>
         <div class="list k-${tab}">${{ heute: today, liste: ranking, zeitung: press, geld: money, vitrine: cabinet }[tab]()}</div>${nav()}</div>`;
     }
 
@@ -193,7 +193,7 @@
       views: { kneu: viewNew, karriere: hub, kvs: versus, kbericht: report },
       actions: {
         karriere: () => { if (!K()) return begin(); tab = 'heute'; if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
-        kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(K() ? 'karriere' : 'solo'); },
+        kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(K() ? 'karriere' : 'home'); },
         look: (k, d) => { const [, , l] = LOOK.find((x) => x[0] === k), i = l.indexOf(draft.look[k]); draft.look[k] = l[(i + Number(d) + l.length) % l.length]; X.render(); },
         klevel: (v) => { draft.level = v; X.render(); }, kform: (v) => { draft.form = Number(v); X.render(); }, klong: (v) => { draft.long = v; X.render(); }, kout: (v) => { draft.out = v; X.render(); },
         kstart: () => { const { known: _, ...o } = draft; X.K = C.neu(o, K()); X.KG = null; X.P.name = X.P.name || (draft.name === 'Du' ? '' : draft.name); X.keepP(); X.keepK(); X.dress(); tab = 'heute'; X.go('karriere'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
