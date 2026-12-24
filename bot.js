@@ -28,16 +28,27 @@
     return B.score([x + s * gauss(), y + s * gauss()]).name;
   }
 
+  // Streuung für jeden gewünschten Average (501, Double Out), aus vielen ausgezählten Spielen
+  const TABLE = [[12.7, 70], [16.8, 55], [21.6, 45], [25.1, 38], [29.8, 31.5], [34, 27], [39.9, 23], [45.4, 20], [52.4, 17], [60, 14.9], [67.4, 13], [76, 11.4], [84, 10], [90.7, 9], [96, 8.3], [102.1, 7.6], [105.9, 7], [112.1, 6.4]];
+  function spread(avg) {
+    const T = TABLE, n = T.length;
+    if (avg <= T[0][0]) return T[0][1];
+    if (avg >= T[n - 1][0]) return T[n - 1][1];
+    const i = T.findIndex(([a]) => a >= avg), [a0, s0] = T[i - 1], [a1, s1] = T[i];
+    return s0 + ((s1 - s0) * (avg - a0)) / (a1 - a0);
+  }
+
+  // s = Streuung, oder {s, d}: d = eigene Streuung auf ein Feld, das das Leg beendet
   function turn(p, rule, s) {
-    const out = [];
+    const out = [], S = typeof s === 'number' ? { s, d: s } : s;
     for (let i = 0; i < 3; i++) {
       const v = R.visit(p, rule, out);
       if (v.win || v.bust) break;
-      out.push(dart(aim(v, rule, 3 - i), s));
+      out.push(dart(aim(v, rule, 3 - i), v.open && R.oneDart(v.rest, rule.out) ? S.d : S.s));
     }
     return out;
   }
 
-  root.Bot = { BOTS, turn, aim };
+  root.Bot = { BOTS, turn, aim, spread };
   if (typeof module !== 'undefined') module.exports = root.Bot;
 })(typeof self !== 'undefined' ? self : globalThis);
