@@ -114,7 +114,7 @@
   // Was man freischalten kann. p = Preis, nur = nötiger Titel
   const SHOP = {
     board: [
-      { k: 'blau', n: 'Mitternacht', p: 0 }, { k: 'klassik', n: 'Klassiker', p: 150 }, { k: 'kneipe', n: 'Goldener Dart', p: 0, nur: 'bar', wie: 'Gewinn die Kneipenmeisterschaft' },
+      { k: 'klassik', n: 'Klassiker', p: 0 }, { k: 'blau', n: 'Mitternacht', p: 150 }, { k: 'kneipe', n: 'Goldener Dart', p: 0, nur: 'bar', wie: 'Gewinn die Kneipenmeisterschaft' },
       { k: 'eis', n: 'Nordlicht', p: 1200 }, { k: 'lava', n: 'Lava', p: 5000 }, { k: 'wald', n: 'Tannenwald', p: 12000 },
       { k: 'nacht', n: 'Neonnacht', p: 40000 }, { k: 'gold', n: 'Weltmeister', p: 0, nur: 'wm', wie: 'Gewinn die Weltmeisterschaft' },
     ],

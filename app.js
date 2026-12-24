@@ -35,11 +35,11 @@
   let St = Statistik.neu(), K = null, KG = null, O = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde
   stats.get().then((v) => { if (v && Statistik.ok(v.value)) St = v.value; });
   Promise.all([kstate.get(), kgame.get()]).then(([v, g]) => {
-    if (v && Karriere.ok(v.value)) { K = v.value; dress(); }
+    if (v && Karriere.ok(v.value)) { K = v.value; if (Karriere.klassisch(K)) keepK(); dress(); }
     if (K && g && g.value && Array.isArray(g.value.visits) && g.value.cfg && g.value.cfg.karriere === K.mid) KG = g.value;
     if (['home', 'solo'].includes(screen)) render();
   });
-  const dress = () => Disc.style(K ? K.use.board : 'blau', K ? K.use.flight : 'weiss'); // gewählte Scheibe und Flights gelten überall
+  const dress = () => { Disc.style(K ? K.use.board : 'klassik', K ? K.use.flight : 'weiss'); document.documentElement.style.setProperty('--ziel', Disc.ziel); }; // gewählte Scheibe und Flights gelten überall
   const keepK = () => kstate.set(K);
   let resume = null, R = {}; // R = Rekorde der Trainingsspiele
   const gotR = records.get().then((v) => {
@@ -154,7 +154,7 @@
   };
   // Bereiche aus eigenen Dateien. ctx = was sie von hier brauchen
   const ctx = {
-    app, esc, btn, num, I, IN, OUT, go: (s) => go(s), render: () => render(), start: (g) => start(g), open: (o) => open(o), close: () => close(), redraw: () => redraw(), keepP, keepK, dress,
+    app, esc, btn, num, I, IN, OUT, go: (s) => go(s), render: () => render(), start: (g) => start(g), open: (o) => open(o), close: () => close(), redraw: () => redraw(), keepP, keepK, dress, klein: () => klein(),
     get St() { return St; }, get P() { return P; }, get screen() { return screen; }, get X() { return X; },
     get K() { return K; }, set K(v) { K = v; }, get KG() { return KG; }, set KG(v) { KG = v; if (!v) kgame.set(null); }, get O() { return O; }, set O(v) { O = v; },
     change: (o, then) => change(o, then), ruleFields: (r) => ruleFields(r), matchFields: (m) => matchFields(m), seg: (...a) => seg(...a),
@@ -182,9 +182,22 @@
     if (m && was === screen) m.scrollTop = top;
     const again = f && was === screen && app.querySelector(`[data-a="${f}"]`);
     if (again) again.focus({ preventScroll: true });
+    buehne();
     if (screen === 'game') liven();
   }
   const go = (s) => { screen = s; render(); };
+  // Im Karrierespiel liegt der Spielort als Zeichnung hinter der App
+  const gross = matchMedia('(orientation:landscape) and (min-height:600px)'), klein = () => !gross.matches;
+  const spielort = () => (game && game.mode === 'karriere' && K && game.cfg.karriere === K.mid ? KU.ort() : null);
+  const leiste = document.querySelector('meta[name=theme-color]'), blau = leiste.content;
+  function buehne() {
+    const o = screen === 'game' ? spielort() : null, f = o || (screen === 'kvs' && K ? { k: Orte.ort(K.ev) } : null);
+    Orte.zeig(o && o.k, klein());
+    leiste.content = f ? Orte.FARBE[f.k].p2 : blau;
+    if (o) Orte.passt(app.querySelector('.disc .board'));
+  }
+  addEventListener('resize', () => buehne());
+  for (const m of [gross, matchMedia('(orientation:landscape)')]) m.addEventListener('change', () => { if (['game', 'kvs'].includes(screen)) render(); });
 
   // ---------- Kamera ----------
   const ready = () => C.status === 'ok';
@@ -623,10 +636,15 @@
   // ---------- Spielbildschirm ----------
   const draw = () => { if (screen === 'game') render(); };
   const chip = (d, i, x = '', goal = '', why = 'Finish') => `<button class="d ${d ? 'on' : goal ? 'goal' : ''}" ${x} aria-label="Dart ${i + 1}: ${d || (goal ? `offen, ${why} ${goal}` : 'offen')}"><b>${d === 'Aus' ? '0' : d || goal}</b><small>${d ? (d === 'Aus' ? 'Daneben' : Rules.pts(d)) : goal ? why : ''}</small></button>`;
-  const bar = (t) => {
+  const bar = (t, o, pull) => { // o = Spielort in der Karriere
     const bad = trouble(), stuck = skip && C.rid === skip && !away();
     const gone = online() && !O.net.up ? (O.host ? 'Lobby gerade nicht erreichbar' : 'Verbindung weg, ich versuche es weiter') : '';
-    return `<div class="bar"><span role="status" class="${bad || gone ? 'warn' : stuck ? 'hey' : ''}">${gone || bad || (stuck ? 'Zieh zuerst die Darts' : t)}</span>${canUndo() ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}${btn('camopen', 'Kamera ansehen', I.cam, bad ? 'bad' : '')}${btn('sound', Voice.on ? 'Ton ausschalten' : 'Ton einschalten', Voice.on ? I.snd : I.mute)}${btn('quit', 'Spiel beenden', I.x)}</div>`;
+    const icons = `${canUndo() ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}${btn('camopen', 'Kamera ansehen', I.cam, bad ? 'bad' : '')}${btn('sound', Voice.on ? 'Ton ausschalten' : 'Ton einschalten', Voice.on ? I.snd : I.mute)}${btn('quit', 'Spiel beenden', I.x)}`;
+    if (o) {
+      const [b, u] = bad ? [bad, o.n] : stuck ? ['Zieh zuerst die Darts', o.n] : pull || [o.n, `<i>${o.u}, </i>${t}`];
+      return `<div class="bar"><span role="status" class="${bad || stuck || pull ? 'hey' : ''}"><b>${b}</b><small>${u}</small></span><div class="ik">${icons}</div></div>`;
+    }
+    return `<div class="bar"><span role="status" class="${bad || gone ? 'warn' : stuck ? 'hey' : ''}">${gone || bad || (stuck ? 'Zieh zuerst die Darts' : t)}</span>${icons}</div>`;
   };
   const score = (p) => [game.cfg.sets > 1 ? sets(p.sets) : '', game.cfg.legs > 1 ? legs(p.legs) : ''].filter(Boolean).join(', ');
   // Gewonnene Legs als Punkte, davor die Sätze als Zahl
@@ -670,24 +688,25 @@
     const way = (!free && !far && v.open && !v.bust && !v.win && list.length < 3 && Rules.checkout(v.rest, 3 - list.length, me().out)) || [];
     const big = String(free ? (list.length ? v.sum : p.last ? p.last.sum : 0) : v.bust ? p.rest : v.rest);
     const next = c.players[(S.turn + 1) % n], pull = sure && !v.win && !far && C.status === 'ok' && !game.manual;
-    const top = pull ? (n > 1 && !free ? `Darts ziehen, dann ${isDu(next.name) || (online() && mineAt(next)) ? 'du' : esc(next.name)}` : 'Darts ziehen') : free ? 'Aufnahme ' + (p.n + 1) : 'Runde ' + S.round + (c.legs * c.sets > 1 ? ', Leg ' + S.leg : '');
+    const o = spielort(), wer = (i) => (o ? (c.players[i].ich ? o.ich : o.er) : null), fig = (i) => (o ? `<span class="fig">${wer(i).bild}</span>` : ''), runde = 'Runde ' + S.round + (c.legs * c.sets > 1 ? ', Leg ' + S.leg : '');
+    const top = o ? runde : pull ? (n > 1 && !free ? `Darts ziehen, dann ${isDu(next.name) || (online() && mineAt(next)) ? 'du' : esc(next.name)}` : 'Darts ziehen') : free ? 'Aufnahme ' + (p.n + 1) : runde;
     // Die letzten Aufnahmen, antippen zum Ändern
     const past = (q, o) => (q.log || []).slice(-3).map((x) => `<button data-a="visit:${x.i}" ${mineAt(o) ? '' : 'disabled'} class="${x.bust ? 'bust' : x.sum >= 100 ? 'ton' : ''}" aria-label="Aufnahme ${x.sum}, ändern">${x.bust ? '0' : x.sum}</button>`).join('');
     const facts = (q) => `<div class="facts"><span><b>${num(q.avg)}</b> Average</span>${free ? `<span><b>${q.high}</b> Höchste</span><span><b>${q.n}</b> Aufnahmen</span>` : `<span><b>${q.tries ? `${q.hits}/${q.tries}` : '–'}</b> Checkout</span><span><b>${q.high}</b> Höchste</span>`}</div>`;
     const sum = !free && list.length && !v.bust && !v.win ? `<em class="sum ${v.sum >= 100 ? 'ton' : ''}">${v.sum}</em>` : '';
     const off = (o) => online() && O.room && (O.room.players.find((x) => x.pid === o.pid) || {}).on === false;
-    const now = `<div class="now ${far ? 'far' : ''}"><button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !far && !free ? '' : 'disabled'}><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}<small>${off(me()) ? 'getrennt' : 'Average ' + num(p.avg)}</small></button>
+    const now = `<div class="now ${far ? 'far' : ''}"><button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !far && !free ? '' : 'disabled'}><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}${o && wer(S.turn).nick ? `<em>${wer(S.turn).nick}</em>` : ''}<small>${off(me()) ? 'getrennt' : 'Average ' + num(p.avg)}</small></button>${fig(S.turn)}
       <div class="num">${word ? `<b class="word">${word}</b>` : `<b data-v="${big}" data-l="${Math.max(2, big.length)}">${big}</b>`}${sum}</div><div class="more">${p.log && p.log.length && !free ? `<div class="past"><small>Zuletzt</small>${past(p, me())}</div>` : ''}${facts(p)}</div></div>`;
     const card = (i) => {
       const q = S.players[i], o = c.players[i], on = i === S.turn, sc = n > 2 ? score(q) : '';
-      return `<button class="card ${on ? 'on' : ''} ${off(o) ? 'off' : ''}" data-a="visit:${q.last && mineAt(o) ? q.last.i : -1}"><span>${esc(o.name)}</span>${n === 2 ? pips(q) : ''}<b>${on ? big : q.rest}</b><small>Ø ${num(q.avg)}${n === 2 && q.last ? `<i>zuletzt ${q.last.bust ? 0 : q.last.sum}</i>` : ''}${sc ? sc.split(', ').map((t) => `<i>${t}</i>`).join('') : ''}</small></button>`;
+      return `<button class="card ${on ? 'on' : ''} ${off(o) ? 'off' : ''}" data-a="visit:${q.last && mineAt(o) ? q.last.i : -1}"><span>${esc(o.name)}</span>${n === 2 ? pips(q) : ''}<b>${on ? big : q.rest}</b><small>Ø ${num(q.avg)}${n === 2 && q.last ? `<i>zuletzt ${q.last.bust ? 0 : q.last.sum}</i>` : ''}${sc ? sc.split(', ').map((t) => `<i>${t}</i>`).join('') : ''}</small>${fig(i)}</button>`;
     };
     // Zu zweit steht unten nur der Gegner, sonst alle auf ihrem festen Platz
     const cards = free ? game.visits.map((t, i) => [Rules.split(t), i]).reverse().slice(0, 30).map(([t, i]) => `<button class="card" data-a="visit:${i}"><b>${t.reduce((s, f) => s + Rules.pts(f), 0)}</b><small>${t.join(' ') || 'daneben'}</small></button>`).join('') || '<p class="hint">Wirf einfach los.</p>'
       : n === 2 ? card(1 - S.turn) : c.players.map((_, i) => card(i)).join('');
     const wait = online() && O.host && far && off(me()) ? `<button class="big skip" data-a="oskip:${esc(me().pid)}">Ohne ${esc(me().name)} weiter</button>` : '';
-    return `<div class="scr game ${free ? 'free' : n === 2 ? 'duel t' + S.turn : 'many'}" style="--n:${n}">${bar(top)}${now}
-      <div class="disc ${livePic() ? 'live' : ''}">${livePic() ? `<img alt="Live-Bild der Scheibe von ${esc(me().name)}" src="${O.pic.b}">` : Disc.svg({ darts: spots(list), goal: way, bot: far, fit: wide.matches ? 'xMidYMid meet' : 'xMaxYMin meet' })}<div class="flash" hidden></div></div>${wait || chips(list, way)}
+    return `<div class="scr game ${free ? 'free' : n === 2 ? 'duel' : 'many'} ${o ? 'ort' : ''}" style="--n:${n}${o ? ';' + Orte.stil(o.k) : ''}">${bar(top, o, pull && ['Darts ziehen', `Dann wirft ${esc(next.name)}`])}${now}
+      <div class="disc ${livePic() ? 'live' : ''}">${livePic() ? `<img alt="Live-Bild der Scheibe von ${esc(me().name)}" src="${O.pic.b}">` : Disc.svg({ darts: spots(list), goal: way, bot: far, fit: o || wide.matches ? 'xMidYMid meet' : 'xMaxYMin meet' })}<div class="flash" hidden></div></div>${wait || chips(list, way)}
       <div class="cards ${n > 6 ? 'tight' : ''}">${cards}</div></div>`;
   }
 
@@ -727,10 +746,13 @@
     hush();
     if (!v.bust && !v.win && v.sum !== 180) { if (v.sum >= 100) flash(v.sum); return; }
     const near = spots(darts()).pop(), [x, y] = (near && near.p) || [0, 0];
-    moment.className = v.bust ? 'bust' : v.win ? 'win' : 'max';
+    const o = spielort(), fest = o && !v.bust && (v.sum === 180 || !!me().ich); // am Spielort jubelt das Publikum
+    moment.style.cssText = o ? Orte.stil(o.k) : '';
+    moment.className = (o ? 'fest ' : '') + (v.bust ? 'bust' : v.win ? 'win' : 'max');
     moment.innerHTML = v.bust ? `<strong>Überworfen</strong><p>${drill() ? '' : `${esc(n)} ${isDu(n) ? 'bleibst' : 'bleibt'} bei ${v.rest}`}</p>`
       : v.win ? `${Disc.svg({ darts: near ? [near] : [], nums: false, view: `${x - 75} ${y - 70} 150 110`, fit: 'xMidYMid slice' })}<strong>${esc(text)}</strong>`
         : `${Disc.max()}<strong>180</strong><p><span>${free ? '' : esc(n)}</span><span>${free ? '' : 'Noch ' + v.rest}</span></p>`;
+    if (fest) moment.insertAdjacentHTML('beforeend', Orte.jubel(o.k, klein()));
     moment.hidden = false;
     clearTimeout(gone);
     gone = setTimeout(hush, v.win ? 3000 : 2300);

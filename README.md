@@ -25,6 +25,7 @@ Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http
 - `link.js`: Verbindung zweier Geräte über WebRTC, vermittelt vom öffentlichen PeerJS-Dienst
 - `online.js`, `online-ui.js`: Online-Lobby. Wer sie erstellt, hält den Spielstand, alle anderen schicken ihre Aufnahmen dorthin
 - `karriere.js`: Ablauf der Karriere ohne Oberfläche; `karriere-daten.js`, `karriere-texte.js`: Gegner, Turniere, Laden, Nachrichten; `karriere-figur.js`: Figuren und Baukasten; `karriere-pokale.js`: Pokale; `karriere-bild.js`: Bühnen, Konfetti, Logos; `karriere-ui.js`: Bildschirme. Alle Personen, Turniere und Firmen darin sind erfunden
+- `orte.js`: die zehn Spielorte der Karriere (Bühne, Farben, Publikum)
 - `statistik.js`, `statistik-ui.js`: Entwicklung, Trefferkarte, Sicherung
 - `store.js`: Speichern im Browser
 - `sammeln.js`, `sammeln/einrichten.sql`: freiwilliges Hochladen von Bildern fürs Training, nur mit Sammelwort (Speicher bei Supabase)

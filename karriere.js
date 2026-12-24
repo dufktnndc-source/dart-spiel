@@ -99,7 +99,7 @@
       ch: 0, step: 0, season: 1, tries: 0, qp: 0, money: 0, total: 0, mid: 1, week: 1, ev: null, pts: {}, best: null, rank: null,
       num: { m: 0, w: 0, l: 0, streak: 0, top: 0, krimi: 0, c180: 0, pts: 0, darts: 0, high: 0, fin: 0, titles: 0, bestavg: 0 }, h2h: {}, flag: { tobi: 0 },
       news: [], used: [], mail: [], cups: [], ach: {}, deals: [], offers: [], goals: 0, one: null, teile: parts(old),
-      own: old && old.own ? old.own : { board: ['blau'], flight: ['weiss'], shirt: ['glatt'] }, use: old && old.use ? { ...old.use } : { board: 'blau', flight: 'weiss', shirt: 'glatt' },
+      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['glatt'] }, use: old && old.use ? { ...old.use } : { board: 'klassik', flight: 'weiss', shirt: 'glatt' }, kl: 1,
     };
     mail(K, 'start');
     K.ev = event(K);
@@ -311,6 +311,14 @@
     return true;
   }
   const wear = (K, cat, k) => { if (!K.own[cat].includes(k)) return; K.use[cat] = k; if (cat === 'shirt' && K.look.kleid) K.look.kleid = 'trikot'; };
+  // Ältere Spielstände begannen mit der blauen Scheibe: einmal auf die klassische umstellen, die blaue bleibt im Besitz
+  function klassisch(K) {
+    if (K.kl) return false;
+    K.kl = 1;
+    if (!K.own.board.includes('klassik')) K.own.board.push('klassik');
+    if (K.use.board === 'blau') K.use.board = 'klassik';
+    return true;
+  }
   const give = (K, cat, k, rep) => { if (!K.own[cat].includes(k)) { K.own[cat].push(k); rep.gift.push([cat, k]); } };
 
   // ---------- Nach dem Spiel ----------
@@ -506,6 +514,6 @@
   const ok = (K) => !!K && K.v === 1 && typeof K.name === 'string' && K.level in LEVELS && Number.isFinite(K.form) && Number.isInteger(K.ch) && K.ch >= 0 && K.ch < 5 && !!K.ev && Array.isArray(K.news) && Array.isArray(K.mail) && Array.isArray(K.cups) && !!K.num && !!K.own && !!K.use && !!K.pts && !!K.look
     && K.mail.every((m) => T.MAIL[m.id]) && K.cups.every((c) => typeof c.n === 'string');
 
-  root.Karriere = { ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
+  root.Karriere = { klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
   if (typeof module !== 'undefined') module.exports = root.Karriere;
 })(typeof self !== 'undefined' ? self : globalThis);

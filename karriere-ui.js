@@ -3,7 +3,7 @@
   root.KarriereUI = (X) => {
     const C = Karriere, D = KDaten, T = KTexte, B = KBild, F = KFigur, { esc, btn, num, I } = X, euro = C.euro;
     const app = X.app;
-    let tab = 'heute', draft = null, step = 1, rep = null, shown = 0, ed = null, cupK = 'wm';
+    let tab = 'heute', draft = null, step = 1, rep = null, shown = 0, ed = null, cupK = 'wm', o1 = null;
     const K = () => X.K;
     const chap = () => D.CHAPTERS[K().ch];
     const pic = (id) => B.face(C.person(K(), id).look);
@@ -129,9 +129,9 @@
 
     // ---------- Vor dem Spiel ----------
     function versus() {
-      const k = K(), m = C.match(k), p = m.p, t = D.TRAITS[p.t], c = chap();
+      const k = K(), m = C.match(k), p = m.p, t = D.TRAITS[p.t];
       const run = X.KG && X.KG.visits.length > 0;
-      return `<div class="scr versus"><div class="kopfbild">${B.scene(c.k)}</div>${btn('go:karriere', 'Zurück', I.back, 'back')}
+      return `<div class="scr versus vor" style="${Orte.stil(Orte.ort(m.ev))}"><div class="kopfbild">${Orte.bild(Orte.ort(m.ev), innerWidth < innerHeight)}</div>${btn('go:karriere', 'Zurück', I.back, 'back')}
         <h1 class="t3">${esc(m.label)}<small>${esc(m.ev.name)}</small></h1>
         <div class="duo"><div class="ich">${pic('ich')}<b>${esc(k.name)}</b><small>${k.nick ? `„${esc(k.nick)}“` : rankOr('ich')}</small></div><strong>VS</strong><div>${B.face(p.look)}<b>${esc(p.n)}</b><small>${nickOf(p) || rankOr(m.id)}</small></div></div>
         <section class="box"><blockquote>${esc(m.line)}</blockquote><div class="facts2"><div><small>Stärke</small>${skillBar(p.w)}</div><div><small>Direkter Vergleich</small><b>${m.h[0] + m.h[1] ? `${m.h[0]}:${m.h[1]}` : 'Erstes Treffen'}</b></div></div>
@@ -312,6 +312,15 @@
         },
         kjubel: () => { shown++; X.render(); },
         kweiter: () => { tab = 'heute'; X.go('karriere'); },
+      },
+      // Was der Spielbildschirm vom laufenden Turnier wissen muss
+      ort: () => {
+        const k = K(), key = k.mid + k.name;
+        if (!o1 || o1.key !== key) {
+          const m = C.match(k), who = (id) => { const p = C.person(k, id); return { bild: B.figur(p.look, { kopf: true }), nick: nickOf(p) }; };
+          o1 = { key, k: Orte.ort(m.ev), n: esc(m.ev.name), u: esc(m.label), ich: who('ich'), er: who(m.id) };
+        }
+        return o1;
       },
       book, forfeit: () => { rep = C.forfeit(K()); shown = 0; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); },
     };
