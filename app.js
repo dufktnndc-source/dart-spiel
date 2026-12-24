@@ -559,7 +559,7 @@
     if (online()) return !darts().length && game.visits.length > 0 && human(game.visits.length - 1);
     if (isBot() || darts().length) return false; for (let i = game.visits.length - 1; i >= 0; i--) if (human(i)) return true; return false; };
   function undo() {
-    if (online()) { const i = game.visits.length - 1, c = fresh(); c.man = Rules.split(game.visits[i]); c.orig = rids.get(i) || null; want = { at: i, cur: c }; O.undo(i + 1); return; }
+    if (online()) { const i = game.visits.length - 1, c = fresh(); c.man = Rules.split(game.visits[i]); c.at = [...((game.spots && game.spots[i]) || [])]; c.orig = rids.get(i) || null; want = { at: i, cur: c }; O.undo(i + 1); return; }
     calm(); hush();
     let i = game.visits.length - 1;
     while (i >= 0 && !human(i)) i--;
@@ -573,6 +573,7 @@
     S = replay(game.cfg, game.visits);
     cur = fresh();
     cur.man = Rules.split(was);
+    cur.at = [...((game.spots && game.spots[i]) || [])]; // wo sie steckten, für die Trefferkarte
     cur.orig = rids.get(i) || null; // zu welchem Bild die Aufnahme gehört, falls jetzt korrigiert wird
     save();
     go('game');
@@ -670,7 +671,7 @@
     const facts = (q) => `<div class="facts"><span><b>${num(q.avg)}</b> Average</span>${free ? `<span><b>${q.high}</b> Höchste</span><span><b>${q.n}</b> Aufnahmen</span>` : `<span><b>${q.tries ? `${q.hits}/${q.tries}` : '–'}</b> Checkout</span><span><b>${q.high}</b> Höchste</span>`}</div>`;
     const sum = !free && list.length && !v.bust && !v.win ? `<em class="sum ${v.sum >= 100 ? 'ton' : ''}">${v.sum}</em>` : '';
     const off = (o) => online() && O.room && (O.room.players.find((x) => x.pid === o.pid) || {}).on === false;
-    const now = `<div class="now ${far ? 'far' : ''}"><button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !far && !free ? '' : 'disabled'}><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}<small>${off(me()) ? 'gerade nicht verbunden' : 'Average ' + num(p.avg)}</small></button>
+    const now = `<div class="now ${far ? 'far' : ''}"><button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !far && !free ? '' : 'disabled'}><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}<small>${off(me()) ? 'getrennt' : 'Average ' + num(p.avg)}</small></button>
       <div class="num">${word ? `<b class="word">${word}</b>` : `<b data-v="${big}" data-l="${Math.max(2, big.length)}">${big}</b>`}${sum}</div><div class="more">${p.log && p.log.length && !free ? `<div class="past"><small>Zuletzt</small>${past(p, me())}</div>` : ''}${facts(p)}</div></div>`;
     const card = (i) => {
       const q = S.players[i], o = c.players[i], on = i === S.turn, sc = n > 2 ? score(q) : '';
