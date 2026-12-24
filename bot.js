@@ -23,9 +23,10 @@
     return p.rest > 62 ? 'T20' : '1';
   }
 
-  function dart(target, s) {
-    const [x, y] = target === '25' ? [0, -12] : B.field(target).mm;
-    return B.score([x + s * gauss(), y + s * gauss()]).name;
+  function dart(target, s, pos) {
+    const [x, y] = target === '25' ? [0, -12] : B.field(target).mm, mm = [x + s * gauss(), y + s * gauss()];
+    if (pos) pos.push(mm.map(Math.round));
+    return B.score(mm).name;
   }
 
   // Streuung für jeden gewünschten Average (501, Double Out), aus vielen ausgezählten Spielen
@@ -38,13 +39,13 @@
     return s0 + ((s1 - s0) * (avg - a0)) / (a1 - a0);
   }
 
-  // s = Streuung, oder {s, d}: d = eigene Streuung auf ein Feld, das das Leg beendet
-  function turn(p, rule, s) {
+  // pos: hier landen die genauen Stellen. s = Streuung, oder {s, d}: d = eigene Streuung auf ein Feld, das das Leg beendet
+  function turn(p, rule, s, pos) {
     const out = [], S = typeof s === 'number' ? { s, d: s } : s;
     for (let i = 0; i < 3; i++) {
       const v = R.visit(p, rule, out);
       if (v.win || v.bust) break;
-      out.push(dart(aim(v, rule, 3 - i), v.open && R.oneDart(v.rest, rule.out) ? S.d : S.s));
+      out.push(dart(aim(v, rule, 3 - i), v.open && R.oneDart(v.rest, rule.out) ? S.d : S.s, pos));
     }
     return out;
   }

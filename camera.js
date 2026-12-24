@@ -164,6 +164,24 @@
     // Bild und Angaben zu einer Aufnahme, auch wenn sie noch steckt
     function picture(rid) { encode(rid); return pics.get(rid) || Promise.resolve(null); }
 
+    // ---------- Kleines Live-Bild: nur der Ausschnitt mit der Scheibe, nie der ganze Raum ----------
+    let tiny = null;
+    function thumb() {
+      if (!st.box || !st.cal || !shot.W) return null;
+      if (!tiny) { tiny = document.createElement('canvas'); tiny.width = tiny.height = 340; }
+      const x = tiny.getContext('2d'), k = 340 / st.box.s;
+      x.fillStyle = '#000'; x.fillRect(0, 0, 340, 340); x.imageSmoothingQuality = 'high';
+      x.drawImage(shot, -st.box.x * k, -st.box.y * k, shot.W * k, shot.H * k);
+      // alles außerhalb der Scheibe schwärzen
+      x.globalCompositeOperation = 'destination-in';
+      x.beginPath();
+      for (let a = 0; a < 360; a += 6) { const [px, py] = apply(st.cal.inv, polar(R.edge + 4, a)); x.lineTo((px - st.box.x) * k, (py - st.box.y) * k); }
+      x.fill();
+      x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#070c2b'; x.fillRect(0, 0, 340, 340);
+      x.globalCompositeOperation = 'source-over';
+      return tiny.toDataURL('image/jpeg', 0.6);
+    }
+
     // ---------- Kamera ----------
     let stream, live = 0, lock, camId, cams = [], wanted = false;
     const st = { box: null, cal: null, miss: 0, tries: 0 };
@@ -266,7 +284,7 @@
     }
 
     return {
-      load, start, stop, picture, cid,
+      load, start, stop, picture, thumb, cid,
       get on() { return !!stream; },
       get many() { return cams.length > 1; },
       swap() { if (cams.length > 1) start(cams[(cams.findIndex((c) => c.deviceId === camId) + 1) % cams.length].deviceId); },

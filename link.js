@@ -1,5 +1,6 @@
 // Verbindung zwischen filmendem Handy und Scoreboard: direkt von Gerät zu Gerät (WebRTC, Bibliothek PeerJS).
-// Der Vermittlungsdienst bringt die beiden über einen sechsstelligen Code zusammen. Übertragen werden nur Felder, nie Bilder.
+// Der Vermittlungsdienst bringt die beiden über einen sechsstelligen Code zusammen. Übertragen werden die Felder,
+// kleine Bilder der Scheibe nur, wenn das Scoreboard sie für das Live-Bild einer Online-Runde anfordert.
 // Das Handy schickt immer seinen ganzen aktuellen Stand; geht eine Nachricht verloren, gilt einfach die nächste.
 (function (root) {
   const obj = (v) => (v && typeof v === 'object' ? v : {});
@@ -27,8 +28,9 @@
   }
 
   // Seite des Scoreboards. tell({off, code, cam}): cam = Stand des Handys oder null
-  function board(tell) {
-    let peer = null, conn = null, who = null, cam = null, seen = 0, ended = false, up = false, shots = [], code = memo.get('code'), kept = okCode(code), tries = 0, t = 0;
+  // onPic(bild) bekommt die kleinen Bilder, solange picture(true) gilt
+  function board(tell, onPic) {
+    let want = false, piece = null, peer = null, conn = null, who = null, cam = null, seen = 0, ended = false, up = false, shots = [], code = memo.get('code'), kept = okCode(code), tries = 0, t = 0;
     const show = () => { if (!ended) tell({ off: !up && tries > 2 && !cam, code: up ? code : '', cam }); };
     const drop = () => { const c = conn; conn = null; if (c) c.close(); if (cam) { cam = null; show(); } };
     function take(c) {
@@ -39,9 +41,16 @@
         // Nur ein Handy zur selben Zeit. Dasselbe darf jederzeit neu verbinden, etwa nach einer Pause.
         if (c !== conn) { if (conn && who !== id) { c.send({ full: 1 }); setTimeout(() => c.close(), 500); return; } const old = conn; conn = c; who = id; if (old) old.close(); }
         seen = Date.now();
+        if (m.b) { // Bild in Stücken: [Nummer, Stück, Anzahl, Text]
+          const [k, i, n, s] = Array.isArray(m.b) ? m.b : [];
+          if (!want || typeof s !== 'string' || !(n > 0 && n < 9)) return;
+          if (i === 0) piece = { k, l: [] };
+          if (piece && piece.k === k && piece.l.length === i) { piece.l.push(s); if (piece.l.length === n) { const b = piece.l.join(''); piece = null; if (onPic) onPic(b); } }
+          return;
+        }
         const was = JSON.stringify(cam);
         cam = readCam(m);
-        c.send({ hi: 1, fix: shots });
+        c.send({ hi: 1, fix: shots, pic: want ? 1 : 0 });
         if (JSON.stringify(cam) !== was) show();
       });
       c.on('close', () => { if (c === conn) drop(); });
@@ -74,14 +83,16 @@
     open();
     return {
       // Welche Felder am Ende gezählt wurden, für ein Handy, das Bilder sammelt. Die letzten sechs gehen immer mit.
-      shot(f) { shots.push(f); while (shots.length > 6) shots.shift(); if (conn && conn.open) conn.send({ hi: 1, fix: shots }); },
+      shot(f) { shots.push(f); while (shots.length > 6) shots.shift(); if (conn && conn.open) conn.send({ hi: 1, fix: shots, pic: want ? 1 : 0 }); },
+      picture(on) { if (want === !!on) return; want = !!on; if (conn && conn.open) conn.send({ hi: 1, fix: shots, pic: want ? 1 : 0 }); },
       close() { ended = true; clearInterval(beat); clearTimeout(t); if (conn) conn.close(); if (peer) peer.destroy(); },
     };
   }
 
   // Seite des Handys. tell({off, joined, wrong}): wrong = 'code' (gibt es nicht) oder 'voll' (ein anderes Handy filmt schon)
   // onShot({rid, soll, korr}) je Aufnahme oder Korrektur genau einmal
-  function camera(code, tell, onShot) {
+  function camera(code, tell, onShot, onWant) {
+    let nr = 0;
     const done = new Set();
     const id = memo.get('id') || Math.random().toString(36).slice(2, 12);
     memo.set('id', id); memo.set('zu', code);
@@ -99,6 +110,7 @@
         m = obj(m); seen = Date.now();
         if (m.full) { state(false, 'voll'); conn = null; c.close(); later(6000); } else if (m.hi) {
           fails = 0; state(true, '');
+          if (onWant) onWant(!!m.pic);
           for (const f of (Array.isArray(m.fix) ? m.fix.slice(-6) : []).map(obj)) {
             if (!word(f.k) || !word(f.rid) || done.has(f.k)) continue;
             done.add(f.k);
@@ -134,10 +146,16 @@
     }, BEAT);
     open();
     return {
+      picture(b) {
+        if (!conn || !conn.open || !joined || (conn.dataChannel && conn.dataChannel.bufferedAmount > 60000)) return;
+        const n = Math.ceil(b.length / 12000);
+        nr++;
+        for (let i = 0; i < n && n < 9; i++) conn.send({ id, b: [nr, i, n, b.slice(i * 12000, (i + 1) * 12000)] });
+      },
       send(s) { last = { status: s.status, cid: s.cid, rid: s.rid, darts: s.darts }; send(); },
       close() { ended = true; clearInterval(beat); clearTimeout(t); if (conn) conn.close(); if (peer) peer.destroy(); },
     };
   }
 
-  root.Link = { board, camera, readCam, okCode, lastCode: () => memo.get('zu') || '' };
+  root.Link = { OPTIONS, board, camera, readCam, okCode, lastCode: () => memo.get('zu') || '' };
 })(self);

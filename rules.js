@@ -64,7 +64,7 @@
 
   function replay(cfg, visits) {
     const n = cfg.players.length;
-    const P = cfg.players.map((c) => ({ rest: c.start, open: c.free || c.in === 'single', pts: 0, darts: 0, hits: 0, tries: 0, legs: 0, sets: 0, won: 0, high: 0, n: 0, last: null }));
+    const P = cfg.players.map((c) => ({ rest: c.start, open: c.free || c.in === 'single', pts: 0, darts: 0, hits: 0, tries: 0, legs: 0, sets: 0, won: 0, high: 0, n: 0, last: null, log: [] }));
     const s = { players: P, turn: 0, leg: 1, inLeg: 0, round: 1, winner: null, legEnds: [] };
     let first = 0;
     visits.some((text, i) => {
@@ -76,6 +76,7 @@
       p.n++;
       p.rest = v.rest; p.open = v.open;
       p.last = { i, darts: split(text), sum: v.sum, bust: v.bust, win: v.win };
+      p.log = [...p.log.slice(-3), p.last];
       s.inLeg++;
       if (!v.win) { s.turn = (s.turn + 1) % n; s.round = Math.floor(s.inLeg / n) + 1; return false; }
       p.hits++; p.legs++; p.won++;

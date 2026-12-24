@@ -59,9 +59,15 @@
     return `<svg class="board" viewBox="${view || `${-r} ${-r} ${2 * r} ${2 * r}`}" preserveAspectRatio="${fit}" aria-hidden="true">${s}</svg>`;
   }
 
+  // Einzelne Felder einfärben, für die Trefferkarte: fill(Feld) liefert eine Farbe oder ''
+  function shade(fill) {
+    const name = { I: '', O: '', T: 'T', D: 'D' };
+    return PATHS.map((p) => { const c = fill(name[p.k] + p.n); return c ? `<path d="${p.d}" fill="${c}"/>` : ''; }).join('') + ['25', 'Bull'].map((f, i) => { const c = fill(f); return c ? `<circle r="${i ? 7.4 : 16.7}" fill="${c}"/>` : ''; }).join('');
+  }
+
   // Drei Darts in der Triple 20, ganz nah
   const max = () => `<svg class="board" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(590 1490) scale(10.4)">${plain}<path d="${PATHS.find((q) => q.n === 20 && q.k === 'T').d}" fill="#fff"/></g>${[[455, 412, 8], [590, 432, -3], [728, 408, -14]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) scale(5) rotate(${r})"><g class="dart"><path d="M2 5L10 62 22 60Z" fill="#000" opacity=".3" transform="rotate(-16)"/><path d="M0 0V20" stroke="#0b1550" stroke-width="1.8"/><path d="M-2.6 16h5.2l.8 24h-6.8z" fill="#8c9cf0"/><path d="M0 40V52" stroke="#8c9cf0" stroke-width="2.4"/><path d="M0 46L-11 55V72L0 66Z" fill="#ff7a5c"/><path d="M0 46L11 55V72L0 66Z" fill="#ffb3a1"/></g></g>`).join('')}</svg>`;
 
-  root.Disc = { svg, spot, max, style, as, THEMES, FLIGHTS };
+  root.Disc = { svg, spot, max, style, as, shade, THEMES, FLIGHTS };
   if (typeof module !== 'undefined') module.exports = root.Disc;
 })(typeof self !== 'undefined' ? self : globalThis);
