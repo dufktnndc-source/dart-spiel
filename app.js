@@ -670,7 +670,7 @@
     const facts = (q) => `<div class="facts"><span><b>${num(q.avg)}</b> Average</span>${free ? `<span><b>${q.high}</b> Höchste</span><span><b>${q.n}</b> Aufnahmen</span>` : `<span><b>${q.tries ? `${q.hits}/${q.tries}` : '–'}</b> Checkout</span><span><b>${q.high}</b> Höchste</span>`}</div>`;
     const sum = !free && list.length && !v.bust && !v.win ? `<em class="sum ${v.sum >= 100 ? 'ton' : ''}">${v.sum}</em>` : '';
     const off = (o) => online() && O.room && (O.room.players.find((x) => x.pid === o.pid) || {}).on === false;
-    const now = `<div class="now ${far ? 'far' : ''}"><div class="who"><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}<small>${off(me()) ? 'gerade nicht verbunden' : 'Average ' + num(p.avg)}</small></div>
+    const now = `<div class="now ${far ? 'far' : ''}"><button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !far && !free ? '' : 'disabled'}><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}<small>${off(me()) ? 'gerade nicht verbunden' : 'Average ' + num(p.avg)}</small></button>
       <div class="num">${word ? `<b class="word">${word}</b>` : `<b data-v="${big}" data-l="${Math.max(2, big.length)}">${big}</b>`}${sum}</div><div class="more">${p.log && p.log.length && !free ? `<div class="past"><small>Zuletzt</small>${past(p, me())}</div>` : ''}${facts(p)}</div></div>`;
     const card = (i) => {
       const q = S.players[i], o = c.players[i], on = i === S.turn, sc = n > 2 ? score(q) : '';

@@ -39,7 +39,9 @@
     const TABS = [['heute', 'Heute', '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.500"/>'], ['liste', 'Rangliste', '<path d="M4 20v-6h5v6M9.500 20V8h5v12M15 20v-9h5v9"/>'], ['zeitung', 'Zeitung', '<path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7.500 9h6M7.500 12.500h6M7.500 16h4"/>'], ['geld', 'Geld', '<path d="M4 8h16v11H4zM4 8l11-4v4M16 13.500h1"/>'], ['vitrine', 'Vitrine', '<path d="M8 4h8v5a4 4 0 01-8 0zM8 5.500H4.500c0 3 1 4.500 3.700 4.700M16 5.500h3.500c0 3-1 4.500-3.700 4.700M12 13v4M8.500 20h7M9.500 17h5"/>']];
     const unread = () => K().mail.filter((m) => m.neu).length + K().news.filter((n) => n.neu).length;
     const nav = () => `<nav class="ktabs">${TABS.map(([k, t, d]) => `<button data-a="ktab:${k}" ${k === tab ? 'aria-current="page"' : ''}><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${t}</span>${k === 'geld' && K().offers.length ? '<i class="dot"></i>' : k === 'zeitung' && unread() ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>`;
-    const way = () => `<ol class="weg" aria-label="Dein Weg">${D.CHAPTERS.map((c, i) => `<li class="${i < K().ch || (K().one && i > 2) ? 'done' : i === K().ch ? 'hier' : ''}"><i>${i < K().ch ? I.check : ''}</i><span>${['Bar', 'Liga', 'Quali', 'Tour', 'WM'][i]}</span></li>`).join('')}</ol>`;
+    const champion = () => K().cups.some((c) => c.k === 'wm');
+    const aim = () => (K().one ? (K().rank === 1 ? 'Verteidige Platz 1' : 'Hol dir Platz 1 zurück') + (champion() ? '' : ' und werde Weltmeister') : chap().ziel);
+    const way = () => `<ol class="weg" aria-label="Dein Weg">${D.CHAPTERS.map((c, i) => [i, i < K().ch || (i === 4 && champion())]).map(([i, ok]) => `<li class="${ok ? 'done' : i === K().ch ? 'hier' : ''}"><i>${ok ? I.check : ''}</i><span>${['Bar', 'Liga', 'Quali', 'Tour', 'WM'][i]}</span></li>`).join('')}</ol>`;
     const rankLine = () => (K().ch >= 3 ? `Weltrangliste: Platz ${K().rank}` : K().ch === 2 ? `${K().qp} von 5 Punkten` : chap().sub);
 
     function msg(m) {
@@ -55,7 +57,7 @@
       return `<section class="match box"><div class="vs"><div>${pic('ich')}<b>${esc(k.name)}</b></div><i>gegen</i><button data-a="kperson:${m.id}">${B.face(m.p.look)}<b>${esc(m.p.n)}</b></button></div>
           <p class="sub">${legsText(m.f)}, ${m.f.start}, ungefähr ${m.min} Minuten</p>
           <button class="big" data-a="kvs">${run ? 'Weiterspielen' : 'Zum Spiel'}</button>${ko ? `<button class="link" data-a="kbaum">${m.ev.type === 'liga' ? 'Tabelle ansehen' : 'Turnierbaum ansehen'}</button>` : ''}</section>
-        <section class="box ziel"><h2>Dein Ziel</h2><p>${esc(chap().ziel)}</p>${way()}</section>
+        <section class="box ziel"><h2>Dein Ziel</h2><p>${esc(aim())}</p>${way()}</section>
         ${waits.length ? `<div class="msgs">${waits.map(msg).join('')}</div>` : ''}
         ${k.offers.length ? `<button class="card tipp" data-a="ktab:geld">${B.logo(D.SPONSORS[k.offers[0].s].z, D.SPONSORS[k.offers[0].s].c)}<span><b>Ein Sponsor will dich</b><small>Zwei Angebote liegen bereit</small></span></button>` : ''}
         ${n ? paper(n) : ''}`;
@@ -128,10 +130,10 @@
 
     // ---------- Nach dem Spiel ----------
     function report() {
-      const k = K(), r = rep.r, m = rep.m, o = rep.over, up = rep.up, scene = up ? D.CHAPTERS[up].k : null;
+      const k = K(), r = rep.r, m = rep.m, o = rep.over, up = rep.up, scene = up ? D.CHAPTERS[up - 1].k : null;
       const place = !o ? '' : o.type === 'liga' ? `Platz ${o.stage + 1} in der Liga` : o.type === 'einzel' ? '' : o.won ? `Sieg: ${o.name}` : `Aus im ${['', 'Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfinale'][o.stage] || ''}`.replace(/Aus im $/, o.stage === 5 ? 'Aus in der Runde der 32' : 'Aus in der Runde der 64');
       const st = (a, b, n) => `<tr><td>${a}</td><th>${n}</th><td>${b}</td></tr>`;
-      if (rep.crown && !shown) return `<div class="scr krone"><div class="kopfbild">${B.scene('wm')}</div><div class="portrait">${B.face({ ...k.look, m: 'krone' })}</div><h1>Nummer 1<br>der Welt</h1><p>${esc(k.name)}, nach ${k.one.m} Spielen von der Kneipe bis ganz nach oben.</p><button class="big" data-a="kjubel">Weiter</button></div>`;
+      if (rep.crown && !shown) return `<div class="scr krone"><div class="kopfbild">${B.scene('wm')}</div><div class="portrait"><svg class="bild reif" viewBox="0 0 100 64" aria-hidden="true"><path d="M8 58L2 14l24 20L50 4l24 30 24-20-6 44z" fill="#ffc857"/><path d="M8 58l2-12h80l2 12z" fill="#d9992b"/><circle cx="50" cy="26" r="5" fill="#ff7a5c"/></svg>${B.face({ ...k.look, m: 'krone' })}</div><h1>Nummer 1<br>der Welt</h1><p>${esc(k.name)}, nach ${k.one.m} Spielen von der Kneipe bis ganz nach oben.</p><button class="big" data-a="kjubel">Weiter</button></div>`;
       return `<div class="scr page bericht ${r.won ? 'gut' : ''}"><div class="kopfbild">${B.scene(scene || D.CHAPTERS[o && o.k === 'wm' ? 4 : Math.min(k.ch, 4)].k)}<div class="titel"><small>${esc(m.ev.name)}, ${esc(m.label)}</small><h1>${r.won ? 'Gewonnen' : 'Verloren'}</h1><p>${m.f.sets > 1 ? `${r.sa}:${r.sb}` : `${r.la}:${r.lb}`} gegen ${esc(m.p.n)}</p></div></div><div class="list">
         ${rep.cup ? `<section class="box pokalbox">${B.cup(rep.cup)}<div><h2>${o.type === 'liga' ? 'Meister der Kreisliga' : esc(o.name)}</h2><p class="sub">Dieser Pokal steht jetzt in deiner Vitrine.</p></div></section>` : place ? `<section class="box"><h2>${esc(place)}</h2>${o.k === 'quali' ? `<p class="sub">${o.pts} ${o.pts === 1 ? 'Punkt' : 'Punkte'} an diesem Tag, ${Math.min(5, k.qp)} von 5 insgesamt.</p>` : ''}${o.pts && o.k !== 'quali' ? `<p class="sub">${o.pts.toLocaleString('de-DE')} Punkte für die Weltrangliste</p>` : ''}${rep.m.ev.type === 'ko' || o.type === 'liga' ? '<button class="link" data-a="kbaum:last">Alle Ergebnisse</button>' : ''}</section>` : ''}
         ${up ? `<section class="box aufstieg"><small>Neues Kapitel</small><h2>${D.CHAPTERS[up].name}</h2><p class="sub">${D.CHAPTERS[up].ziel}</p></section>` : ''}
