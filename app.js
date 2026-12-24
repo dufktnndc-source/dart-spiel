@@ -9,6 +9,7 @@
     snd: ic('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9.5a3.5 3.5 0 010 5M18 7a7 7 0 010 10"/>'), mute: ic('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 10l5 5M21 10l-5 5"/>'),
     undo: ic('<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-4"/>'), cam: ic('<path d="M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.2"/>'),
     next: ic('<path d="M5 12h14M13 6l6 6-6 6"/>', 32), chart: ic('<path d="M4 19h16M6.500 15l4-5 3.500 3 5-7"/>'), share: ic('<path d="M12 15V4M8 8l4-4 4 4M6 12v7h12v-7"/>', 22), gear: ic('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+    dice: ic('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.800"/>', 24), edit: ic('<path d="M5 19l1-4L16 5l3 3L9 18z"/>', 18),
     check: ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 22), lock: ic('<path d="M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z"/>', 18), up: ic('<path d="M12 19V6M6 12l6-6 6 6"/>', 18), down: ic('<path d="M12 5v13M6 12l6 6 6-6"/>', 18),
   };
   const btn = (a, label, icon, x = '') => `<button class="ib ${x}" data-a="${a}" aria-label="${label}">${icon}</button>`;

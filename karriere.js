@@ -49,7 +49,7 @@
   }
   const phase = (K) => (K.ch < 3 ? K.ch : Math.min(5, 2 + K.season));
   function person(K, id) {
-    if (id === ICH) return { id, n: K.name, nick: K.nick, nat: '', w: 0, look: { ...K.look, m: K.use.shirt } };
+    if (id === ICH) return { id, n: K.name, nick: K.nick, nat: '', w: 0, look: { ...K.look, m: K.use.shirt, name: K.name, ich: true } };
     const c = D.CAST[id];
     if (!c) { const g = crowd(K.seed)[id]; return { ...g, w: g.w + (hash(K.seed + id + K.season) - 0.5) * 5 }; }
     let w = D.GROW[id] ? D.GROW[id][phase(K)] || c.w : c.w;
@@ -98,7 +98,7 @@
       v: 1, seed, r: seed, name: o.name, nick: o.nick || '', look: o.look, level: o.level, long: o.long || 'normal', out: o.out || 'double', form: clamp(o.form || 35, 12, 105),
       ch: 0, step: 0, season: 1, tries: 0, qp: 0, money: 0, total: 0, mid: 1, week: 1, ev: null, pts: {}, best: null, rank: null,
       num: { m: 0, w: 0, l: 0, streak: 0, top: 0, krimi: 0, c180: 0, pts: 0, darts: 0, high: 0, fin: 0, titles: 0, bestavg: 0 }, h2h: {}, flag: { tobi: 0 },
-      news: [], used: [], mail: [], cups: [], ach: {}, deals: [], offers: [], goals: 0, one: null,
+      news: [], used: [], mail: [], cups: [], ach: {}, deals: [], offers: [], goals: 0, one: null, teile: parts(old),
       own: old && old.own ? old.own : { board: ['blau'], flight: ['weiss'], shirt: ['glatt'] }, use: old && old.use ? { ...old.use } : { board: 'blau', flight: 'weiss', shirt: 'glatt' },
     };
     mail(K, 'start');
@@ -297,6 +297,9 @@
     ach(K, 'sponsor', rep);
     return { ...rep, hand: o.hand };
   }
+  // Besondere Teile für die Figur: verdient bleibt verdient, auch in einer neuen Karriere
+  const parts = (K) => (K ? D.TEILE.map((t) => t.k).filter((k) => (Array.isArray(K.teile) && K.teile.includes(k)) || K.ach[D.TEILE.find((t) => t.k === k).ach]) : []);
+  function dressUp(K, look, m) { K.look = look; if (K.own.shirt.includes(m)) K.use.shirt = m; }
   const refuse = (K) => { K.offers = []; };
   const goalText = (o) => GOAL[o.ziel](o.n);
 
@@ -304,16 +307,16 @@
   function buy(K, cat, k) {
     const it = D.SHOP[cat].find((x) => x.k === k);
     if (!it || it.nur || K.own[cat].includes(k) || K.money < it.p) return false;
-    K.money -= it.p; K.own[cat].push(k); K.use[cat] = k;
+    K.money -= it.p; K.own[cat].push(k); wear(K, cat, k);
     return true;
   }
-  const wear = (K, cat, k) => { if (K.own[cat].includes(k)) K.use[cat] = k; };
+  const wear = (K, cat, k) => { if (!K.own[cat].includes(k)) return; K.use[cat] = k; if (cat === 'shirt' && K.look.kleid) K.look.kleid = 'trikot'; };
   const give = (K, cat, k, rep) => { if (!K.own[cat].includes(k)) { K.own[cat].push(k); rep.gift.push([cat, k]); } };
 
   // ---------- Nach dem Spiel ----------
   // r aus result(). Ändert K und liefert, was der Bildschirm danach zeigt.
   function finish(K, r) {
-    const m = match(K), ev = K.ev, p = m.p, N = K.num, before = K.rank, rep = { won: r.won, m, r, money: [], ach: [], gift: [], news: null, up: null, over: null, rank: null };
+    const m = match(K), ev = K.ev, p = m.p, N = K.num, before = K.rank, rep = { won: r.won, m, r, money: [], ach: [], gift: [], news: null, up: null, over: null, rank: null, had: parts(K) };
     const v = { gegner: p.n, gnick: p.nick ? `„${p.nick}“` : p.n, stand: K.ev.type && m.f.sets > 1 ? `${r.sa}:${r.sb}` : `${r.la}:${r.lb}`, avg: r.avg.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), event: ev.name, ort: ev.ort, finish: r.fin };
     const pay = (t, n) => { n = nice(n); if (n > 0) { rep.money.push([t, n]); K.money += n; K.total += n; } };
 
@@ -394,7 +397,7 @@
     if (ev.type === 'ko') pay('Preisgeld', ev.geld * GELD[stage]);
     else if (ev.type === 'einzel' && won) pay('Preisgeld', ev.geld);
     else if (ev.type === 'liga' && stage < 3) pay('Ligaprämie', [500, 300, 150][stage]);
-    if (won && ev.type === 'ko' && ev.cup && ev.k !== 'quali') { K.cups.unshift({ k: ev.k, n: ev.name, c: ev.cup, d: when(K), g: v.gegner }); K.num.titles++; rep.cup = ev.cup; }
+    if (won && ev.type === 'ko' && ev.cup && ev.k !== 'quali') { K.cups.unshift({ k: ev.k, n: ev.name, c: ev.cup, d: when(K), g: v.gegner, x: { id: rep.m.id, s: v.stand, avg: rep.r.avg, fin: rep.r.fin } }); K.num.titles++; rep.cup = ev.cup; }
     if (ev.type === 'liga' && won) { K.cups.unshift({ k: 'liga', n: 'Meister der Kreisliga', c: 'schale', d: when(K), g: '' }); rep.cup = 'schale'; }
     K.week += 2;
     const say = (kind, x) => { rep.news = news(K, kind, { ...v, ...x }); };
@@ -503,6 +506,6 @@
   const ok = (K) => !!K && K.v === 1 && typeof K.name === 'string' && K.level in LEVELS && Number.isFinite(K.form) && Number.isInteger(K.ch) && K.ch >= 0 && K.ch < 5 && !!K.ev && Array.isArray(K.news) && Array.isArray(K.mail) && Array.isArray(K.cups) && !!K.num && !!K.own && !!K.use && !!K.pts && !!K.look
     && K.mail.every((m) => T.MAIL[m.id]) && K.cups.every((c) => typeof c.n === 'string');
 
-  root.Karriere = { ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
+  root.Karriere = { ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
   if (typeof module !== 'undefined') module.exports = root.Karriere;
 })(typeof self !== 'undefined' ? self : globalThis);
