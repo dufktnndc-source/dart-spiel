@@ -1,0 +1,767 @@
+{
+  const $ = (id) => document.getElementById(id);
+  const app = $('app'), sheet = $('sheet'), stage = $('stage');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const ic = (d, s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const I = {
+    back: ic('<path d="M19 12H5M11 6l-6 6 6 6"/>'), left: ic('<path d="M15 5l-7 7 7 7"/>', 40), right: ic('<path d="M9 5l7 7-7 7"/>', 40),
+    plus: ic('<path d="M12 5v14M5 12h14"/>', 24), minus: ic('<path d="M5 12h14"/>', 24), x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+    snd: ic('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9.5a3.5 3.5 0 010 5M18 7a7 7 0 010 10"/>'), mute: ic('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 10l5 5M21 10l-5 5"/>'),
+    undo: ic('<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-4"/>'), cam: ic('<path d="M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.2"/>'),
+    next: ic('<path d="M5 12h14M13 6l6 6-6 6"/>', 32),
+  };
+  const btn = (a, label, icon, x = '') => `<button class="ib ${x}" data-a="${a}" aria-label="${label}">${icon}</button>`;
+  const num = (v) => (v == null ? '–' : v.toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  const OUT = { single: 'Single Out', double: 'Double Out', master: 'Master Out' };
+  const IN = { single: 'Single In', double: 'Double In', master: 'Master In' };
+  const STARTS = [101, 170, 201, 301, 501, 701, 1001];
+  const isDu = (n) => n.trim().toLowerCase() === 'du';
+  const CODE = 'https://github.com/dufktnndc-source/dart-spiel';
+  const spaced = (c) => c.replace(/(\d{3})(?=\d)/, '$1 ');
+  const legs = (n) => n + (n === 1 ? ' Leg' : ' Legs'), sets = (n) => n + (n === 1 ? ' Satz' : ' Sätze');
+
+  // ---------- Zustand ----------
+  let role = null, screen = 'role', cam = null, link = null, pending = null, game = null;
+  let C = { status: 'aus', text: '', pct: 0, rid: null, darts: [], cid: null }; // Stand der Kamera, egal von welchem Gerät
+  let net = { off: false, code: '', cam: null, joined: false, wrong: '' };
+  const rule = () => ({ start: 501, in: 'single', out: 'double' });
+  let P = { list: [{ name: 'Du', ...rule() }, { name: 'Spieler 2', ...rule() }], match: { legs: 1, sets: 1, first: 'list' }, solo: { ...rule(), legs: 1, sets: 1, first: 'du', bot: 2 }, train: { uhr: 'all', finish: '100' } };
+  const people = Store.keep('spieler'), running = Store.keep('spiel'), records = Store.keep('rekorde');
+  let resume = null, R = {}; // R = Rekorde der Trainingsspiele
+  const gotR = records.get().then((v) => {
+    if (v && v.value && typeof v.value === 'object') for (const k in v.value) if (Number.isInteger(v.value[k])) R[k] = v.value[k];
+    if (screen === 'train') render();
+  });
+  const drill = () => game && game.cfg.drill;
+  const replay = (cfg, visits) => (cfg.drill ? Train : Rules).replay(cfg, visits);
+  const keepP = () => people.set(P);
+
+  const okRule = (r) => r && STARTS.includes(r.start) && r.in in IN && r.out in OUT;
+  const okNum = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  people.get().then((v) => {
+    const d = v && v.value;
+    if (!d || !Array.isArray(d.list) || !d.list.length || !d.list.every((p) => typeof p.name === 'string' && okRule(p)) || !okRule(d.solo)
+      || !okNum(d.match.legs, 11) || !okNum(d.match.sets, 7) || !okNum(d.solo.legs, 11) || !okNum(d.solo.sets, 7) || !Bot.BOTS[d.solo.bot]) return;
+    const t = d.train || {};
+    P = { ...d, list: d.list.slice(0, 10), train: { uhr: Train.ok('uhr', t.uhr) ? t.uhr : 'all', finish: Train.ok('finish', t.finish) ? t.finish : '100' } };
+    if (['solo', 'friends'].includes(screen) && !sheet.open) render();
+  });
+  running.get().then((v) => {
+    const g = v && v.value;
+    if (!g || g.done || !Array.isArray(g.visits) || !g.visits.length || !g.cfg || Date.now() - v.t > 864e5) return;
+    resume = g;
+    if (screen === 'home') go('resume');
+  });
+
+  // ---------- Trainingsspiele ----------
+  const twenty = Array.from({ length: 20 }, (_, i) => String(i + 1));
+  const SHOW = { uhr: [...twenty.slice(0, 7), ...twenty.slice(0, 7).flatMap((n) => ['D' + n, 'T' + n])], bob: twenty.map((n) => 'D' + n), finish: ['T20', 'D12'], score: ['T20'] }; // was auf den kleinen Scheiben leuchtet
+  const amount = (k, n) => `${String(n).replace('-', '−')} ${k === 'finish' ? 'von 10' : k === 'uhr' ? (n === 1 ? 'Dart' : 'Darts') : Math.abs(n) === 1 ? 'Punkt' : 'Punkte'}`;
+  const bestOf = (k, v) => { const b = R[Train.key({ kind: k, v })]; return b == null ? '' : 'Rekord: ' + amount(k, b); };
+
+  function openDrill(k) {
+    const t = Train.KINDS[k];
+    open({
+      draw: () => `<div class="in">${X}<h2>${t.name}</h2><p>${t.text}</p>${t.opts ? seg(t.legend, 'v', P.train[k], t.opts) : ''}<p class="best">${bestOf(k, P.train[k]) || 'Noch kein Rekord'}</p><button class="big" data-a="startdrill:${k}">Spiel starten</button></div>`,
+      act: ([a, , v]) => { if (a !== 'set') return; P.train[k] = v; keepP(); redraw(); render(); },
+    });
+  }
+
+  // ---------- Bildschirme ----------
+  const V = {
+    role: () => `<div class="scr fields role">
+      <button class="f1" data-a="role:cam"><small>Dieses Gerät ist</small><span class="t1">nur zum Filmen</span><span class="sub">Handy an der Scheibe</span></button>
+      <button class="f2" data-a="role:board"><span class="t1">das Scoreboard</span><span class="sub">Tablet, ein Handy filmt</span></button>
+      <button class="f3" data-a="role:both"><span class="t1">beides</span><span class="sub">Alles auf einem Handy</span></button>
+      <button class="link info" data-a="go:about">Über</button></div>`,
+
+    home: () => `<div class="scr fields home">${btn('go:role', 'Zurück', I.back, 'back')}
+      <button class="f1" data-a="go:solo"><span class="t1">Ich spiele<br>alleine</span></button>
+      <button class="f3" data-a="go:friends"><span class="t1">Ich spiele<br>mit Freunden</span></button>
+      <div class="deco">${Disc.svg({ nums: false })}</div></div>`,
+
+    resume: () => `<div class="scr fields">
+      <button class="f3" data-a="resume"><span class="t1">Weiterspielen</span><span class="sub">${resume.cfg.drill ? Train.KINDS[resume.cfg.drill.kind].name : esc(resume.cfg.players.map((p) => p.name).join(', '))}</span></button>
+      <button class="f1" data-a="fresh"><span class="t1">Neues Spiel</span></button></div>`,
+
+    solo: () => {
+      const s = P.solo, b = Bot.BOTS[s.bot];
+      return `<div class="scr solo">${btn('go:home', 'Zurück', I.back, 'back')}
+      <button class="free" data-a="free"><span class="t2">Einfach werfen</span><span class="sub">Mit Ansager, ohne Gegner</span></button>
+      <button class="free drills" data-a="go:train"><span class="t2">Trainieren</span><span class="sub">Vier Spiele mit Rekord</span></button>
+      <section class="bot"><h1 class="t2">Gegen einen Bot</h1>
+        <div class="pickbot"><button class="ib" data-a="bot:-1" aria-label="Schwächerer Bot" ${s.bot ? '' : 'disabled'}>${I.left}</button><b>${b.avg}</b><button class="ib" data-a="bot:1" aria-label="Stärkerer Bot" ${s.bot < Bot.BOTS.length - 1 ? '' : 'disabled'}>${I.right}</button></div>
+        <span class="sub" role="status">${b.name}, Average ${b.avg}</span>
+        <div class="pills">${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
+        <button class="big" data-a="startbot">Spiel starten</button></section></div>`;
+    },
+
+    train: () => `<div class="scr train"><header>${btn('go:solo', 'Zurück', I.back)}<h1 class="t3">Trainieren</h1></header>
+      <div class="picks">${Object.entries(Train.KINDS).map(([k, t]) => {
+        const best = bestOf(k, P.train[k]);
+        return `<button class="card pick" data-a="drill:${k}">${Disc.svg({ nums: false, goal: SHOW[k] })}<span>${t.name}</span><small>${best || t.short}</small></button>`;
+      }).join('')}</div></div>`,
+
+    friends: () => `<div class="scr friends"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Wer spielt mit?</h1></header>
+      <div class="list">${P.list.map((p, i) => `<button class="card pl" data-a="player:${i}"><span>${esc(p.name)}</span><small>${p.start}, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</small></button>`).join('')}${P.list.length < 10 ? `<button class="card add" data-a="add">${I.plus}<span>Spieler hinzufügen</span></button>` : ''}</div>
+      <footer><button class="pill" data-a="rules:match">${P.match.sets > 1 ? sets(P.match.sets) + ', ' : ''}${legs(P.match.legs)}</button>
+      <button class="big" data-a="startfriends" ${P.list.length < 2 ? 'disabled' : ''}>Spiel starten</button></footer></div>`,
+
+    code: () => `<div class="scr connect code">${btn('go:role', 'Zurück', I.back, 'back')}
+      <h1 class="t2">Scoreboard verbinden</h1><p class="sub">Wähle auf dem anderen Gerät „das Scoreboard“ und tippe hier den Code ein, der dort steht.</p>
+      <form id="codeform"><input id="code" aria-label="Code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" maxlength="7" placeholder="000 000" enterkeyhint="go" value="${spaced(Link.lastCode())}"><button class="big">Verbinden</button></form>
+      <p class="sub" role="status" id="codebad"></p></div>`,
+
+    about: () => `<div class="scr about"><header>${btn('go:role', 'Zurück', I.back)}<h1 class="t3">Über diese App</h1></header><div class="text">
+      <p>Eine kostenlose Dart-App für zu Hause. Keine Werbung, kein Konto, keine kommerzielle Nutzung.</p>
+      <h2>Erkennung</h2>
+      <p>Die Darts erkennt <a href="https://github.com/bnww/dart-sense">Dart Sense</a> von Ben Willshaw, vielen Dank! Das Modell steht unter <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.de">CC BY-NC 4.0</a> und wurde für diese App umgewandelt und mit eigenen Fotos nachtrainiert. Es baut auf <a href="https://github.com/ultralytics/ultralytics">YOLOv8 von Ultralytics</a> auf (AGPL-3.0).</p>
+      <h2>Caller</h2>
+      <p>Der Caller ist eine KI-Stimme, erstellt mit <a href="https://clippie.ai">Clippie</a>. Die Aufnahmen gehören nur zu dieser App und dürfen nicht anderswo verwendet werden.</p>
+      <h2>Offener Code</h2>
+      <p>Der Code steht auf <a href="${CODE}">GitHub</a>, unter der <a href="LICENSE">AGPL-3.0</a>. Mit dabei sind <a href="https://onnxruntime.ai">ONNX Runtime Web</a> und <a href="https://peerjs.com">PeerJS</a> (MIT) und die Schrift Outfit (OFL).</p>
+      <h2>Datenschutz</h2>
+      <p>Das Kamerabild wird nur auf deinem Gerät ausgewertet. Es wird nicht gespeichert und nicht verschickt${Sammeln.da ? ', außer du schaltest das Sammeln ein' : ''}. Namen, Spiele und Rekorde bleiben im Speicher deines Browsers. Löschst du die Daten der Seite, sind sie weg.</p>
+      <p>Beim Öffnen der Seite sieht der Anbieter GitHub deine IP-Adresse. Spielst du mit zwei Geräten, hilft der Dienst PeerJS beim Verbinden und sieht dabei die IP-Adressen und den Code. Zwischen den Geräten laufen dann nur die getroffenen Felder, verschlüsselt.</p>
+      ${Sammeln.da ? '<p><b>Bilder sammeln</b> ist freiwillig und geht nur mit einem Sammelwort. Dann lädt das filmende Handy nach jeder Aufnahme ein Bild der Scheibe mit den gezählten Feldern und einer Zufallsnummer für das Gerät hoch. Gespeichert wird es bei Supabase in der EU, benutzt nur zum Trainieren der Erkennung. Ausschalten geht jederzeit auf dem Kamerabildschirm. Sollen Bilder gelöscht werden, melde dich bei der Person, die dir das Wort gegeben hat.</p>' : ''}
+      <p>Es gibt keine Cookies und keine Auswertung deines Verhaltens.</p></div></div>`,
+
+    cam: camView,
+    game: gameView,
+    end: endView,
+  };
+
+  let shown = '';
+  function render() {
+    const html = V[screen]();
+    if (html === shown && app.dataset.s === screen) return; // sonst ginge ein Tippen verloren, das gerade läuft
+    shown = html;
+    const f = document.activeElement && app.contains(document.activeElement) ? document.activeElement.dataset.a : '';
+    const l = app.querySelector('.list,.rows,.cards'), top = l ? l.scrollTop : 0, was = app.dataset.s;
+    stage.hidden = true;
+    document.body.append(stage);
+    app.innerHTML = html;
+    app.dataset.s = screen;
+    const pic = app.querySelector('.pic');
+    if (pic) { stage.hidden = false; pic.append(stage); }
+    const m = app.querySelector('.list,.rows,.cards');
+    if (m && was === screen) m.scrollTop = top;
+    const again = f && was === screen && app.querySelector(`[data-a="${f}"]`);
+    if (again) again.focus({ preventScroll: true });
+    if (screen === 'game') liven();
+  }
+  const go = (s) => { screen = s; render(); };
+
+  // ---------- Kamera ----------
+  const ready = () => C.status === 'ok';
+  let badSince = 0, badShown = false;
+  function trouble() { // erst nach ein paar Sekunden melden, beim Ziehen ist die Scheibe kurz verdeckt
+    if (game && game.manual && !ready()) return '';
+    if (ready()) { badSince = 0; return ''; }
+    if (!badSince) badSince = Date.now();
+    if (Date.now() - badSince < 4000) return '';
+    if (role === 'board' && !net.cam) return 'Handy getrennt';
+    return { fehler: 'Kamera gestört', laden: 'Kamera lädt' }[C.status] || (C.status === 'aus' ? 'Kamera ist aus' : 'Scheibe nicht erkannt');
+  }
+  setInterval(() => { if (screen !== 'game') return; const t = !!trouble(); if (t !== badShown) { badShown = t; render(); } }, 1000);
+
+  function status() {
+    if (C.status === 'ok') return ['Scheibe erkannt', ''];
+    if (C.status === 'suchen') return ['Scheibe wird gesucht', 'Die ganze Scheibe soll im Bild sein und es möglichst ausfüllen.'];
+    if (C.status === 'fehler') return ['Kamera geht nicht', C.text];
+    if (C.status === 'laden') return ['Einen Moment', C.pct && C.pct < 100 ? `Erkennung wird geladen: ${C.pct} %` : 'Erlaube die Kamera, falls der Browser fragt.'];
+    return ['Kamera ist aus', ''];
+  }
+
+  const CREDIT = () => (Sammeln.an ? 'Von jeder Aufnahme wird ein Bild hochgeladen, das Video bleibt auf diesem Gerät. ' : 'Das Video bleibt auf diesem Gerät. ') + 'Erkennung: <a href="https://github.com/bnww/dart-sense">Dart Sense</a> von Ben Willshaw, <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.de">CC BY-NC 4.0</a>, umgewandelt und nachtrainiert.';
+
+  // Zeile auf dem Kamerabildschirm: Sammeln an oder aus
+  function gather() {
+    if (!Sammeln.da) return '';
+    if (!Sammeln.an) return '<button class="link" data-a="sammeln">Bilder sammeln</button>';
+    const { sent, waiting, problem } = Sammeln.stand;
+    const t = problem === 'wort' ? 'Das Sammelwort gilt nicht mehr' : `${sent === 1 ? '1 Bild' : sent + ' Bilder'} hochgeladen${waiting ? `, ${waiting} ${waiting === 1 ? 'wartet' : 'warten'}` : ''}`;
+    return `<button class="link" data-a="sammeln">${t}</button>`;
+  }
+  Sammeln.melden = () => { if (screen === 'cam') render(); };
+  function openGather() {
+    let note = '';
+    const text = '<p>Nach jeder Aufnahme lädt dieses Handy ein Bild der Scheibe hoch, dazu die gezählten Felder, Korrekturen und eine Zufallsnummer für das Gerät. Namen sind nicht dabei. Achte darauf, dass keine Personen im Bild sind.</p><p>Damit wird die Erkennung trainiert, auch für ein neues eigenes Modell. Sehen kann die Bilder nur, wer dir das Sammelwort gegeben hat.</p>';
+    open({
+      draw: () => (Sammeln.an ? `<div class="in">${X}<h2>Bilder sammeln</h2>${text}<div class="pair"><button class="big line" data-a="aus">Ausschalten</button><button class="big" data-a="close">Fertig</button></div></div>`
+        : `<form>${X}<h2>Bilder sammeln</h2>${text}<input id="word" aria-label="Sammelwort" placeholder="Sammelwort" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80" enterkeyhint="go"><p role="status" id="wordnote">${note}</p><button class="big">Einverstanden, sammeln</button></form>`),
+      act: ([k]) => { if (k === 'aus') { Sammeln.stop(); close(); } },
+      submit: async () => {
+        const w = $('word').value, mine = S2;
+        $('wordnote').textContent = 'Einen Moment';
+        const bad = await Sammeln.start(w);
+        if (S2 !== mine) return;
+        if (!bad) return close();
+        $('wordnote').textContent = bad === 'wort' ? 'Das Sammelwort stimmt nicht.' : 'Der Speicher ist gerade nicht erreichbar.';
+      },
+    });
+  }
+
+  function camView() {
+    const alone = role === 'cam', [t, s] = role === 'board' ? ['', ''] : status();
+    const manual = pending ? '<button class="link" data-a="nocam">Ohne Kamera spielen</button>' : '';
+    if (role === 'board') {
+      let head = 'Handy verbinden', text = 'Öffne diese Seite auf dem Handy, tippe auf „nur zum Filmen“ und gib diesen Code ein:', more = '';
+      if (net.off) { head = 'Keine Verbindung'; text = 'Der Vermittlungsdienst ist gerade nicht erreichbar. Prüf das Internet, ich versuche es weiter.'; more = '<div class="wait"></div>'; }
+      else if (net.cam) {
+        head = 'Handy verbunden';
+        text = { ok: 'Die Scheibe ist erkannt.', suchen: 'Richte das Handy auf die Scheibe.', laden: 'Die Kamera startet gerade.', fehler: 'Auf dem Handy geht die Kamera nicht. Schau dort nach.' }[C.status] || '';
+        if (!ready()) more = '<div class="wait"></div>';
+      }
+      return `<div class="scr connect">${btn('camback', 'Zurück', I.back, 'back')}
+        ${more}<h1 class="t2" role="status">${head}</h1><p class="sub">${text}</p>
+        ${net.off || net.cam ? '' : `<b class="codeview" aria-label="Code ${[...net.code].join(' ')}">${net.code ? spaced(net.code) : '··· ···'}</b>`}
+        ${manual}</div>`;
+    }
+    return `<div class="scr cam"><div class="pic">${btn(alone ? 'go:role' : 'camback', 'Zurück', I.back, 'back')}${cam && cam.many ? `<button class="ib back swap" data-a="swap" aria-label="Andere Kamera">${I.cam}</button>` : ''}</div>
+      <section class="info"><h1 class="t2" role="status">${t}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}
+      ${alone ? `<p class="sub" role="status">${net.joined ? 'Scoreboard verbunden' : { code: 'Diesen Code gibt es gerade nicht.', voll: 'Dort filmt schon ein anderes Handy.' }[net.wrong] || (net.off ? 'Keine Verbindung zum Scoreboard. Ich versuche es weiter.' : 'Verbinde mit dem Scoreboard')}</p>${net.joined ? '' : '<button class="link" data-a="go:code">Code ändern</button>'}` : ''}
+      ${C.status === 'fehler' ? '<button class="big" data-a="again">Noch einmal versuchen</button>' : ''}
+      ${pending && C.status !== 'fehler' ? `<button class="big" data-a="play" ${ready() ? '' : 'disabled'}>Los geht’s</button>` : ''}
+      ${ready() ? '' : manual}${gather()}<small>${CREDIT()}</small></section></div>`;
+  }
+
+  function onCam(s) {
+    const was = C.status, since = was === 'ok' && s.status === 'ok' ? C.since : Date.now();
+    C = { ...s, since };
+    if (role === 'cam' && link) link.send(s);
+    if (screen === 'cam') {
+      // kurz warten: Was jetzt schon in der Scheibe steckt, soll nicht mitzählen
+      if (role === 'board' && pending && ready() && !soon) soon = setTimeout(() => { soon = 0; if (screen === 'cam' && pending && ready()) begin(); }, 1800);
+      if (was !== C.status || C.status === 'laden') render();
+    }
+    if (game && !game.done) feed();
+  }
+  let soon = 0;
+  const makeCam = () => { cam = Camera.create(stage, onCam); return cam; };
+
+  function setRole(r) {
+    leave();
+    role = r;
+    Voice.unlock();
+    if (r !== 'cam') Voice.load();
+    if (r === 'cam') return go('code');
+    if (r === 'both') { makeCam(); cam.load().catch(() => {}); }
+    if (r === 'board') link = Link.board((n) => {
+      const was = JSON.stringify([net.off, net.code, !!net.cam]);
+      Object.assign(net, n);
+      if (screen === 'cam' && was !== JSON.stringify([net.off, net.code, !!net.cam])) render();
+      onCam(net.cam || { ...C, status: 'aus' });
+    });
+    go(resume ? 'resume' : 'home');
+  }
+  // Das filmende Handy: Code eingeben, dann verbinden und filmen
+  function join(code) {
+    if (!Link.okCode(code)) { $('codebad').textContent = 'Der Code hat sechs Ziffern.'; return; }
+    if (link) link.close();
+    Object.assign(net, { off: false, joined: false, wrong: '' });
+    link = Link.camera(code, (n) => { Object.assign(net, n); if (screen === 'cam') render(); }, (f) => { if (Sammeln.an) Sammeln.shot(f, cam.picture(f.rid)); });
+    if (!cam) makeCam();
+    go('cam');
+    if (cam.on) link.send({ ...C }); else cam.start();
+  }
+  app.addEventListener('input', (e) => { if (e.target.id === 'code') $('codebad').textContent = ''; });
+  app.addEventListener('submit', (e) => { e.preventDefault(); join($('code').value.replace(/\D/g, '')); });
+  function leave() {
+    if (cam) cam.stop();
+    if (link) link.close();
+    cam = link = pending = null;
+    C = { status: 'aus', text: '', pct: 0, rid: null, darts: [], cid: null };
+    net = { off: false, code: '', cam: null, joined: false, wrong: '' };
+  }
+
+  // ---------- Spiel starten ----------
+  const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function start(g) {
+    pending = g;
+    if (ready() && C.since && Date.now() - C.since > 1800) return begin();
+    if (role === 'both' && !cam.on) cam.start(); // noch im Tippen, sonst fragt der Browser nicht
+    go('cam');
+    if (role === 'board' && net.cam) onCam(net.cam);
+  }
+  function begin(manual) {
+    const g = pending;
+    pending = null;
+    game = { ...g, visits: g.visits || [], done: false, manual: !!manual };
+    rids = new Map(); last = null; skip = C.rid; empty = false; cur = fresh(); // was jetzt schon steckt, zählt nicht
+    S = replay(game.cfg, game.visits);
+    badSince = 0; final = null; view = {};
+    if (!g.visits) resume = null;
+    save();
+    go('game');
+    turn();
+  }
+  const save = () => running.set(game && { mode: game.mode, cfg: game.cfg, visits: game.visits, done: game.done });
+
+  // ---------- Spielablauf ----------
+  // cur = laufende Aufnahme: cam = Darts der Kamera, ov = Korrekturen dazu (null = gelöscht), man = von Hand oder vom Bot
+  const fresh = () => ({ rid: null, cid: null, cam: [], ov: {}, man: [], t0: 0, fixed: false, said: '', settled: '', orig: null });
+  let cur = fresh(), last = null, skip = null, empty = false, S = null, rids = new Map(), timers = [];
+  const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+  const calm = () => { timers.forEach(clearTimeout); timers = []; clearTimeout(settle); };
+  let settle = 0;
+
+  const darts = () => {
+    let a = cur.cam.filter((d) => cur.ov[d.i] !== null).map((d) => ({ i: d.i, f: cur.ov[d.i] || d.f, p: d.p, firm: d.s || cur.ov[d.i] }));
+    a.push(...cur.man.map((f, m) => ({ m, f, firm: 1 })));
+    while (a.length > 3) { const k = a.findLastIndex ? a.findLastIndex((d) => d.i && !cur.ov[d.i]) : 2; a.splice(k < 0 ? 3 : k, 1); }
+    return a;
+  };
+  const me = () => game.cfg.players[S.turn];
+  const isBot = () => 'bot' in me();
+  const count = (list) => { const f = list.map((d) => d.f), p = S.players[S.turn]; return drill() ? Train.visit(p, drill(), f) : Rules.visit(p, me(), f); };
+  const full = (list, v) => v.win || v.bust || list.length === 3;
+
+  function feed() {
+    if (C.status !== 'ok') return;
+    const { rid, cid } = C;
+    if (rid && empty && last && last.rid === rid && !darts().length) { // war nur verdeckt, nicht gezogen: Aufnahme wieder öffnen
+      calm();
+      game.visits.length = last.at;
+      cur = last.cur; last = null; empty = false;
+      S = replay(game.cfg, game.visits);
+      save();
+    }
+    if (isBot()) { if (!rid) { empty = true; skip = null; } return; }
+    if (!rid) { empty = true; skip = null; if (cur.rid) pulled(); else draw(); return; }
+    if (rid === skip) return;
+    skip = null;
+    if (cur.rid && cur.rid !== rid) {
+      if (cur.cid === cid) { pulled(); if (game.done || isBot()) return; } else { cur.cam = []; cur.ov = {}; }
+    }
+    cur.rid = rid; cur.cid = cid; cur.cam = C.darts;
+    empty = false;
+    if (!cur.t0) cur.t0 = Date.now();
+    changed();
+  }
+
+  function pulled() {
+    const all = darts(), firm = all.filter((d) => d.firm);
+    // Ein kurzes Aufblitzen ist kein Wurf, außer die Aufnahme war schon zu Ende und angesagt
+    if (!all.length || !firm.length || (!cur.fixed && !cur.settled && all.length < 3 && Date.now() - cur.t0 < 4000)) { cur = fresh(); return changed(); }
+    commit(firm);
+  }
+
+  function changed() {
+    clearTimeout(settle);
+    const list = darts(), v = count(list), sig = list.map((d) => d.f).join(' ');
+    if (full(list, v)) { if (cur.settled !== sig) settle = setTimeout(() => { cur.settled = sig; announce(v); draw(); }, 900); } else { cur.settled = ''; hush(); }
+    draw();
+  }
+
+  function announce(v) {
+    const n = me().name, du = isDu(n);
+    let t = String(v.sum), call = v.sum && !v.bust ? 'n ' + v.sum : 'no score'; // t steht im Bild, call ruft der Caller
+    if (drill()) { t = 'Geschafft'; call = Train.said(drill(), v); }
+    else if (v.win) {
+      const p = S.players[S.turn], c = game.cfg, set = p.legs + 1 >= c.legs, all = set && p.sets + 1 >= c.sets;
+      t = `${n} ${du ? 'gewinnst' : 'gewinnt'} das ${all ? 'Spiel' : set ? '' : 'Leg'}`;
+      if (set && !all) t = `${n} ${du ? 'gewinnst' : 'gewinnt'} den Satz`;
+      call = 'game shot and the ' + (all ? 'match' : set ? 'set' : 'leg');
+    }
+    if (cur.said === call + v.bust) return;
+    cur.said = call + v.bust;
+    Voice.say(call);
+    celebrate(v, t);
+  }
+
+  function commit(list) {
+    calm();
+    const text = list.map((d) => d.f).join(' '), at = game.visits.length;
+    const rid = cur.orig || cur.rid;
+    announce(count(list)); // sagt nur, was noch nicht gesagt ist
+    if (rid) {
+      rids.set(at, rid);
+      if (cur.fixed || list.length) sendShot(rid, list.map((d) => d.f), cur.fixed);
+    }
+    last = cur.rid ? { rid: cur.rid, at, cur } : null;
+    final = spots(list).pop() || null;
+    game.visits.push(text);
+    cur = fresh();
+    save();
+    turn();
+  }
+
+  // Die gezählten Felder zu einer Aufnahme; nur ein Handy mit Sammelwort macht daraus ein gesichertes Bild
+  function sendShot(rid, soll, korr) {
+    const f = { rid, soll, korr: korr ? 1 : 0 };
+    if (role === 'both') { if (Sammeln.an) Sammeln.shot(f, cam.picture(rid)); }
+    else if (link && link.shot) link.shot({ k: Math.random().toString(36).slice(2, 10), ...f });
+  }
+
+  function turn() {
+    S = replay(game.cfg, game.visits);
+    if (S.winner !== null) return finish();
+    draw();
+    const real = game.mode !== 'free' && !drill();
+    if (real && !S.inLeg) Voice.say('game on');
+    if (isBot()) return botTurn();
+    if (drill()) Voice.say(Train.call(drill(), S.players[0]));
+    else if (real) {
+      const p = S.players[S.turn];
+      if (p.rest <= 170 && p.open && Rules.checkout(p.rest, 3, me().out)) Voice.say('q ' + p.rest);
+    }
+    feed();
+  }
+
+  function botTurn() {
+    const throws = Bot.turn(S.players[S.turn], me(), Bot.BOTS[me().bot].s);
+    cur = fresh();
+    throws.forEach((f, i) => later(() => { cur.man.push(f); changed(); }, 1400 + i * 1100));
+    later(() => commit(darts()), 1400 + throws.length * 1100 + 1900);
+  }
+
+  // Weiter ohne Kamera, zum Beispiel wenn alle drei Darts die Scheibe verfehlt haben
+  function next() {
+    if (isBot()) return;
+    skip = cur.rid || C.rid;
+    commit(darts());
+  }
+
+  const human = (i) => { let g = { ...game.cfg }, s = replay(g, game.visits.slice(0, i)); return !('bot' in g.players[s.turn]); };
+  const canUndo = () => { if (isBot() || darts().length) return false; for (let i = game.visits.length - 1; i >= 0; i--) if (human(i)) return true; return false; };
+  function undo() {
+    calm(); hush();
+    let i = game.visits.length - 1;
+    while (i >= 0 && !human(i)) i--;
+    if (i < 0) return;
+    const was = game.visits[i];
+    if (game.beat) { R = { ...R }; if (game.beat.was == null) delete R[game.beat.key]; else R[game.beat.key] = game.beat.was; records.set(R); game.beat = null; } // Rekord gilt erst wieder, wenn das Spiel zu Ende ist
+    game.visits.length = i;
+    game.done = false;
+    skip = C.rid; last = null; empty = false;
+    S = replay(game.cfg, game.visits);
+    cur = fresh();
+    cur.man = Rules.split(was);
+    cur.orig = rids.get(i) || null; // zu welchem Bild die Aufnahme gehört, falls jetzt korrigiert wird
+    save();
+    go('game');
+    changed();
+  }
+
+  function finish() {
+    calm(); hush();
+    game.done = true;
+    save();
+    go('end');
+    if (drill()) record(game);
+  }
+
+  function record(g) {
+    const s = S;
+    gotR.then(() => {
+      const d = g.cfg.drill, n = Train.result(s, g.cfg), key = Train.key(d);
+      if (game !== g || !g.done || g.beat || n == null || !Train.better(d.kind, n, R[key])) return;
+      g.beat = { key, was: R[key] };
+      R[key] = n;
+      records.set(R);
+      if (screen === 'end') render();
+    });
+  }
+
+  // ---------- Spielbildschirm ----------
+  const draw = () => { if (screen === 'game') render(); };
+  const chip = (d, i, x = '', goal = '', why = 'Finish') => `<button class="d ${d ? 'on' : goal ? 'goal' : ''}" ${x} aria-label="Dart ${i + 1}: ${d || (goal ? `offen, ${why} ${goal}` : 'offen')}"><b>${d === 'Aus' ? '0' : d || goal}</b><small>${d ? (d === 'Aus' ? 'Daneben' : Rules.pts(d)) : goal ? why : ''}</small></button>`;
+  const bar = (t) => {
+    const bad = trouble(), stuck = skip && C.rid === skip && !isBot();
+    return `<div class="bar"><span role="status">${bad || (stuck ? 'Zieh zuerst die Darts' : t)}</span>${canUndo() ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}${btn('camopen', 'Kamera ansehen', I.cam, bad ? 'bad' : '')}${btn('sound', Voice.on ? 'Ton ausschalten' : 'Ton einschalten', Voice.on ? I.snd : I.mute)}${btn('quit', 'Spiel beenden', I.x)}</div>`;
+  };
+  const score = (p) => [game.cfg.sets > 1 ? sets(p.sets) : '', game.cfg.legs > 1 ? legs(p.legs) : ''].filter(Boolean).join(', ');
+  const chips = (list, way, why) => `<div class="darts">${[0, 1, 2].map((i) => chip(list[i] && list[i].f, i, `data-a="dart:${i}" ${isBot() ? 'disabled' : ''}`, way[i - list.length], why)).join('')}<button class="next" data-a="next" aria-label="Weiter" ${isBot() ? 'style="visibility:hidden"' : ''}>${I.next}</button></div>`;
+  const wide = matchMedia('(orientation:landscape)');
+  wide.addEventListener('change', () => draw());
+  // Wo die Darts stecken: genau wie gesehen, sonst mitten im Feld
+  const spots = (list) => list.map((d, i) => ({ k: d.i ? 'c' + d.i : 'm' + d.m, f: d.f, p: d.p && Board.score(d.p).name === d.f ? d.p : Disc.spot(d.f, i) }));
+
+  // Trainingsspiel: groß steht immer das, was jetzt zu treffen ist
+  function drillView() {
+    const list = darts(), v = count(list), p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], sure = cur.settled && full(list, v);
+    const word = !sure ? '' : v.bust ? 'Überworfen' : v.win ? 'Geschafft' : '';
+    const left = 3 - list.length, open = left > 0 && !v.win && !v.bust, at = Math.min(20, v.at);
+    const aim = k === 'score' || !open ? [] : k === 'finish' ? Rules.checkout(v.rest, left, 'double') || [] : Array(left).fill(Train.target(d, at));
+    const goal = k === 'uhr' || k === 'bob' ? (open ? Train.lit(d, at) : []) : aim;
+    const total = k === 'bob' && !left ? v.end : v.total;
+    const big = String(k === 'score' ? total : k === 'finish' ? (v.bust ? d.tasks[p.n] : v.rest) : Train.target(d, at)), digits = /^\d+$/.test(big);
+    const top = { uhr: `${at} von 21 geschafft`, bob: `Ziel ${p.at + 1} von 21`, finish: `Zahl ${p.n + 1} von 10`, score: `Aufnahme ${p.n + 1} von 10` }[k];
+    const sub = { uhr: amount(k, p.darts + (v.win ? v.used : list.length)), bob: amount(k, total), finish: `${v.total} geschafft`, score: `Average ${num(p.avg)}` }[k];
+    const cards = p.log.slice().reverse().map((x) => `<button class="card ${x.on ? 'on' : ''}" data-a="visit:${x.i}"><b>${x.b}</b><small>${x.l.map((f) => (f === 'Aus' ? '0' : f)).join(' ') || 'daneben'}</small></button>`).join('') || `<p class="hint">${t.short}</p>`;
+    return `<div class="scr game free drill">${bar(top)}<div class="who"><span>${t.name}</span><small>${sub}</small></div>
+      <div class="disc">${Disc.svg({ darts: spots(list), goal, fit: wide.matches ? 'xMaxYMid meet' : 'xMaxYMin meet' })}</div>
+      <div class="num">${word ? `<b class="word">${word}</b>` : `<b ${digits && k !== 'uhr' ? `data-v="${big}"` : ''} data-l="${Math.max(2, big.length)}">${big}</b>`}</div>${chips(list, aim, k === 'finish' ? 'Finish' : 'Ziel')}
+      <div class="cards">${cards}</div></div>`;
+  }
+
+  function gameView() {
+    if (drill()) return drillView();
+    const list = darts(), v = count(list), p = S.players[S.turn], c = game.cfg, n = c.players.length, free = game.mode === 'free';
+    const sure = cur.settled && full(list, v), word = sure && v.bust ? 'Überworfen' : sure && v.win ? 'Gewonnen' : '';
+    const way = (!free && v.open && !v.bust && !v.win && list.length < 3 && Rules.checkout(v.rest, 3 - list.length, me().out)) || [];
+    const big = String(free ? (list.length ? v.sum : p.last ? p.last.sum : 0) : v.bust ? p.rest : v.rest), mine = score(p);
+    const top = free ? 'Aufnahme ' + (p.n + 1) : 'Runde ' + S.round + (c.legs * c.sets > 1 ? ', Leg ' + S.leg : '');
+    const who = free ? `<div class="who"><span>Einfach werfen</span><small>Average ${num(p.avg)}</small></div>`
+      : `<button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !isBot() ? '' : 'disabled'}><span>${esc(me().name)}</span><small>Average ${num(p.avg)}${mine && n === 2 ? ', ' + mine : ''}</small></button>`;
+    const card = (i) => {
+      const q = S.players[i], o = c.players[i], on = i === S.turn, sc = score(q);
+      return `<button class="card ${on ? 'on' : ''}" data-a="visit:${q.last && !('bot' in o) ? q.last.i : -1}"><span>${esc(o.name)}</span><b>${on ? big : q.rest}</b><small>Ø ${num(q.avg)}${sc ? sc.split(', ').map((t) => `<i>${t}</i>`).join('') : ''}</small></button>`;
+    };
+    // Zu zweit steht unten nur der Gegner, sonst alle auf ihrem festen Platz
+    const cards = free ? game.visits.map((t, i) => [Rules.split(t), i]).reverse().slice(0, 30).map(([t, i]) => `<button class="card" data-a="visit:${i}"><b>${t.reduce((s, f) => s + Rules.pts(f), 0)}</b><small>${t.join(' ') || 'daneben'}</small></button>`).join('') || '<p class="hint">Wirf einfach los.</p>'
+      : n === 2 ? card(1 - S.turn) : c.players.map((_, i) => card(i)).join('');
+    return `<div class="scr game ${free ? 'free' : n === 2 ? 'duel' : 'many'}" style="--n:${n}">${bar(top)}${who}
+      <div class="disc">${Disc.svg({ darts: spots(list), goal: way, fit: wide.matches ? 'xMaxYMid meet' : 'xMaxYMin meet' })}</div>
+      <div class="num">${word ? `<b class="word">${word}</b>` : `<b data-v="${big}" data-l="${Math.max(2, big.length)}">${big}</b>`}</div>${chips(list, way)}
+      <div class="cards ${n > 6 ? 'tight' : ''}">${cards}</div></div>`;
+  }
+
+  // ---------- Bewegung: neue Darts fliegen ein, die Restzahl zählt weich ----------
+  let view = {}, roll = 0, final = null;
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  function liven() {
+    const el = app.querySelector('.num b'), v = Number(el.dataset.v), turnKey = game.visits.length, had = view.keys || [], same = view.turn === turnKey;
+    const now = [...app.querySelectorAll('.dart')];
+    cancelAnimationFrame(roll);
+    if (!still.matches) {
+      for (const d of now) if (!same || !had.includes(d.dataset.k)) d.animate([{ transform: 'translate(10px,70px) scale(1.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      if (!same && view.turn !== undefined) for (const s of ['.who', '.num']) app.querySelector(s).animate([{ transform: 'translateX(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'ease-out' });
+      if (same && el.dataset.v && view.v !== undefined && view.v !== v) {
+        const from = view.v, t0 = performance.now();
+        const tick = (t) => {
+          const k = Math.min(1, Math.max(0, (t - t0) / 450)), x = Math.round(from + (v - from) * (1 - (1 - k) ** 3));
+          el.textContent = x; view.v = x;
+          if (k < 1) roll = requestAnimationFrame(tick);
+        };
+        el.textContent = from;
+        roll = requestAnimationFrame(tick);
+        view = { turn: turnKey, keys: now.map((d) => d.dataset.k), v: from };
+        return;
+      }
+    }
+    view = { turn: turnKey, keys: now.map((d) => d.dataset.k), v: el.dataset.v ? v : undefined };
+  }
+
+  // ---------- Besondere Momente füllen kurz den ganzen Bildschirm ----------
+  const moment = $('moment');
+  let gone = 0;
+  function hush() { clearTimeout(gone); moment.hidden = true; moment.innerHTML = ''; }
+  function celebrate(v, text) {
+    const free = game.mode === 'free' || drill(), n = me().name;
+    hush();
+    if (!v.bust && !v.win && v.sum !== 180) return;
+    const near = spots(darts()).pop(), [x, y] = (near && near.p) || [0, 0];
+    moment.className = v.bust ? 'bust' : v.win ? 'win' : 'max';
+    moment.innerHTML = v.bust ? `<strong>Überworfen</strong><p>${drill() ? '' : `${esc(n)} ${isDu(n) ? 'bleibst' : 'bleibt'} bei ${v.rest}`}</p>`
+      : v.win ? `${Disc.svg({ darts: near ? [near] : [], nums: false, view: `${x - 75} ${y - 70} 150 110`, fit: 'xMidYMid slice' })}<strong>${esc(text)}</strong>`
+        : `${Disc.max()}<strong>180</strong><p><span>${free ? '' : esc(n)}</span><span>${free ? '' : 'Noch ' + v.rest}</span></p>`;
+    moment.hidden = false;
+    clearTimeout(gone);
+    gone = setTimeout(hush, v.win ? 3000 : 2300);
+  }
+  moment.addEventListener('click', hush);
+
+  function drillEnd() {
+    const p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], all = S.winner !== null, best = R[Train.key(d)];
+    const share = (a, b) => (b ? Math.round((100 * a) / b) + ' %' : '–');
+    const rows = { uhr: [['Geschafft', `${Math.min(21, p.at)} von 21`], ['Trefferquote', share(p.hits, p.darts)]], bob: [['Doppelquote', share(p.hits, p.darts)], ['Gekommen bis', Train.target(d, Math.max(0, p.at - 1))]],
+      finish: [['Checkout-Quote', p.tries ? share(p.hits, p.tries) : '–']], score: [['Average', num(p.avg)], ['Höchste', p.high]] }[k];
+    rows.push(['Rekord', best == null ? '–' : amount(k, best)]);
+    const f = all && final && final.p, [x, y] = f || [0, 0];
+    return `<div class="scr end">${btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back')}
+      <div class="shot">${Disc.svg({ darts: f ? [{ ...final, k: 'e' }] : [], nums: false, view: `${x - 80} ${y - 70} 160 160`, fit: 'xMidYMid slice' })}</div>
+      <section><h1 class="t1">${game.beat ? 'Neuer Rekord' : !all ? 'Beendet' : k === 'bob' && p.total < 0 ? 'Unter null' : 'Fertig'}</h1><p class="sub">${t.name}${t.opts ? ', ' + t.opts.find(([v]) => v === d.v)[1] : ''}</p>
+      <div class="res one">${String(k === 'uhr' ? p.darts : p.total).replace('-', '−')} <small>${k === 'finish' ? 'von 10' : amount(k, k === 'uhr' ? p.darts : p.total).split(' ')[1]}</small></div>
+      <div class="rows">${rows.map(([a, b]) => `<div class="r"><span>${a}</span><i></i><div><b>${b}</b></div></div>`).join('')}</div>
+      <footer><button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button></footer></section></div>`;
+  }
+
+  function endView() {
+    if (drill()) return drillEnd();
+    const free = game.mode === 'free', c = game.cfg;
+    const order = S.players.map((p, i) => i).sort((a, b) => (b === S.winner) - (a === S.winner) || S.players[b].sets - S.players[a].sets || S.players[b].won - S.players[a].won || S.players[a].rest - S.players[b].rest);
+    const w = S.winner !== null && c.players[S.winner].name, p = S.players[0];
+    const cell = (b, s) => `<div><b>${b}</b><small>${s}</small></div>`;
+    const rows = free
+      ? [['Average', num(p.avg)], ['Aufnahmen', p.n], ['Höchste', p.high]].map(([a, b]) => `<div class="r"><span>${a}</span><i></i><div><b>${b}</b></div></div>`).join('')
+      : `<div class="r head"><span></span><small>Average</small><small>Checkout-Quote</small></div>` + order.map((i, k) => { const q = S.players[i]; return `<div class="r ${i === S.winner ? 'on' : ''}"><span>${esc(c.players[i].name)}</span>${cell(num(q.avg), c.legs * c.sets > 1 ? legs(q.won) : '')}${cell(q.quote == null ? '–' : Math.round(q.quote * 100) + ' %', q.tries ? `${q.hits} von ${q.tries}` : 'kein Versuch')}</div>`; }).join('');
+    const duel = !free && order.length === 2 && c.legs * c.sets > 1;
+    const f = w && final && final.p, [x, y] = f || [0, 0];
+    return `<div class="scr end">${game.done && !free ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back') : ''}
+      <div class="shot">${Disc.svg({ darts: f ? [{ ...final, k: 'e' }] : [], nums: false, view: `${x - 80} ${y - 70} 160 160`, fit: 'xMidYMid slice' })}</div>
+      <section><h1 class="t1">${free ? 'Fertig' : w ? `${esc(w)} ${isDu(w) ? 'gewinnst' : 'gewinnt'}` : 'Beendet'}</h1>
+      ${duel ? `<div class="res">${order.map((i) => S.players[i].won).join(':')}</div>` : ''}<div class="rows">${rows}</div>
+      <footer><button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button></footer></section></div>`;
+  }
+
+  // ---------- Fenster: Einstellen und Korrigieren ----------
+  let S2 = null; // Inhalt des Fensters, {draw, act}
+  function open(o) { S2 = o; sheet.innerHTML = o.draw(); if (!sheet.open) sheet.showModal(); }
+  const redraw = () => { if (S2) sheet.innerHTML = S2.draw(); };
+  const close = () => { if (sheet.open) sheet.close(); };
+  sheet.addEventListener('close', () => { const o = S2; S2 = null; if (o && o.end) o.end(); });
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+  const X = `<button class="ib x" data-a="close" aria-label="Schließen">${I.x}</button>`;
+  const seg = (name, key, value, opts, wrap) => `<fieldset><legend>${name}</legend><div class="seg ${wrap ? 'wrap' : ''}">${opts.map(([v, t]) => `<button type="button" data-a="set:${key}:${v}" aria-pressed="${v === value}">${t}</button>`).join('')}</div></fieldset>`;
+  const step = (name, key, v, max) => `<div class="step"><span>${name}</span><div><button type="button" class="ib" data-a="step:${key}:-1" aria-label="${name}: weniger" ${v > 1 ? '' : 'disabled'}>${I.minus}</button><b>${v}</b><button type="button" class="ib" data-a="step:${key}:1" aria-label="${name}: mehr" ${v < max ? '' : 'disabled'}>${I.plus}</button></div></div>`;
+  const ruleFields = (r) => seg('Startpunkte', 'start', r.start, STARTS.map((s) => [s, s]), true)
+    + seg('Beginnen mit', 'in', r.in, [['single', 'Single In'], ['double', 'Double In'], ['master', 'Master In']])
+    + seg('Beenden mit', 'out', r.out, [['single', 'Single Out'], ['double', 'Double Out'], ['master', 'Master Out']]);
+  const matchFields = (m) => step(m.sets > 1 ? 'Legs pro Satz' : 'Legs zum Sieg', 'legs', m.legs, 11) + step('Sätze zum Sieg', 'sets', m.sets, 7);
+  const change = (o) => (a) => {
+    const [k, key, v] = a;
+    if (k === 'set') o[key] = key === 'start' ? Number(v) : v;
+    else if (k === 'step') o[key] = Math.min(key === 'legs' ? 11 : 7, Math.max(1, o[key] + Number(v)));
+    else return;
+    keepP(); const y = sheet.scrollTop; redraw(); sheet.scrollTop = y; render();
+  };
+  const DONE = '<button type="button" class="big" data-a="close">Fertig</button>';
+
+  function openRules(kind) {
+    const o = P[kind];
+    open({ act: change(o), draw: () => `<div class="in">${X}<h2>${kind === 'solo' ? 'Spielregeln' : 'Spiel'}</h2>${kind === 'solo' ? ruleFields(o) : ''}${matchFields(o)}
+      ${seg('Wer beginnt', 'first', o.first, kind === 'solo' ? [['du', 'Du'], ['bot', 'Bot'], ['zufall', 'Zufall']] : [['list', 'Der Erste'], ['zufall', 'Zufall']])}${DONE}</div>` });
+  }
+
+  function openPlayer(i, isNew) {
+    const p = P.list[i], act = change(p);
+    open({
+      act, input: (t) => { p.name = t; }, draw: () => `<form>${X}<h2>${isNew ? 'Neuer Spieler' : 'Spieler'}</h2><input id="pname" aria-label="Name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.name)}">${ruleFields(p)}
+        <div class="pair">${P.list.length > 1 ? `<button type="button" class="big line" data-a="del:${i}">Löschen</button>` : ''}<button class="big">Fertig</button></div></form>`,
+      end: () => { if (P.list.includes(p) && !p.name.trim()) p.name = 'Spieler ' + (i + 1); keepP(); render(); },
+    });
+    if (isNew) $('pname').select();
+  }
+  sheet.addEventListener('input', (e) => { if (S2 && S2.input) S2.input(e.target.value); });
+  sheet.addEventListener('submit', (e) => { e.preventDefault(); if (S2 && S2.submit) S2.submit(); else close(); });
+
+  // Dart ändern: o = {title, list(): Felder, put(i, f|null)}, auto = nach der Wahl schließen
+  function openFix(o, i, auto) {
+    const ringOf = (f) => (f && Rules.isTriple(f) ? 'T' : f && f !== 'Bull' && Rules.isDouble(f) ? 'D' : '');
+    let sel = i, ring = ringOf(o.list()[i]);
+    open({
+      draw: () => {
+        const l = o.list();
+        return `<div class="in">${X}<h2>${esc(o.title)}</h2><div class="trio">${[0, 1, 2].map((k) => chip(l[k], k, `type="button" data-a="sel:${k}" aria-pressed="${k === sel}" ${k > l.length ? 'disabled' : ''}`)).join('')}</div>
+        <div class="seg">${[['', 'Single'], ['D', 'Double'], ['T', 'Triple']].map(([v, t]) => `<button data-a="ring:${v}" aria-pressed="${v === ring}">${t}</button>`).join('')}</div>
+        <div class="pad">${Array.from({ length: 20 }, (_, k) => k + 1).map((n) => `<button data-a="put:${n}">${n}</button>`).join('')}<button data-a="put:25" class="wide">25</button><button data-a="put:Bull" class="wide">Bull</button><button data-a="put:Aus" class="wide" style="grid-column:span 3">Daneben (0)</button></div>
+        <div class="pair"><button class="big line" data-a="put:null" ${l[sel] ? '' : 'disabled'}>Kein Dart</button><button class="big" data-a="close">Fertig</button></div></div>`;
+      },
+      act: ([k, v]) => {
+        if (k === 'sel') { sel = Number(v); ring = ringOf(o.list()[sel]); }
+        else if (k === 'ring') ring = v;
+        else if (k === 'put') {
+          o.put(sel, v === 'null' ? null : /^\d+$/.test(v) && v !== '25' ? ring + v : v);
+          if (auto) return close();
+          sel = Math.min(sel, o.list().length); if (sel > 2) sel = 2; ring = ringOf(o.list()[sel]);
+        } else return;
+        redraw();
+      },
+      end: o.end,
+    });
+  }
+
+  function fixCurrent(i) {
+    const mine = cur;
+    i = Math.min(i, darts().length);
+    openFix({
+      title: 'Welches Feld?', list: () => darts().map((d) => d.f),
+      put(k, f) {
+        if (cur !== mine) return; // inzwischen ist der Nächste dran
+        const d = darts()[k];
+        if (!d) { if (f) cur.man.push(f); } else if (d.i) cur.ov[d.i] = f; else if (f) cur.man[d.m] = f; else cur.man.splice(d.m, 1);
+        cur.fixed = true;
+        if (!cur.t0) cur.t0 = Date.now();
+        changed();
+      },
+    }, i, true);
+  }
+
+  function fixVisit(i) {
+    if (i < 0) return;
+    const who = replay(game.cfg, game.visits.slice(0, i)).turn, l = Rules.split(game.visits[i]);
+    let touched = false;
+    openFix({
+      title: game.mode === 'free' || drill() ? `Aufnahme ${i + 1}` : `${game.cfg.players[who].name}, letzte Aufnahme`, list: () => l,
+      put(k, f) { if (f) l[k] = f; else l.splice(k, 1); touched = true; },
+      end() {
+        if (!touched || !game || game.done || i >= game.visits.length) return;
+        const next = (drill() ? Train : Rules).change(game.cfg, game.visits, i, l.join(' ')), cut = next.length < game.visits.length;
+        const before = S.legEnds.length;
+        game.visits = next;
+        last = null;
+        if (rids.has(i)) sendShot(rids.get(i), l, true);
+        save();
+        S = replay(game.cfg, game.visits);
+        if (cut || S.legEnds.length !== before) { calm(); skip = cur.rid || C.rid; cur = fresh(); turn(); } else { draw(); if (drill() && !darts().length) Voice.say(Train.call(drill(), S.players[0])); }
+      },
+    }, 0, false);
+  }
+
+  function openQuit() {
+    open({ draw: () => `<div class="in">${X}<h2>Spiel beenden?</h2><div class="pair"><button class="big line" data-a="close">Weiterspielen</button><button class="big" data-a="end">Beenden</button></div></div>` });
+  }
+
+  // ---------- Alle Knöpfe ----------
+  const A = {
+    role: (r) => setRole(r),
+    go: (s) => { if (s === 'role') leave(); go(s); },
+    resume: () => { const g = resume; resume = null; start(g); },
+    fresh: () => { resume = null; running.set(null); go('home'); },
+    free: () => start({ mode: 'free', cfg: { legs: 1, sets: 1, players: [{ name: 'Du', free: true, start: 0, in: 'single', out: 'single' }] } }),
+    drill: openDrill,
+    startdrill: (k) => { close(); start({ mode: 'train', cfg: Train.make(k, P.train[k]) }); },
+    bot: (d) => { P.solo.bot += Number(d); keepP(); render(); },
+    startbot: () => {
+      const { start: s, in: i, out, legs: l, sets: t, first, bot } = P.solo, r = { start: s, in: i, out };
+      const two = [{ name: 'Du', ...r }, { name: 'Bot', ...r, bot }];
+      if (first === 'bot' || (first === 'zufall' && Math.random() < 0.5)) two.reverse();
+      start({ mode: 'x01', cfg: { legs: l, sets: t, players: two } });
+    },
+    startfriends: () => {
+      const l = P.list.map((p) => ({ ...p }));
+      start({ mode: 'x01', cfg: { legs: P.match.legs, sets: P.match.sets, players: P.match.first === 'zufall' ? mix(l) : l } });
+    },
+    rules: openRules,
+    player: (i) => openPlayer(Number(i)),
+    add: () => {
+      let n = P.list.length + 1;
+      while (P.list.some((p) => p.name === 'Spieler ' + n)) n++;
+      const l = P.list[P.list.length - 1];
+      P.list.push({ ...l, name: 'Spieler ' + n }); keepP(); render(); openPlayer(P.list.length - 1, true);
+    },
+    del: (i) => { P.list.splice(Number(i), 1); close(); },
+    close,
+    camback: () => { if (pending) { const t = pending.cfg.drill; pending = null; if (role === 'both') cam.stop(); go(t ? 'train' : 'home'); } else { go('game'); feed(); } },
+    camopen: () => { if (game.manual) game.manual = false; if (role === 'both' && !cam.on) cam.start(); go('cam'); },
+    swap: () => cam.swap(),
+    again: () => cam.again(),
+    play: () => begin(),
+    nocam: () => begin(true),
+    sammeln: openGather,
+    sound: () => { Voice.on = !Voice.on; draw(); },
+    quit: () => { if (game.visits.length || darts().length) openQuit(); else A.home(); },
+    end: () => { close(); calm(); hush(); if (!game.visits.length) return A.home(); game.done = true; save(); S = replay(game.cfg, game.visits); go('end'); },
+    home: () => { const t = drill(); calm(); hush(); running.set(null); game = null; go(t ? 'train' : 'home'); },
+    rematch: () => {
+      if (drill()) return start({ mode: 'train', cfg: Train.make(drill().kind, drill().v) });
+      const c = game.cfg, n = c.players.length;
+      start({ mode: game.mode, cfg: { ...c, players: c.players.map((_, i) => c.players[(i + 1) % n]) } }); // der Nächste beginnt
+    },
+    next, undo,
+    dart: (i) => fixCurrent(Number(i)),
+    visit: (i) => fixVisit(Number(i)),
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]');
+    if (!b || b.disabled) return;
+    const [k, ...a] = b.dataset.a.split(':');
+    if (sheet.open && S2 && S2.act && !A[k]) return S2.act([k, ...a]);
+    if (A[k]) A[k](...a);
+  });
+
+  render();
+}
