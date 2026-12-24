@@ -6,7 +6,7 @@
   const Rules = root.Rules;
   const obj = (v) => (v && typeof v === 'object' ? v : {});
   const word = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null);
-  const nameOf = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16) : '') || 'Gast';
+  const nameOf = (v) => { const n = typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16) : ''; return n && n.toLowerCase() !== 'du' ? n : 'Gast'; }; // „Du“ gilt in der App für einen selbst
   const whole = (n, a, b, d) => (Number.isInteger(n) && n >= a && n <= b ? n : d);
   const idOf = (code) => 'dartspiel-lobby-' + code;
   const visitOk = (x) => typeof x === 'string' && x.length < 16 && (x === '' || (x.split(' ').length <= 3 && x.split(' ').every(Rules.isField)));
@@ -258,5 +258,5 @@
     });
   }
 
-  root.Online = { host, guest, newId, readRoom, rulesOf, visitOk, liveOf, picOk, mem, MAX };
+  root.Online = { host, guest, newId, nameOf, readRoom, rulesOf, visitOk, liveOf, picOk, mem, MAX };
 })(self);

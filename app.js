@@ -17,7 +17,7 @@
   const IN = { single: 'Single In', double: 'Double In', master: 'Master In' };
   const STARTS = [101, 170, 201, 301, 501, 701, 1001];
   const isDu = (n) => n.trim().toLowerCase() === 'du';
-  const myIndex = (cfg) => { let i = cfg.players.findIndex((p) => p.ich && !('bot' in p)); if (i < 0) i = cfg.players.findIndex((p) => isDu(p.name) && !('bot' in p)); return i; };
+  const myIndex = (cfg) => { let i = cfg.players.findIndex((p) => p.ich && !('bot' in p)); if (i < 0) i = cfg.players.findIndex((p) => isDu(p.name) && p.ich !== 0 && !('bot' in p)); return i; };
   const CODE = 'https://github.com/dufktnndc-source/dart-spiel';
   const spaced = (c) => c.replace(/(\d{3})(?=\d)/, '$1 ');
   const legs = (n) => n + (n === 1 ? ' Leg' : ' Legs'), sets = (n) => n + (n === 1 ? ' Satz' : ' Sätze');
@@ -31,7 +31,7 @@
   const people = Store.keep('spieler'), running = Store.keep('spiel'), records = Store.keep('rekorde'), stats = Store.keep('statistik'), kstate = Store.keep('karriere'), kgame = Store.keep('karrierespiel');
   let St = Statistik.neu(), K = null, KG = null, O = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde
   stats.get().then((v) => { if (v && Statistik.ok(v.value)) St = v.value; });
-  const gotK = Promise.all([kstate.get(), kgame.get()]).then(([v, g]) => {
+  Promise.all([kstate.get(), kgame.get()]).then(([v, g]) => {
     if (v && Karriere.ok(v.value)) { K = v.value; dress(); }
     if (K && g && g.value && Array.isArray(g.value.visits) && g.value.cfg && g.value.cfg.karriere === K.mid) KG = g.value;
     if (['home', 'solo'].includes(screen)) render();
@@ -95,12 +95,17 @@
       <button class="f3" data-a="resume"><span class="t1">Weiterspielen</span><span class="sub">${resume.cfg.drill ? Train.KINDS[resume.cfg.drill.kind].name : esc(resume.cfg.players.map((p) => p.name).join(', '))}</span></button>
       <button class="f1" data-a="fresh"><span class="t1">Neues Spiel</span></button></div>`,
 
+    oback: () => `<div class="scr fields">
+      <button class="f3" data-a="oback"><span class="t1">Zurück in die Lobby</span><span class="sub">Du warst eben noch dabei</span></button>
+      <button class="f1" data-a="oforget"><span class="t1">Neues Spiel</span></button></div>`,
+
     solo: () => {
-      const s = P.solo, b = Bot.BOTS[s.bot];
-      return `<div class="scr solo">${btn('go:home', 'Zurück', I.back, 'back')}
-      <button class="free" data-a="free"><span class="t2">Einfach werfen</span><span class="sub">Mit Ansager, ohne Gegner</span></button>
-      <button class="free drills" data-a="go:train"><span class="t2">Trainieren</span><span class="sub">Vier Spiele mit Rekord</span></button>
-      <section class="bot"><h1 class="t2">Gegen einen Bot</h1>
+      const s = P.solo, b = Bot.BOTS[s.bot], m = K && Karriere.match(K);
+      return `<div class="scr solo"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Alleine</h1>${btn('go:stats', 'Statistik', I.chart)}</header>
+      <button class="held" data-a="karriere">${KBild.scene(K ? KDaten.CHAPTERS[K.ch].k : 'bar')}<span class="t2">Karriere</span><span class="sub">${K ? `${esc(m.ev.name)}, ${KG && KG.visits.length ? 'Spiel läuft: ' : 'nächster Gegner: '}${esc(m.p.n)}` : 'Von der Kneipe bis zur Nummer 1 der Welt'}</span></button>
+      <button class="free" data-a="free"><span>Einfach werfen</span><small>Mit Ansager, ohne Gegner</small></button>
+      <button class="free drills" data-a="go:train"><span>Trainieren</span><small>Vier Spiele mit Rekord</small></button>
+      <section class="bot"><h2 class="t3">Gegen einen Bot</h2>
         <div class="pickbot"><button class="ib" data-a="bot:-1" aria-label="Schwächerer Bot" ${s.bot ? '' : 'disabled'}>${I.left}</button><b>${b.avg}</b><button class="ib" data-a="bot:1" aria-label="Stärkerer Bot" ${s.bot < Bot.BOTS.length - 1 ? '' : 'disabled'}>${I.right}</button></div>
         <span class="sub" role="status">${b.name}, Average ${b.avg}</span>
         <div class="pills">${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
@@ -113,7 +118,7 @@
         return `<button class="card pick" data-a="drill:${k}">${Disc.svg({ nums: false, goal: SHOW[k] })}<span>${t.name}</span><small>${best || t.short}</small></button>`;
       }).join('')}</div></div>`,
 
-    friends: () => `<div class="scr friends"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Wer spielt mit?</h1></header>
+    friends: () => `<div class="scr friends"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Mit Freunden</h1></header>${OU.tabs('hier')}
       <div class="list">${P.list.map((p, i) => `<button class="card pl" data-a="player:${i}"><span>${esc(p.name)}</span><small>${p.start}, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</small></button>`).join('')}${P.list.length < 10 ? `<button class="card add" data-a="add">${I.plus}<span>Spieler hinzufügen</span></button>` : ''}</div>
       <footer><button class="pill" data-a="rules:match">${P.match.sets > 1 ? sets(P.match.sets) + ', ' : ''}${legs(P.match.legs)}</button>
       <button class="big" data-a="startfriends" ${P.list.length < 2 ? 'disabled' : ''}>Spiel starten</button></footer></div>`,
@@ -132,8 +137,9 @@
       <h2>Offener Code</h2>
       <p>Der Code steht auf <a href="${CODE}">GitHub</a>, unter der <a href="LICENSE">AGPL-3.0</a>. Mit dabei sind <a href="https://onnxruntime.ai">ONNX Runtime Web</a> und <a href="https://peerjs.com">PeerJS</a> (MIT) und die Schrift Outfit (OFL).</p>
       <h2>Datenschutz</h2>
-      <p>Das Kamerabild wird nur auf deinem Gerät ausgewertet. Es wird nicht gespeichert und nicht verschickt${Sammeln.da ? ', außer du schaltest das Sammeln ein' : ''}. Namen, Spiele und Rekorde bleiben im Speicher deines Browsers. Löschst du die Daten der Seite, sind sie weg.</p>
+      <p>Das Kamerabild wird nur auf deinem Gerät ausgewertet. Es wird nicht gespeichert und nicht verschickt, außer du schaltest online das Live-Bild${Sammeln.da ? ' oder das Sammeln' : ''} ein. Namen, Spiele und Rekorde bleiben im Speicher deines Browsers. Löschst du die Daten der Seite, sind sie weg. Unter „Statistik“ kannst du alles in eine Datei sichern.</p>
       <p>Beim Öffnen der Seite sieht der Anbieter GitHub deine IP-Adresse. Spielst du mit zwei Geräten, hilft der Dienst PeerJS beim Verbinden und sieht dabei die IP-Adressen und den Code. Zwischen den Geräten laufen dann nur die getroffenen Felder, verschlüsselt.</p>
+      <p>In einer <b>Online-Lobby</b> gehen dein Name, eine Zufallsnummer für dein Gerät und deine Darts direkt an die Mitspieler, verschlüsselt. Dafür erfahren deren Geräte deine IP-Adresse. Klappt der direkte Weg nicht, reicht ein Server von PeerJS die verschlüsselten Daten weiter. Mit „Meine Scheibe live zeigen“ schickst du zusätzlich kleine Bilder, nur vom Kreis der Scheibe und nur, solange du dran bist. Von selbst ist das aus. Gespeichert wird auf keinem Server etwas.</p>
       ${Sammeln.da ? '<p><b>Bilder sammeln</b> ist freiwillig und geht nur mit einem Sammelwort. Dann lädt das filmende Handy nach jeder Aufnahme ein Bild der Scheibe mit den gezählten Feldern und einer Zufallsnummer für das Gerät hoch. Gespeichert wird es bei Supabase in der EU, benutzt nur zum Trainieren der Erkennung. Ausschalten geht jederzeit auf dem Kamerabildschirm. Sollen Bilder gelöscht werden, melde dich bei der Person, die dir das Wort gegeben hat.</p>' : ''}
       <p>Es gibt keine Cookies und keine Auswertung deines Verhaltens.</p></div></div>`,
 
@@ -141,6 +147,18 @@
     game: gameView,
     end: endView,
   };
+  // Bereiche aus eigenen Dateien. ctx = was sie von hier brauchen
+  const ctx = {
+    app, esc, btn, num, I, IN, OUT, go: (s) => go(s), render: () => render(), start: (g) => start(g), open: (o) => open(o), close: () => close(), redraw: () => redraw(), keepP, keepK, dress,
+    get St() { return St; }, get P() { return P; }, get screen() { return screen; }, get X() { return X; },
+    get K() { return K; }, set K(v) { K = v; }, get KG() { return KG; }, set KG(v) { KG = v; if (!v) kgame.set(null); }, get O() { return O; }, set O(v) { O = v; },
+    change: (o, then) => change(o, then), ruleFields: (r) => ruleFields(r), matchFields: (m) => matchFields(m), seg: (...a) => seg(...a),
+    onRoom: (w) => onRoom(w), leaveOnline: () => leaveOnline(),
+    // beendetes, aber noch nicht verbuchtes Karrierespiel, etwa nach dem Neuladen auf dem Ergebnisbildschirm
+    replayDone() { game = { ...KG, manual: false }; S = replay(game.cfg, game.visits); if (S.winner === null) { game = null; KG.done = false; return go('karriere'); } final = null; rids = new Map(); cur = fresh(); last = null; go('end'); },
+  };
+  const SU = StatistikUI(ctx), KU = KarriereUI(ctx), OU = OnlineUI(ctx);
+  Object.assign(V, SU.views, KU.views, OU.views);
 
   let shown = '';
   function render() {
@@ -263,22 +281,26 @@
       Object.assign(net, n);
       if (screen === 'cam' && was !== JSON.stringify([net.off, net.code, !!net.cam])) render();
       onCam(net.cam || { ...C, status: 'aus' });
-    });
-    go(resume ? 'resume' : 'home');
+    }, (b) => { if (sharing()) O.picture(b); });
+    if (OU.invited) return OU.openInvite();
+    go(OU.old ? 'oback' : resume ? 'resume' : 'home');
   }
   // Das filmende Handy: Code eingeben, dann verbinden und filmen
   function join(code) {
     if (!Link.okCode(code)) { $('codebad').textContent = 'Der Code hat sechs Ziffern.'; return; }
     if (link) link.close();
     Object.assign(net, { off: false, joined: false, wrong: '' });
-    link = Link.camera(code, (n) => { Object.assign(net, n); if (screen === 'cam') render(); }, (f) => { if (Sammeln.an) Sammeln.shot(f, cam.picture(f.rid)); });
+    link = Link.camera(code, (n) => { Object.assign(net, n); if (screen === 'cam') render(); }, (f) => { if (Sammeln.an) Sammeln.shot(f, cam.picture(f.rid)); }, (on) => { clearInterval(film); film = on ? setInterval(() => { const b = cam && cam.thumb(); if (b && link && link.picture) link.picture(b); }, 600) : 0; });
     if (!cam) makeCam();
     go('cam');
     if (cam.on) link.send({ ...C }); else cam.start();
   }
   app.addEventListener('input', (e) => { if (e.target.id === 'code') $('codebad').textContent = ''; });
-  app.addEventListener('submit', (e) => { e.preventDefault(); join($('code').value.replace(/\D/g, '')); });
+  app.addEventListener('submit', (e) => { if (e.target.id !== 'codeform') return; e.preventDefault(); join($('code').value.replace(/\D/g, '')); });
+  let film = 0; // kleines Live-Bild ans Scoreboard, nur auf Anforderung
   function leave() {
+    clearInterval(film); film = 0;
+    if (O) { O.leave(); O = null; game = null; calm(); }
     if (cam) cam.stop();
     if (link) link.close();
     cam = link = pending = null;
@@ -299,11 +321,12 @@
   function begin(manual) {
     const g = pending;
     pending = null;
+    if (g.mode === 'online') { const r = O && O.room && O.room.game; if (!r || r.id !== g.id) return go('lobby'); g.visits = [...r.visits]; }
     game = { ...g, visits: g.visits || [], spots: g.spots || {}, done: false, manual: !!manual };
     rids = new Map(); last = null; skip = C.rid; empty = false; cur = fresh(); // was jetzt schon steckt, zählt nicht
     S = replay(game.cfg, game.visits);
     badSince = 0; final = null; view = {};
-    if (!g.visits && game.mode !== 'karriere') resume = null;
+    if (!g.visits && !['karriere', 'online'].includes(game.mode)) resume = null;
     save();
     go('game');
     turn();
@@ -331,7 +354,8 @@
   const me = () => game.cfg.players[S.turn];
   const isBot = () => 'bot' in me();
   const online = () => !!game && game.mode === 'online';
-  const mineAt = (p) => !('bot' in p) && (!online() || p.pid === O.me.pid);
+  const sharing = () => online() && O && P.live && !game.done && S && S.winner === null && !away();
+  const mineAt = (p) => !('bot' in p) && (!online() || !!p.ich);
   const away = () => !mineAt(me()); // Bot oder jemand an einer anderen Scheibe: Meine Kamera zählt gerade nicht
   const count = (list) => { const f = list.map((d) => d.f), p = S.players[S.turn]; return drill() ? Train.visit(p, drill(), f) : Rules.visit(p, me(), f); };
   const full = (list, v) => v.win || v.bust || list.length === 3;
@@ -345,6 +369,10 @@
       cur = last.cur; last = null; empty = false;
       S = replay(game.cfg, game.visits);
       save();
+    }
+    if (online() && rid && empty && last && last.rid === rid) { // dasselbe online: nur solange noch niemand weitergeworfen hat
+      if (game.visits.length === last.at + 1) { want = { at: last.at, cur: last.cur }; last = null; O.undo(game.visits.length); return; }
+      skip = rid; empty = false; last = null;
     }
     if (away()) { if (!rid) { empty = true; skip = null; } return; }
     if (!rid) { empty = true; skip = null; if (cur.rid) pulled(); else draw(); return; }
@@ -406,7 +434,7 @@
     const mine = online() && !away();
     cur = fresh();
     save();
-    if (mine) O.throw(at, text);
+    if (mine) { O.throw(at, text); if (!game || game.visits.length !== at + 1 || game.done) return; }
     turn();
   }
 
@@ -441,6 +469,84 @@
     later(() => commit(darts()), 1300 + throws.length * gap + 1900);
   }
 
+  // ---------- Online: Stand vom Gastgeber übernehmen ----------
+  let want = null; // zurückgeholte eigene Aufnahme, sobald der Gastgeber zustimmt
+  function onRoom(what) {
+    if (!O) return;
+    if (what === 'bild') return showPic();
+    if (what === 'live') return onLive();
+    if (O.ended && O.net.wrong) {
+      const t = OU.W[O.net.wrong] || OU.W.zu;
+      Online.mem.set(null); O = null; pending = pending && pending.mode === 'online' ? null : pending;
+      if (online()) { calm(); hush(); game = null; }
+      close(); go('online');
+      return open({ draw: () => `<div class="in">${X}<h2>Online-Lobby</h2><p>${t}</p>${DONE}</div>` });
+    }
+    const r = O.room;
+    if (what === 'raum' && r) {
+      const g = r.phase !== 'lobby' && r.game;
+      if (!g) { // zurück in die Lobby
+        if (online() || (pending && pending.mode === 'online')) { calm(); hush(); close(); pending = null; game = null; if (role === 'both' && cam && screen === 'cam') cam.stop(); go('lobby'); }
+      } else if (pending && pending.mode === 'online' && pending.id === g.id) { /* Kamera wird noch eingerichtet, der Stand kommt beim Start */ }
+      else if (!online() || game.id !== g.id) {
+        if (r.phase === 'spiel') { calm(); hush(); close(); const cfg = { ...g.cfg, players: g.cfg.players.map((p) => ({ ...p, ich: p.pid === O.me.pid ? 1 : 0 })) }; game = null; want = null; if (cfg.players.some((p) => p.ich)) start({ mode: 'online', id: g.id, cfg }); }
+      } else take(g.visits, r.phase === 'ende');
+    }
+    if (['lobby', 'game', 'end'].includes(screen)) render();
+  }
+  function take(now, over) {
+    const old = game.visits, same = now.length === old.length && now.every((x, i) => x === old[i]);
+    if (over && !game.done) { calm(); hush(); game.visits = [...now]; S = replay(game.cfg, game.visits); game.done = true; stat(); return go('end'); }
+    if (same) return;
+    if (now.length === old.length + 1 && old.every((x, i) => x === now[i]) && S.winner === null && away() && now[old.length]) { // jemand anders hat geworfen: ansagen wie am eigenen Brett
+      const l = Rules.split(now[old.length]);
+      if (darts().map((d) => d.f).join(' ') !== l.join(' ')) { cur.man = l; cur.at = []; }
+      announce(count(darts()));
+      final = spots(darts()).pop() || null;
+    }
+    calm();
+    const keep = now.length === old.length && S.winner === null ? cur : null; // nur eine ältere Aufnahme geändert
+    game.visits = [...now];
+    S = replay(game.cfg, game.visits);
+    if (S.winner === null && game.done) { unstat(); game.done = false; go('game'); }
+    if (want && want.at === now.length && S.winner === null && !away()) { cur = want.cur; want = null; cur.settled = ''; skip = cur.rid ? null : C.rid; last = null; empty = false; hush(); return changed(); }
+    want = null;
+    cur = keep && !away() ? keep : fresh();
+    if (keep && !away() && S.winner === null) return changed();
+    turn();
+  }
+  // Die Darts der anderen erscheinen, sobald sie stecken
+  function onLive() {
+    draw();
+    const l = O && O.live;
+    if (!l || !online() || game.done || !away() || l.g !== game.id || l.at !== game.visits.length || l.pid !== me().pid) return;
+    const f = l.d.map((d) => d.f);
+    if (f.join(' ') === cur.man.join(' ')) { cur.at = l.d.map((d) => d.p); return draw(); }
+    cur.man = f; cur.at = l.d.map((d) => d.p);
+    changed();
+  }
+  // Live-Bild der anderen Scheibe, nur wenn die Person es eingeschaltet hat
+  let picAt = 0;
+  const livePic = () => online() && O && O.pic && !game.done && away() && O.pic.pid === me().pid && Date.now() - picAt < 5000;
+  function showPic() {
+    picAt = Date.now();
+    const i = app.querySelector('.disc img');
+    if (i && livePic()) i.src = O.pic.b; else draw();
+  }
+  setInterval(() => {
+    if (!online()) { if (link && link.picture && role === 'board') link.picture(false); return; }
+    const s = sharing();
+    if (role === 'board' && link) link.picture(s); else if (role === 'both' && s && cam) { const b = cam.thumb(); if (b) O.picture(b); }
+    if (screen === 'game' && app.querySelector('.disc img') && !livePic()) render();
+  }, 600);
+  function leaveOnline() {
+    if (O) O.leave();
+    O = null; want = null; calm(); hush();
+    if (pending && pending.mode === 'online') { pending = null; if (role === 'both' && cam) cam.stop(); }
+    if (online()) game = null;
+    go('online');
+  }
+
   // Weiter ohne Kamera, zum Beispiel wenn alle drei Darts die Scheibe verfehlt haben
   function next() {
     if (away()) return;
@@ -453,7 +559,7 @@
     if (online()) return !darts().length && game.visits.length > 0 && human(game.visits.length - 1);
     if (isBot() || darts().length) return false; for (let i = game.visits.length - 1; i >= 0; i--) if (human(i)) return true; return false; };
   function undo() {
-    if (online()) { O.undo(game.visits.length); return; }
+    if (online()) { const i = game.visits.length - 1, c = fresh(); c.man = Rules.split(game.visits[i]); c.orig = rids.get(i) || null; want = { at: i, cur: c }; O.undo(i + 1); return; }
     calm(); hush();
     let i = game.visits.length - 1;
     while (i >= 0 && !human(i)) i--;
@@ -476,8 +582,8 @@
   function finish() {
     calm(); hush();
     game.done = true;
-    save();
     stat();
+    save();
     go('end');
     if (drill()) record(game);
   }
@@ -532,7 +638,6 @@
   wide.addEventListener('change', () => draw());
   // Wo die Darts stecken: genau wie gesehen, sonst mitten im Feld
   const spots = (list) => list.map((d, i) => ({ k: d.i ? 'c' + d.i : 'm' + d.m, f: d.f, p: d.p && Board.score(d.p).name === d.f ? d.p : Disc.spot(d.f, i) }));
-  const onlyMe = () => game.cfg.players.filter((p) => !('bot' in p)).length < 2 || online();
 
   // Trainingsspiel: groß steht immer das, was jetzt zu treffen ist
   function drillView() {
@@ -559,7 +664,7 @@
     const way = (!free && !far && v.open && !v.bust && !v.win && list.length < 3 && Rules.checkout(v.rest, 3 - list.length, me().out)) || [];
     const big = String(free ? (list.length ? v.sum : p.last ? p.last.sum : 0) : v.bust ? p.rest : v.rest);
     const next = c.players[(S.turn + 1) % n], pull = sure && !v.win && !far && C.status === 'ok' && !game.manual;
-    const top = pull ? (n > 1 && !free ? `Darts ziehen, dann ${isDu(next.name) || (online() && mineAt(next)) ? 'bist du' : 'ist ' + esc(next.name)} dran` : 'Darts ziehen') : free ? 'Aufnahme ' + (p.n + 1) : 'Runde ' + S.round + (c.legs * c.sets > 1 ? ', Leg ' + S.leg : '');
+    const top = pull ? (n > 1 && !free ? `Darts ziehen, dann ${isDu(next.name) || (online() && mineAt(next)) ? 'du' : esc(next.name)}` : 'Darts ziehen') : free ? 'Aufnahme ' + (p.n + 1) : 'Runde ' + S.round + (c.legs * c.sets > 1 ? ', Leg ' + S.leg : '');
     // Die letzten Aufnahmen, antippen zum Ändern
     const past = (q, o) => (q.log || []).slice(-3).map((x) => `<button data-a="visit:${x.i}" ${mineAt(o) ? '' : 'disabled'} class="${x.bust ? 'bust' : x.sum >= 100 ? 'ton' : ''}" aria-label="Aufnahme ${x.sum}, ändern">${x.bust ? '0' : x.sum}</button>`).join('');
     const facts = (q) => `<div class="facts"><span><b>${num(q.avg)}</b> Average</span>${free ? `<span><b>${q.high}</b> Höchste</span><span><b>${q.n}</b> Aufnahmen</span>` : `<span><b>${q.tries ? `${q.hits}/${q.tries}` : '–'}</b> Checkout</span><span><b>${q.high}</b> Höchste</span>`}</div>`;
@@ -576,7 +681,7 @@
       : n === 2 ? card(1 - S.turn) : c.players.map((_, i) => card(i)).join('');
     const wait = online() && O.host && far && off(me()) ? `<button class="big skip" data-a="oskip:${esc(me().pid)}">Ohne ${esc(me().name)} weiter</button>` : '';
     return `<div class="scr game ${free ? 'free' : n === 2 ? 'duel t' + S.turn : 'many'}" style="--n:${n}">${bar(top)}${now}
-      <div class="disc">${Disc.svg({ darts: spots(list), goal: way, bot: far, fit: wide.matches ? 'xMidYMid meet' : 'xMaxYMin meet' })}<div class="flash" hidden></div></div>${wait || chips(list, way)}
+      <div class="disc ${livePic() ? 'live' : ''}">${livePic() ? `<img alt="Live-Bild der Scheibe von ${esc(me().name)}" src="${O.pic.b}">` : Disc.svg({ darts: spots(list), goal: way, bot: far, fit: wide.matches ? 'xMidYMid meet' : 'xMaxYMin meet' })}<div class="flash" hidden></div></div>${wait || chips(list, way)}
       <div class="cards ${n > 6 ? 'tight' : ''}">${cards}</div></div>`;
   }
 
@@ -589,7 +694,7 @@
     cancelAnimationFrame(roll);
     if (!still.matches) {
       for (const d of now) if (!same || !had.includes(d.dataset.k)) d.animate([{ transform: 'translate(10px,70px) scale(1.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
-      if (!same && view.turn !== undefined) { app.querySelector('.now').animate([{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); const o = app.querySelector('.duel .cards'); if (o) o.animate([{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
+      if (!same && view.turn !== undefined) { const q = app.querySelector('.now'), in1 = getComputedStyle(q).display === 'contents' ? q.querySelectorAll('.who,.num') : [q]; for (const el of in1) el.animate([{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); const o = app.querySelector('.duel .cards'); if (o) o.animate([{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
       const e = app.querySelector('.sum'); if (e && same && now.length > had.length) e.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
       if (same && el.dataset.v && view.v !== undefined && view.v !== v) {
         const from = view.v, t0 = performance.now();
@@ -660,11 +765,15 @@
       : `<div class="r head"><span></span><small>Average</small><small>Checkout-Quote</small></div>` + order.map((i, k) => { const q = S.players[i]; return `<div class="r ${i === S.winner ? 'on' : ''}"><span>${esc(c.players[i].name)}</span>${cell(num(q.avg), c.legs * c.sets > 1 ? legs(q.won) : '')}${cell(q.quote == null ? '–' : Math.round(q.quote * 100) + ' %', q.tries ? `${q.hits} von ${q.tries}` : 'kein Versuch')}</div>`; }).join('');
     const duel = !free && order.length === 2 && c.legs * c.sets > 1;
     const f = w && final && final.p, [x, y] = f || [0, 0];
-    return `<div class="scr end">${game.done && !free ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back') : ''}
+    const on = online(), kar = game.mode === 'karriere', R1 = on && O.room, wins = R1 && R1.players.some((q) => q.wins) ? R1.players.filter((q) => c.players.some((x) => x.pid === q.pid)).map((q) => `${esc(q.name)}: ${q.wins}`).join(', ') : '';
+    const foot = kar ? '<button class="big" data-a="kfertig">Weiter</button>'
+      : on ? (O.host ? `<button class="big" data-a="oagain" ${R1.players.filter((q) => q.on).length < 2 ? 'disabled' : ''}>Revanche</button><button class="big line" data-a="olobby">Lobby</button>` : `<p class="sub" role="status">${esc((R1.players.find((q) => q.pid === R1.host) || {}).name || '')} startet die nächste Runde.</p>`)
+        : '<button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button>';
+    return `<div class="scr end">${on ? btn('oask', 'Lobby verlassen', I.x, 'back') : ''}${game.done && !free && S.winner !== null && (!on || canUndo()) ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, on ? 'back zwei' : 'back') : ''}
       <div class="shot">${Disc.svg({ darts: f ? [{ ...final, k: 'e' }] : [], nums: false, view: `${x - 80} ${y - 70} 160 160`, fit: 'xMidYMid slice' })}</div>
       <section><h1 class="t1">${free ? 'Fertig' : w ? `${esc(w)} ${isDu(w) ? 'gewinnst' : 'gewinnt'}` : 'Beendet'}</h1>
-      ${duel ? `<div class="res">${order.map((i) => S.players[i].won).join(':')}</div>` : ''}<div class="rows">${rows}</div>
-      <footer><button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button></footer></section></div>`;
+      ${duel ? `<div class="res">${order.map((i) => S.players[i].won).join(':')}</div>` : ''}${wins ? `<p class="sub">Siege in dieser Lobby: ${wins}</p>` : on && R1.phase === 'ende' ? '<p class="sub">Die anderen haben die Runde verlassen.</p>' : ''}<div class="rows">${rows}</div>
+      <footer>${foot}</footer></section></div>`;
   }
 
   // ---------- Fenster: Einstellen und Korrigieren ----------
@@ -681,12 +790,13 @@
     + seg('Beginnen mit', 'in', r.in, [['single', 'Single In'], ['double', 'Double In'], ['master', 'Master In']])
     + seg('Beenden mit', 'out', r.out, [['single', 'Single Out'], ['double', 'Double Out'], ['master', 'Master Out']]);
   const matchFields = (m) => step(m.sets > 1 ? 'Legs pro Satz' : 'Legs zum Sieg', 'legs', m.legs, 11) + step('Sätze zum Sieg', 'sets', m.sets, 7);
-  const change = (o) => (a) => {
+  const change = (o, then) => (a) => {
     const [k, key, v] = a;
     if (k === 'set') o[key] = key === 'start' ? Number(v) : v;
     else if (k === 'step') o[key] = Math.min(key === 'legs' ? 11 : 7, Math.max(1, o[key] + Number(v)));
     else return;
-    keepP(); const y = sheet.scrollTop; redraw(); sheet.scrollTop = y; render();
+    if (then) then(); else keepP();
+    const y = sheet.scrollTop; redraw(); sheet.scrollTop = y; render();
   };
   const DONE = '<button type="button" class="big" data-a="close">Fertig</button>';
 
@@ -696,10 +806,17 @@
       ${seg('Wer beginnt', 'first', o.first, kind === 'solo' ? [['du', 'Du'], ['bot', 'Bot'], ['zufall', 'Zufall']] : [['list', 'Der Erste'], ['zufall', 'Zufall']])}${DONE}</div>` });
   }
 
+  const isMe = (p) => !!p.ich || (isDu(p.name) && p.ich !== 0 && !P.list.some((q) => q.ich));
   function openPlayer(i, isNew) {
-    const p = P.list[i], act = change(p);
+    const p = P.list[i], rule1 = change(p), act = (a) => {
+      if (a[0] !== 'ich') return rule1(a);
+      const on = isMe(p);
+      for (const q of P.list) q.ich = 0;
+      if (!on) p.ich = 1;
+      keepP(); redraw(); render();
+    };
     open({
-      act, input: (t) => { p.name = t; }, draw: () => `<form>${X}<h2>${isNew ? 'Neuer Spieler' : 'Spieler'}</h2><input id="pname" aria-label="Name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.name)}">${ruleFields(p)}
+      act, input: (t) => { p.name = t; }, draw: () => `<form>${X}<h2>${isNew ? 'Neuer Spieler' : 'Spieler'}</h2><input id="pname" aria-label="Name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.name)}">${ruleFields(p)}<button type="button" class="schalter" data-a="ich" role="switch" aria-checked="${isMe(p)}"><span>Das bin ich<small>Diese Spiele zählen für deine Statistik.</small></span><i></i></button>
         <div class="pair">${P.list.length > 1 ? `<button type="button" class="big line" data-a="del:${i}">Löschen</button>` : ''}<button class="big">Fertig</button></div></form>`,
       end: () => { if (P.list.includes(p) && !p.name.trim()) p.name = 'Spieler ' + (i + 1); keepP(); render(); },
     });
@@ -714,7 +831,7 @@
     const out = [], put = (f) => { if (f !== d.f && !out.includes(f)) out.push(f); };
     const p = d.p || (d.f !== 'Aus' && Disc.spot(d.f, 0));
     if (!p) return [];
-    for (const r of [4, 7, 11, 16]) for (let a = 0; a < 16; a++) put(Board.score([p[0] + r * Math.cos((a * Math.PI) / 8), p[1] + r * Math.sin((a * Math.PI) / 8)]).name);
+    for (const r of [4, 8, 12, 17, 24]) for (let a = 0; a < 16; a++) put(Board.score([p[0] + r * Math.cos((a * Math.PI) / 8), p[1] + r * Math.sin((a * Math.PI) / 8)]).name);
     return out.slice(0, 5);
   }
   function openFix(o, i, auto) {
@@ -787,6 +904,8 @@
   }
 
   function openQuit() {
+    if (online()) return OU.ask();
+    if (game.mode === 'karriere') return open({ draw: () => `<div class="in">${X}<h2>Spiel unterbrechen?</h2><p>Du kannst später genau hier weiterspielen. Gibst du auf, zählt es als Niederlage.</p><button class="big" data-a="home">Später weiterspielen</button><div class="pair"><button class="big line" data-a="kauf_gabe">Aufgeben</button><button class="big line" data-a="close">Weiterspielen</button></div></div>` });
     open({ draw: () => `<div class="in">${X}<h2>Spiel beenden?</h2><div class="pair"><button class="big line" data-a="close">Weiterspielen</button><button class="big" data-a="end">Beenden</button></div></div>` });
   }
 
@@ -816,11 +935,11 @@
       let n = P.list.length + 1;
       while (P.list.some((p) => p.name === 'Spieler ' + n)) n++;
       const l = P.list[P.list.length - 1];
-      P.list.push({ ...l, name: 'Spieler ' + n }); keepP(); render(); openPlayer(P.list.length - 1, true);
+      P.list.push({ start: l.start, in: l.in, out: l.out, name: 'Spieler ' + n }); keepP(); render(); openPlayer(P.list.length - 1, true);
     },
     del: (i) => { P.list.splice(Number(i), 1); close(); },
     close,
-    camback: () => { if (pending) { const t = pending.cfg.drill; pending = null; if (role === 'both') cam.stop(); go(t ? 'train' : 'home'); } else { go('game'); feed(); } },
+    camback: () => { if (pending && pending.mode === 'online') return OU.ask(); if (pending) { const t = pending.cfg.drill, k = pending.mode === 'karriere'; pending = null; if (role === 'both') cam.stop(); go(k ? 'karriere' : t ? 'train' : 'home'); } else { go('game'); feed(); } },
     camopen: () => { if (game.manual) game.manual = false; if (role === 'both' && !cam.on) cam.start(); go('cam'); },
     swap: () => cam.swap(),
     again: () => cam.again(),
@@ -828,9 +947,11 @@
     nocam: () => begin(true),
     sammeln: openGather,
     sound: () => { Voice.on = !Voice.on; draw(); },
-    quit: () => { if (game.visits.length || darts().length) openQuit(); else A.home(); },
-    end: () => { close(); calm(); hush(); if (!game.visits.length) return A.home(); game.done = true; save(); S = replay(game.cfg, game.visits); go('end'); },
-    home: () => { const t = drill(); calm(); hush(); running.set(null); game = null; go(t ? 'train' : 'home'); },
+    quit: () => { if (game.visits.length || darts().length || online()) openQuit(); else A.home(); },
+    kauf_gabe: () => { close(); calm(); hush(); unstat(); game = null; KU.forfeit(); },
+    kfertig: () => { const g = game; calm(); hush(); game = null; KU.book(Karriere.result(S, g.cfg, g.visits, Rules)); },
+    end: () => { close(); calm(); hush(); if (!game.visits.length) return A.home(); game.done = true; S = replay(game.cfg, game.visits); stat(); save(); S = replay(game.cfg, game.visits); go('end'); },
+    home: () => { const t = drill(), k = game.mode === 'karriere'; close(); calm(); hush(); game = null; if (k) { if (KG && !KG.visits.length) ctx.KG = null; return go('karriere'); } running.set(null); go(t ? 'train' : 'home'); },
     rematch: () => {
       if (drill()) return start({ mode: 'train', cfg: Train.make(drill().kind, drill().v) });
       const c = game.cfg, n = c.players.length;
@@ -840,6 +961,7 @@
     dart: (i) => fixCurrent(Number(i)),
     visit: (i) => fixVisit(Number(i)),
   };
+  Object.assign(A, SU.actions, KU.actions, OU.actions);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
     if (!b || b.disabled) return;

@@ -2,6 +2,7 @@
 (function (root) {
   root.KarriereUI = (X) => {
     const C = Karriere, D = KDaten, T = KTexte, B = KBild, { esc, btn, num, I } = X, euro = C.euro;
+    const app = X.app;
     let tab = 'heute', draft = null, step = 1, rep = null, shown = 0;
     const K = () => X.K;
     const chap = () => D.CHAPTERS[K().ch];
@@ -17,7 +18,7 @@
     function known() { const t = Statistik.total(Statistik.since(X.St, 90, Date.now())); return t.darts >= 90 && t.avg ? Math.round(t.avg) : null; }
     function begin() {
       const k = known();
-      draft = { name: X.P.name || '', nick: '', look: { h: 'kurz', c: 1, k: 0, b: '', g: 0, s: 0, m: 'glatt' }, level: 'normal', long: 'normal', out: 'double', form: k || 35, known: k };
+      draft = { name: X.P.name || '', nick: '', look: { h: 'kurz', c: 1, k: 0, b: '', g: 0, s: 0, m: 'glatt' }, level: 'normal', long: 'normal', out: 'double', form: k || 40, known: k };
       step = 1; X.go('kneu');
     }
     function viewNew() {
@@ -38,7 +39,7 @@
     const TABS = [['heute', 'Heute', '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.500"/>'], ['liste', 'Rangliste', '<path d="M4 20v-6h5v6M9.500 20V8h5v12M15 20v-9h5v9"/>'], ['zeitung', 'Zeitung', '<path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7.500 9h6M7.500 12.500h6M7.500 16h4"/>'], ['geld', 'Geld', '<path d="M4 8h16v11H4zM4 8l11-4v4M16 13.500h1"/>'], ['vitrine', 'Vitrine', '<path d="M8 4h8v5a4 4 0 01-8 0zM8 5.500H4.500c0 3 1 4.500 3.700 4.700M16 5.500h3.500c0 3-1 4.500-3.700 4.700M12 13v4M8.500 20h7M9.500 17h5"/>']];
     const unread = () => K().mail.filter((m) => m.neu).length + K().news.filter((n) => n.neu).length;
     const nav = () => `<nav class="ktabs">${TABS.map(([k, t, d]) => `<button data-a="ktab:${k}" ${k === tab ? 'aria-current="page"' : ''}><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${d}</svg><span>${t}</span>${k === 'geld' && K().offers.length ? '<i class="dot"></i>' : k === 'zeitung' && unread() ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav>`;
-    const way = () => `<ol class="weg" aria-label="Dein Weg">${D.CHAPTERS.map((c, i) => `<li class="${i < K().ch || (K().one && i > 2) ? 'done' : i === K().ch ? 'now' : ''}"><i>${i < K().ch ? I.check : ''}</i><span>${c.name.replace(/^(Die|Der|Das) /, '')}</span></li>`).join('')}</ol>`;
+    const way = () => `<ol class="weg" aria-label="Dein Weg">${D.CHAPTERS.map((c, i) => `<li class="${i < K().ch || (K().one && i > 2) ? 'done' : i === K().ch ? 'hier' : ''}"><i>${i < K().ch ? I.check : ''}</i><span>${['Bar', 'Liga', 'Quali', 'Tour', 'WM'][i]}</span></li>`).join('')}</ol>`;
     const rankLine = () => (K().ch >= 3 ? `Weltrangliste: Platz ${K().rank}` : K().ch === 2 ? `${K().qp} von 5 Punkten` : chap().sub);
 
     function msg(m) {
@@ -51,7 +52,7 @@
     function today() {
       const k = K(), m = C.match(k), run = X.KG && X.KG.visits.length > 0, waits = k.mail.filter((x) => x.neu || (x.a === null && T.MAIL[x.id].a)).slice(-3).reverse(), n = k.news[0];
       const ko = m.ev.type === 'ko' || m.ev.type === 'liga';
-      return `<section class="next box"><div class="vs"><div>${pic('ich')}<b>${esc(k.name)}</b></div><i>gegen</i><button data-a="kperson:${m.id}">${B.face(m.p.look)}<b>${esc(m.p.n)}</b></button></div>
+      return `<section class="match box"><div class="vs"><div>${pic('ich')}<b>${esc(k.name)}</b></div><i>gegen</i><button data-a="kperson:${m.id}">${B.face(m.p.look)}<b>${esc(m.p.n)}</b></button></div>
           <p class="sub">${legsText(m.f)}, ${m.f.start}, ungefähr ${m.min} Minuten</p>
           <button class="big" data-a="kvs">${run ? 'Weiterspielen' : 'Zum Spiel'}</button>${ko ? `<button class="link" data-a="kbaum">${m.ev.type === 'liga' ? 'Tabelle ansehen' : 'Turnierbaum ansehen'}</button>` : ''}</section>
         <section class="box ziel"><h2>Dein Ziel</h2><p>${esc(chap().ziel)}</p>${way()}</section>

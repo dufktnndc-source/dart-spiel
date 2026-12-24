@@ -53,7 +53,7 @@
       spitz: `<path d="M44 66C46 64 54 64 56 66L50 79Z" fill="${hc}"/><path d="M41 59C45 56 55 56 59 59C55 60 45 60 41 59Z" fill="${hc}"/>`,
     }[l.b] || '';
     const glasses = l.g ? `<g fill="#ffffff2e" stroke="#0d1440" stroke-width="2"><circle cx="41" cy="46" r="6.6"/><circle cx="59" cy="46" r="6.6"/><path d="M47.6 45.5q2.4-1.6 4.8 0" fill="none"/></g>` : '';
-    return `<svg class="kopf" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="${BODY}"/></clipPath></defs>${bg ? `<rect width="100" height="100" fill="${bg}"/>` : ''}
+    return `<svg class="bild kopf" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="${BODY}"/></clipPath></defs>${bg ? `<rect width="100" height="100" fill="${bg}"/>` : ''}
       ${back}<path d="${BODY}" fill="${a}"/><g clip-path="url(#${id})">${shirt(l.m, a, b)}</g>
       <path d="M41 60h18v11c0 7-18 7-18 0z" fill="${sh}"/><path d="M38 70l12 9 12-9 4 3-9 12-7-6-7 6-9-12z" fill="${b}"/>
       <ellipse cx="29" cy="48" rx="4" ry="6" fill="${sh}"/><ellipse cx="71" cy="48" rx="4" ry="6" fill="${sh}"/>
@@ -89,7 +89,7 @@
       ${beam(110, 60, '#ffc857', 0.12)}${beam(290, 60, '#ffc857', 0.12)}${beam(200, 80, '#fff', 0.1)}<path d="M128 170V74q72-56 144 0v96z" fill="#1a2566" stroke="#ffc857" stroke-width="4"/>${board(200, 112, 40, '#ffc857')}
       <path d="M70 170h260l26 22H44z" fill="#33408f"/><path d="M44 192h312v9H44z" fill="#ffc857"/><g fill="#ffc857"><path d="M88 170v-22h-9c0-12 0-18-1-22h26c-1 4-1 10-1 22h-9v22z" opacity=".95"/></g>${crowd(224, 17, '#0d1440', 2)}${crowd(247, 14, '#050924', 7)}`,
   };
-  const scene = (k, fit = 'xMidYMid slice') => `<svg class="buehne" viewBox="0 0 400 260" preserveAspectRatio="${fit}" aria-hidden="true">${(SCENE[k] || SCENE.bar)()}</svg>`;
+  const scene = (k, fit = 'xMidYMid slice') => `<svg class="bild buehne" viewBox="0 0 400 260" preserveAspectRatio="${fit}" aria-hidden="true">${(SCENE[k] || SCENE.bar)()}</svg>`;
 
   // ---------- Pokale ----------
   const G = ['#ffd97a', '#ffc857', '#d99a2b'], SI = ['#eef2ff', '#c3cdf3', '#8c9ad4'];
@@ -107,7 +107,7 @@
       karte: `<rect x="16" y="26" width="68" height="46" rx="7" fill="${b}"/><path d="M16 38h68v8H16z" fill="${d}"/><circle cx="33" cy="59" r="7" fill="${a}"/><path d="M46 56h28v4H46zM46 63h18v4H46z" fill="${a}"/>`,
       wm: `<path d="M24 14h52c0 28-8 44-26 48C32 58 24 42 24 14Z" fill="${b}"/><path d="M24 14h20c0 26 0 40 6 48C32 58 24 42 24 14Z" fill="${a}"/><path d="M24 20H8c0 20 8 28 22 29M76 20h16c0 20-8 28-22 29" fill="none" stroke="${d}" stroke-width="6"/><circle cx="50" cy="35" r="13" fill="${off ? d : '#0d1440'}"/><circle cx="50" cy="35" r="8" fill="none" stroke="${a}" stroke-width="2.500"/><circle cx="50" cy="35" r="3" fill="${off ? b : '#ff8a6e'}"/><path d="M45 60h10v14H45z" fill="${d}"/><path d="M34 74h32l4 10H30z" fill="${b}"/><path d="M26 84h48l4 12H22z" fill="${off ? d : '#33408f'}"/>`,
     }[c] || '';
-    return `<svg class="pokal" viewBox="0 0 100 100" aria-hidden="true">${f}</svg>`;
+    return `<svg class="bild pokal" viewBox="0 0 100 100" aria-hidden="true">${f}</svg>`;
   }
 
   // ---------- Logos ----------
@@ -118,7 +118,7 @@
       wolke: '<path d="M14 36a8 8 0 01-1-16 11 11 0 0121-2 9 9 0 011 18z"/>', rad: '<g fill="none" stroke="currentColor" stroke-width="3.500"><circle cx="13" cy="30" r="7.500"/><circle cx="35" cy="30" r="7.500"/><path d="M13 30l7-13h11l4 13M20 17l6 13h-13M28 12h5"/></g>',
       pfeil: '<path d="M8 40l19-19 4 4-19 19zM29 11l8-4-1 6 6-1-4 8-7 2-4-4z"/>', stern: '<path d="M24 5l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/>', bohne: '<path d="M33 8c9 6 8 20 0 28S11 43 7 35C15 36 18 30 21 24S25 10 33 8zM29 8c-7 1-13 5-15 12S9 30 6 31C4 20 14 6 29 8z"/>',
     }[z];
-    return `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true" style="color:${a}"><g fill="currentColor">${f}</g></svg>`;
+    return `<svg class="bild logo" viewBox="0 0 48 48" aria-hidden="true" style="color:${a}"><g fill="currentColor">${f}</g></svg>`;
   }
 
   root.KBild = { face, scene, cup, logo, SKIN, HAIR, SHIRT };

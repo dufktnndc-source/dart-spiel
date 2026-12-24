@@ -118,7 +118,7 @@
       const k = Math.sqrt(x / top);
       if (k < 0.13) return;
       const px = ((c % SIDE) - SIDE / 2 + 0.5) * CELL, py = (Math.floor(c / SIDE) - SIDE / 2 + 0.5) * CELL, r = 0.7 + 2.2 * k;
-const R1 = r.toFixed(1), D1 = (2 * r).toFixed(1);
+      const R1 = r.toFixed(1), D1 = (2 * r).toFixed(1);
       bins[Math.min(4, Math.floor(k * 5))] += `M${(px - r).toFixed(1)} ${py}a${R1} ${R1} 0 1 0 ${D1} 0a${R1} ${R1} 0 1 0 -${D1} 0z`;
     });
     return bins.map((d, i) => `<path d="${d}" fill="${col[i]}"/>`).join('');
