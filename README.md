@@ -1,6 +1,6 @@
 # Dart-Spiel
 
-Kostenlose Dart-App im Browser: Das Handy filmt die Scheibe, erkennt die Darts und zählt von selbst. Alleine, gegen Bots, mit bis zu zehn Spielern oder in vier Trainingsspielen. Ein zweites Gerät kann das Scoreboard sein.
+Kostenlose Dart-App im Browser: Das Handy filmt die Scheibe, erkennt die Darts und zählt von selbst. Alleine, gegen Bots, mit bis zu zehn Spielern oder in vier Trainingsspielen. Dazu eine Karriere von der Kneipe bis zur Nummer 1 der Welt, eine Online-Lobby für bis zu vier Freunde und eine Statistik mit Trefferkarte. Ein zweites Gerät kann das Scoreboard sein.
 
 *Free, non-commercial darts scoring web app. Your phone films the board and the score is counted automatically, right in the browser. UI in German.*
 
@@ -10,14 +10,21 @@ Seite öffnen und auswählen, ob das Gerät filmt, das Scoreboard ist oder beide
 
 Kamerabilder werden nur auf dem Gerät ausgewertet, nicht gespeichert und nicht verschickt. Einzige Ausnahme: Wer freiwillig ein Sammelwort eingibt, lädt nach jeder Aufnahme ein Bild fürs Training hoch. Spieler, Spiele und Rekorde bleiben im Browser.
 
+**Online spielen:** Unter „Mit Freunden“ eine Lobby erstellen und den sechsstelligen Code oder den Link verschicken. Die Geräte verbinden sich direkt miteinander, es gibt kein Konto und keine öffentliche Liste. Übertragen werden Name, Darts und Punkte. Ein Live-Bild der Scheibe sehen die anderen nur, wenn man es selbst einschaltet; es zeigt nur die Scheibe, ohne Ton, und wird nicht gespeichert.
+
+**Sicherung:** Unter „Statistik“ lassen sich Spieler, Rekorde, Statistik und Karriere als Datei sichern und auf einem anderen Gerät einspielen.
+
 ## Aufbau
 
-Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen.
+Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen. Nach Änderungen in `index.html` überall `?v=` hochzählen, damit Browser keine alten Dateien mischen.
 
 - `index.html`, `style.css`, `app.js`: Bildschirme und Spielablauf
 - `disc.js`: gezeichnete Dartscheibe; `rules.js`: Regeln; `train.js`: Trainingsspiele; `bot.js`: Bots; `voice.js`, `caller/`: Ansagen
 - `camera.js`, `board.js`, `engine.js`, `worker.js`: Kamera, Geometrie der Scheibe, Modell
 - `link.js`: Verbindung zweier Geräte über WebRTC, vermittelt vom öffentlichen PeerJS-Dienst
+- `online.js`, `online-ui.js`: Online-Lobby. Wer sie erstellt, hält den Spielstand, alle anderen schicken ihre Aufnahmen dorthin
+- `karriere.js`: Ablauf der Karriere ohne Oberfläche; `karriere-daten.js`, `karriere-texte.js`: Gegner, Turniere, Laden, Nachrichten; `karriere-bild.js`: Zeichnungen; `karriere-ui.js`: Bildschirme. Alle Personen, Turniere und Firmen darin sind erfunden
+- `statistik.js`, `statistik-ui.js`: Entwicklung, Trefferkarte, Sicherung
 - `store.js`: Speichern im Browser
 - `sammeln.js`, `sammeln/einrichten.sql`: freiwilliges Hochladen von Bildern fürs Training, nur mit Sammelwort (Speicher bei Supabase)
 - `model/`: Erkennungsmodell; `training/`: wie es nachtrainiert wurde

@@ -110,7 +110,7 @@
 
     function hub() {
       const k = K(), m = C.match(k), c = chap();
-      return `<div class="scr hub"><div class="kopfbild">${B.scene(c.k)}<div class="top">${btn('go:solo', 'Zurück', I.back)}<span class="geld">${euro(k.money)}</span>${btn('ksetup', 'Einstellungen', I.gear)}</div><div class="titel"><small>${esc(rankLine())}</small><h1>${esc(m.ev.name)}</h1><p>${esc(m.label)}${m.ev.ort ? ', ' + esc(m.ev.ort) : ''}</p></div></div>
+      return `<div class="scr hub"><div class="kopfbild">${B.scene(c.k)}<div class="top">${btn('go:solo', 'Zurück', I.back)}<span class="geld">${euro(k.money)}</span>${btn('ksetup', 'Einstellungen', I.gear)}</div><div class="titel"><small>${esc(rankLine() === m.ev.name ? c.name : rankLine())}</small><h1>${esc(m.ev.name)}</h1><p>${esc(m.label)}${m.ev.ort ? ', ' + esc(m.ev.ort) : ''}</p></div></div>
         <div class="list k-${tab}">${{ heute: today, liste: ranking, zeitung: press, geld: money, vitrine: cabinet }[tab]()}</div>${nav()}</div>`;
     }
 
@@ -141,7 +141,7 @@
         ${rep.money.length ? `<section class="box"><h2>Verdient</h2>${rep.money.map(([t, n]) => `<div class="zeile"><span>${esc(t)}</span><b>${euro(n)}</b></div>`).join('')}</section>` : ''}
         ${rep.ach.length || rep.gift.length ? `<section class="box"><h2>${rep.ach.length ? 'Neuer Erfolg' : 'Freigeschaltet'}</h2><div class="achs">${rep.ach.map((id) => `<div class="on"><i>${I.check}</i><span><b>${D.ACH[id][0]}</b><small>${D.ACH[id][1]}</small></span></div>`).join('')}${rep.gift.map(([c, id]) => `<div class="on"><i>${I.plus}</i><span><b>${D.SHOP[c].find((x) => x.k === id).n}</b><small>${{ board: 'Neue Scheibe', flight: 'Neue Flights', shirt: 'Neues Trikot' }[c]} unter Geld</small></span></div>`).join('')}</div></section>` : ''}
         ${rep.deal ? `<section class="box"><h2>${D.SPONSORS[rep.deal.s].n}</h2><p class="sub">${rep.deal.done ? 'Ziel erreicht, der Bonus ist auf deinem Konto.' : 'Der Vertrag ist ausgelaufen, das Ziel wurde nicht erreicht.'}</p></section>` : ''}
-        ${r.darts ? `<section class="box"><table class="tab mitte"><thead><tr><td>${esc(k.name)}</td><th></th><td>${esc(m.p.n)}</td></tr></thead><tbody>${st(num(r.avg), num(r.opp), 'Average')}${st(r.la, r.lb, 'Legs')}${st(r.high, '', 'Höchste Aufnahme').replace('<td></td>', '<td>–</td>')}</tbody></table></section>` : ''}
+        ${r.darts ? `<section class="box"><table class="tab mitte"><thead><tr><td>${esc(k.name)}</td><th></th><td>${esc(m.p.n)}</td></tr></thead><tbody>${st(num(r.avg), num(r.opp), 'Average')}${st(r.la, r.lb, 'Legs')}${r.co ? st(r.co, r.oco, 'Doppel getroffen') : ''}${st(r.high, r.ohigh || '–', 'Höchste Aufnahme')}</tbody></table></section>` : ''}
         ${rep.news ? paper(rep.news, true) : ''}<button class="big wide" data-a="kweiter">Weiter</button></div></div>`;
     }
 

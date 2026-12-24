@@ -233,7 +233,7 @@
   // Aus dem Spielstand das machen, was die Karriere braucht
   function result(S, cfg, visits, Rules) {
     const i = cfg.players.findIndex((p) => p.ich), me = S.players[i], you = S.players[1 - i];
-    const r = { won: S.winner === i, la: me.won, lb: you.won, sa: me.sets, sb: you.sets, avg: me.avg || 0, opp: you.avg || 0, start: cfg.players[i].start, darts: me.darts, high: me.high, n100: 0, n140: 0, n180: 0, fin: 0, bull: false, back: false };
+    const r = { won: S.winner === i, la: me.won, lb: you.won, sa: me.sets, sb: you.sets, avg: me.avg || 0, opp: you.avg || 0, start: cfg.players[i].start, darts: me.darts, high: me.high, ohigh: you.high, co: me.hits + '/' + me.tries, oco: you.hits + '/' + you.tries, n100: 0, n140: 0, n180: 0, fin: 0, bull: false, back: false };
     let s = { a: 0, b: 0 };
     visits.forEach((t, k) => {
       const b = Rules.replay(cfg, visits.slice(0, k)), who = b.turn; // Stand vor dieser Aufnahme
