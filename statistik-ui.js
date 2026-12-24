@@ -69,7 +69,7 @@
     // ---------- Sicherung ----------
     const pack = () => { const data = {}; for (const k of KEYS) { try { const v = JSON.parse(localStorage.getItem('dart-' + k)); if (v) data[k] = v; } catch { /* nichts gespeichert */ } } return { app: 'dart-spiel', v: 1, t: Date.now(), data }; };
     async function backup() {
-      const p = pack(), d = new Date(), name = `dart-spiel-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, blob = new Blob([JSON.stringify(p)], { type: 'application/json' });
+      const p = pack(), d = new Date(), name = `autoscore-180-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, blob = new Blob([JSON.stringify(p)], { type: 'application/json' });
       const done = () => { saved = Date.now(); mark.set(saved); X.render(); };
       try { // auf Handy und Tablet öffnet sich das Teilen-Menü: in Dateien sichern oder per AirDrop schicken
         const f = new File([blob], name, { type: 'application/json' });

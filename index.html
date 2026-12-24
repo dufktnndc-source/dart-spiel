@@ -2,14 +2,18 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="data:,">
-<title>Dart-Spiel</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<title>AutoScore 180</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Kostenlose Dart-App: Das Handy filmt die Scheibe, erkennt die Darts und zählt. Alleine, gegen Bots oder mit bis zu zehn Spielern.">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070c2b">
-<link rel="stylesheet" href="style.css?v=3">
+<meta name="apple-mobile-web-app-title" content="AutoScore">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=4">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=4">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest?v=4">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="app"></main>
@@ -18,27 +22,27 @@
 <canvas id="stage" width="900" height="900" role="img" aria-label="Kamerabild mit erkannter Scheibe" hidden></canvas>
 <video id="video" playsinline muted hidden></video>
 <script src="lib/ort.wasm.min.js"></script>
-<script src="board.js?v=3"></script>
-<script src="disc.js?v=3"></script>
-<script src="engine.js?v=3"></script>
-<script src="rules.js?v=3"></script>
-<script src="train.js?v=3"></script>
-<script src="bot.js?v=3"></script>
-<script src="sammeln.js?v=3"></script>
-<script src="camera.js?v=3"></script>
+<script src="board.js?v=4"></script>
+<script src="disc.js?v=4"></script>
+<script src="engine.js?v=4"></script>
+<script src="rules.js?v=4"></script>
+<script src="train.js?v=4"></script>
+<script src="bot.js?v=4"></script>
+<script src="sammeln.js?v=4"></script>
+<script src="camera.js?v=4"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="link.js?v=3"></script>
-<script src="store.js?v=3"></script>
-<script src="voice.js?v=3"></script>
-<script src="statistik.js?v=3"></script>
-<script src="statistik-ui.js?v=3"></script>
-<script src="karriere-daten.js?v=3"></script>
-<script src="karriere-texte.js?v=3"></script>
-<script src="karriere-bild.js?v=3"></script>
-<script src="karriere.js?v=3"></script>
-<script src="karriere-ui.js?v=3"></script>
-<script src="online.js?v=3"></script>
-<script src="online-ui.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="link.js?v=4"></script>
+<script src="store.js?v=4"></script>
+<script src="voice.js?v=4"></script>
+<script src="statistik.js?v=4"></script>
+<script src="statistik-ui.js?v=4"></script>
+<script src="karriere-daten.js?v=4"></script>
+<script src="karriere-texte.js?v=4"></script>
+<script src="karriere-bild.js?v=4"></script>
+<script src="karriere.js?v=4"></script>
+<script src="karriere-ui.js?v=4"></script>
+<script src="online.js?v=4"></script>
+<script src="online-ui.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

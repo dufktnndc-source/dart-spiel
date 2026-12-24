@@ -1,4 +1,4 @@
-# Dart-Spiel
+# AutoScore 180
 
 Kostenlose Dart-App im Browser: Das Handy filmt die Scheibe, erkennt die Darts und zählt von selbst. Alleine, gegen Bots, mit bis zu zehn Spielern oder in vier Trainingsspielen. Dazu eine Karriere von der Kneipe bis zur Nummer 1 der Welt, eine Online-Lobby für bis zu vier Freunde und eine Statistik mit Trefferkarte. Ein zweites Gerät kann das Scoreboard sein.
 
@@ -18,6 +18,7 @@ Kamerabilder werden nur auf dem Gerät ausgewertet, nicht gespeichert und nicht 
 
 Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen. Nach Änderungen in `index.html` überall `?v=` hochzählen, damit Browser keine alten Dateien mischen.
 
+- `manifest.webmanifest`, `icons/`: Name und Symbol für den Home-Bildschirm
 - `index.html`, `style.css`, `app.js`: Bildschirme und Spielablauf
 - `disc.js`: gezeichnete Dartscheibe; `rules.js`: Regeln; `train.js`: Trainingsspiele; `bot.js`: Bots; `voice.js`, `caller/`: Ansagen
 - `camera.js`, `board.js`, `engine.js`, `worker.js`: Kamera, Geometrie der Scheibe, Modell
