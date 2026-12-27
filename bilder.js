@@ -59,18 +59,31 @@
     { kopf: 'kantig', haut: '#f3c39c', haar: 'glatze', hf: '#8f97b3', bart: 'schnauz', auge: 'rund', af: '#3a6ee0', nase: 'knolle', mund: 'ernst', kleid: 'trikot' },
     { kopf: 'oval', haut: '#9c6742', haar: 'zoepfe', hf: '#46302f', auge: 'rund', af: '#7a4f36', nase: 'klein', mund: 'lachen', kleid: 'trikot' },
     { kopf: 'oval', haut: '#4a2e22', haar: 'dreads', hf: '#1f1a2e', auge: 'rund', af: '#7a4f36', nase: 'breit', mund: 'laecheln', kleid: 'trikot' },
-  ].map((o, i) => mensch({ ...o, kf: FARBEN[i] }));
+    // ab hier nur zum Durchtippen
+    { kopf: 'oval', haut: '#e5b08a', haar: 'tolle', hf: '#46302f', auge: 'cool', af: '#2fb8a6', nase: 'spitz', mund: 'schief', bart: 'stoppel', kleid: 'leder' },
+    { kopf: 'rund', haut: '#f3c39c', haar: 'locken', hf: '#eec36a', auge: 'wimpern', af: '#3a6ee0', nase: 'klein', mund: 'lachen', extra: ['rouge'], kleid: 'hoodie' },
+    { kopf: 'kantig', haut: '#9c6742', haar: 'iro', hf: '#3aa7ff', auge: 'rund', af: '#7a4f36', braue: 'schlitz', nase: 'breit', mund: 'lachen', kleid: 'leder' },
+    { kopf: 'herz', haut: '#f9dcc4', haar: 'zopf', hf: '#7a4f36', auge: 'mandel', af: '#3f9b4a', nase: 'klein', mund: 'laecheln', extra: ['sprossen'], kleid: 'trikot' },
+    { kopf: 'lang', haut: '#e5b08a', haar: 'kranz', hf: '#e4e8f5', bart: 'voll', auge: 'froh', nase: 'knolle', mund: 'laecheln', kleid: 'hawaii' },
+    { kopf: 'oval', haut: '#c98d62', haar: 'pony', hf: '#46302f', auge: 'rund', af: '#7a4f36', brille: 'rund', nase: 'klein', mund: 'ernst', kleid: 'trikot' },
+    { kopf: 'rund', haut: '#4a2e22', haar: 'kurz', hf: '#1f1a2e', bart: 'spitz', auge: 'rund', af: '#7a4f36', nase: 'breit', mund: 'lachen', kleid: 'hoodie' },
+    { kopf: 'kantig', haut: '#f3c39c', haar: 'kurz', hf: '#d9683f', bart: 'voll', auge: 'rund', af: '#3f9b4a', nase: 'knolle', mund: 'schief', kleid: 'trikot' },
+    { kopf: 'herz', haut: '#6d4530', haar: 'dutt', hf: '#1f1a2e', auge: 'wimpern', af: '#7a4f36', nase: 'breit', mund: 'lippen', kleid: 'trikot' },
+    { kopf: 'oval', haut: '#f9dcc4', haar: 'lang', hf: '#e4e8f5', auge: 'mandel', af: '#8a5bff', nase: 'spitz', mund: 'ernst', extra: ['blitz'], kleid: 'leder' },
+    { kopf: 'lang', haut: '#c98d62', haar: 'glatze', hf: '#1f1a2e', bart: 'schnauz', auge: 'cool', af: '#7a4f36', braue: 'dick', nase: 'lang', mund: 'schief', kleid: 'trikot' },
+    { kopf: 'rund', haut: '#f3c39c', haar: 'buns', hf: '#8a5bff', auge: 'zwinker', af: '#2fb8a6', nase: 'klein', mund: 'zunge', kleid: 'hoodie' },
+    { kopf: 'kantig', haut: '#e5b08a', haar: 'scheitel', hf: '#8f97b3', auge: 'rund', af: '#3a6ee0', brille: 'rund', nase: 'lang', mund: 'laecheln', kleid: 'anzug' },
+    { kopf: 'oval', haut: '#9c6742', haar: 'locken', hf: '#1f1a2e', auge: 'froh', nase: 'breit', mund: 'lachen', kleid: 'hawaii' },
+  ].map((o, i) => mensch({ ...o, kf: FARBEN[i % 10] }));
 
-  // Zu einem Spieler: f = Nummer der Vorlage (bestimmt die Farbe), look = selbst gewählte Figur
+  // Zu einem Spieler: f = Nummer von 0 bis 9 für die Farbe, look = Nummer der Figur, falls jemand sie geändert hat
   const nr = (p, i = 0) => (Number.isInteger(p.f) && p.f >= 0 && p.f < 10 ? p.f : i % 10);
-  const farbe = (p, i) => FARBEN[nr(p, i)];
-  function look(p, i) {
-    if (p.bot && typeof p.bot === 'object' && BOTS[p.bot.wer]) return BOTS[p.bot.wer];
-    return p.look && typeof p.look === 'object' ? { ...KFigur.neu(p.look), kf: farbe(p, i) } : SPIELER[nr(p, i)];
-  }
-  const neuerLook = () => { let l; do l = KFigur.zufall(); while (l.art !== 'mensch' || l.hut || l.kleid === 'astro'); return l; };
+  const farbe = (p, i) => FARBEN[nr(p, i)], schrift = (f) => (f === '#d8263a' ? '#fff' : '#070c2b');
+  const kopfNr = (p, i) => (SPIELER[p.look] ? p.look : nr(p, i));
+  const look = (p, i) => (p.bot && typeof p.bot === 'object' && BOTS[p.bot.wer] ? BOTS[p.bot.wer] : { ...SPIELER[kopfNr(p, i)], kf: farbe(p, i) });
+  const naechster = (p, i) => (kopfNr(p, i) + 1) % SPIELER.length;
   const figur = (l, o) => KFigur.figur(l, o), rund = (l) => `<span class="n-rund">${KFigur.figur(l, { rund: 1 })}</span>`;
 
-  root.Bilder = { geraet, spiel, leute, pokal, licht, mini, BOTS, FARBEN, SPIELER, farbe, look, neuerLook, figur, rund };
+  root.Bilder = { geraet, spiel, leute, pokal, licht, mini, BOTS, FARBEN, SPIELER, farbe, schrift, look, naechster, figur, rund };
   if (typeof module !== 'undefined') module.exports = root.Bilder;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -115,6 +115,11 @@
       <div class="n-unten"><button class="n-zu gr" data-a="resume">Weiterspielen${I.next}</button><button class="n-zu" data-a="fresh">Neues Spiel${I.next}</button></div></div>`;
   }
 
+  // Platz eines Spielers: Nummer, Name, Zeile darunter und Figur. Die Flächen werden nach und nach heller
+  const TON = ['#0d1444', '#1c2a80', '#2a3db0', '#3a55d6'];
+  const ton = (t) => { const x = t * (TON.length - 1), i = Math.min(TON.length - 2, Math.floor(x)), q = (k) => [1, 3, 5].map((j) => parseInt(TON[k].slice(j, j + 2), 16)), a = q(i), b = q(i + 1); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * (x - i)))})`; };
+  const platz = (p, i, hell, x, unter) => `<button class="n-pl" ${x} style="--f:${ton(hell)};--s:${Bilder.farbe(p, i)};--n:${Math.max(6, p.name.length)}"><i>${i + 1}</i><span><b>${esc(p.name)}</b><small>${unter}</small></span><span class="n-kopfb">${Bilder.figur(Bilder.look(p, i))}</span></button>`;
+
   const V = {
     role: () => `<div class="scr n-menu role">${Bilder.licht()}<h1 class="n-gross" aria-hidden="true">Dieses Gerät ist</h1>
       ${flaeche('role:cam', '#0a1036', 'g-film', Bilder.geraet('film'), 'nur zum Filmen', 'Handy an der Scheibe', 'Dieses Gerät ist')}${flaeche('role:board', '#1c2a80', 'g-tab', Bilder.geraet('tab'), 'das Scoreboard', 'Tablet, ein Handy filmt')}${flaeche('role:both', '#5b7cff', 'g-both', Bilder.geraet('both'), 'beides', 'Alles auf einem Handy')}
@@ -144,10 +149,13 @@
     train: () => `<div class="scr n-menu n-tr" style="--n:4">${Bilder.licht()}<header class="n-zeile">${btn('go:solo', 'Zurück', I.back)}<h1>Trainieren</h1></header>
       ${Object.entries(Train.KINDS).map(([k, t], i) => { const best = R[Train.key({ kind: k, v: P.train[k] })]; return flaeche(`drill:${k}`, ['#0a1036', '#18226c', '#24349a', '#5b7cff'][i], 'kreis', Bilder.spiel(k), zwei(t.name), best == null ? t.short : `Rekord <b>${amount(k, best)}</b>`).replace('<small>Rekord', '<small class="rk">Rekord'); }).join('')}</div>`,
 
-    friends: () => `<div class="scr friends"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Mit Freunden</h1></header>${OU.tabs('hier')}
-      <div class="list">${P.list.map((p, i) => `<button class="card pl" data-a="player:${i}"><span>${esc(p.name)}</span><small>${p.start}, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</small></button>`).join('')}${P.list.length < 10 ? `<button class="card add" data-a="add">${I.plus}<span>Spieler hinzufügen</span></button>` : ''}</div>
-      <footer><button class="pill" data-a="rules:match">${P.match.sets > 1 ? sets(P.match.sets) + ', ' : ''}${legs(P.match.legs)}</button>
-      <button class="big" data-a="startfriends" ${P.list.length < 2 ? 'disabled' : ''}>Spiel starten</button></footer></div>`,
+    // Aufstellung: hochkant Zeilen, quer stehen alle auf der Bühne
+    friends: () => {
+      const n = P.list.length;
+      return `<div class="scr n-fr ${n > 5 ? 'eng' : ''}">${Bilder.licht()}<header class="n-zeile frei">${btn('go:home', 'Zurück', I.back)}<h1>Mit Freunden</h1></header>${OU.tabs('hier')}
+      <div class="n-auf">${P.list.map((p, i) => platz(p, i, i / (Math.max(n, 4) - 1), `data-a="player:${i}"`, `${p.start}<em>, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</em>`)).join('')}${n < 10 ? `<button class="n-pl neu" data-a="add">${I.plus}<span>Spieler<em> hinzufügen</em></span></button>` : ''}</div>
+      <footer class="n-fuss"><button data-a="rules:match">${P.match.sets > 1 ? `<span>${sets(P.match.sets)},</span> ` : ''}<span>${legs(P.match.legs)}</span></button><button class="n-wahl w" data-a="startfriends" ${n < 2 ? 'disabled' : ''}>Spiel starten${I.next}</button></footer></div>`;
+    },
 
     code: () => `<div class="scr n-verb ein">${btn('go:role', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('tab')}</div>
       <section class="n-tx"><h1>Scoreboard verbinden</h1><p>Wähle auf dem anderen Gerät „das Scoreboard“ und tippe hier den Code ein, der dort steht.</p></section>
@@ -179,6 +187,7 @@
     get K() { return K; }, set K(v) { K = v; }, get KG() { return KG; }, set KG(v) { KG = v; if (!v) kgame.set(null); }, get O() { return O; }, set O(v) { O = v; },
     change: (o, then) => change(o, then), ruleFields: (r) => ruleFields(r), matchFields: (m) => matchFields(m), seg: (...a) => seg(...a),
     onRoom: (w) => onRoom(w), leaveOnline: () => leaveOnline(),
+    flaeche, sechs, platz, get wide() { return wide; }, seite: (...a) => seite(...a),
     // beendetes, aber noch nicht verbuchtes Karrierespiel, etwa nach dem Neuladen auf dem Ergebnisbildschirm
     replayDone() { game = { ...KG, manual: false }; S = replay(game.cfg, game.visits); if (S.winner === null) { game = null; KG.done = false; return go('karriere'); } final = null; rids = new Map(); cur = fresh(); last = null; go('end'); },
   };
@@ -191,14 +200,14 @@
     if (html === shown && app.dataset.s === screen) return; // sonst ginge ein Tippen verloren, das gerade läuft
     shown = html;
     const f = document.activeElement && app.contains(document.activeElement) ? document.activeElement.dataset.a : '';
-    const l = app.querySelector('.list,.rows,.cards'), top = l ? l.scrollTop : 0, was = app.dataset.s;
+    const l = app.querySelector('.list,.rows,.cards,.n-auf'), top = l ? l.scrollTop : 0, was = app.dataset.s;
     stage.hidden = true;
     document.body.append(stage);
     app.innerHTML = html;
     app.dataset.s = screen;
     const pic = app.querySelector('.pic');
     if (pic) { stage.hidden = false; pic.append(stage); }
-    const m = app.querySelector('.list,.rows,.cards');
+    const m = app.querySelector('.list,.rows,.cards,.n-auf');
     if (m && was === screen) m.scrollTop = top;
     const again = f && was === screen && app.querySelector(`[data-a="${f}"]`);
     if (again) again.focus({ preventScroll: true });
@@ -217,7 +226,7 @@
     if (o) Orte.passt(app.querySelector('.disc .board'));
   }
   addEventListener('resize', () => buehne());
-  for (const m of [gross, matchMedia('(orientation:landscape)')]) m.addEventListener('change', () => render());
+  for (const m of [gross, matchMedia('(orientation:landscape)')]) m.addEventListener('change', () => { render(); redraw(); });
 
   // ---------- Kamera ----------
   const ready = () => C.status === 'ok';
@@ -524,7 +533,7 @@
         if (online() || (pending && pending.mode === 'online')) { calm(); hush(); close(); pending = null; game = null; if (role === 'both' && cam && screen === 'cam') cam.stop(); go('lobby'); }
       } else if (pending && pending.mode === 'online' && pending.id === g.id) { /* Kamera wird noch eingerichtet, der Stand kommt beim Start */ }
       else if (!online() || game.id !== g.id) {
-        if (r.phase === 'spiel') { calm(); hush(); close(); const cfg = { ...g.cfg, players: g.cfg.players.map((p) => ({ ...p, ich: p.pid === O.me.pid ? 1 : 0 })) }; game = null; want = null; if (cfg.players.some((p) => p.ich)) start({ mode: 'online', id: g.id, cfg }); }
+        if (r.phase === 'spiel') { calm(); hush(); close(); const cfg = { ...g.cfg, players: g.cfg.players.map((p, i) => { const f = r.players.findIndex((q) => q.pid === p.pid); return { ...p, ich: p.pid === O.me.pid ? 1 : 0, f: f < 0 ? i : f }; }) }; game = null; want = null; if (cfg.players.some((p) => p.ich)) start({ mode: 'online', id: g.id, cfg }); }
       } else take(g.visits, r.phase === 'ende');
     }
     if (['lobby', 'game', 'end'].includes(screen)) render();
@@ -853,15 +862,16 @@
     gone = setTimeout(hush, v.win ? 3000 : 2300);
   }
   // ---------- Sieg und Ergebnis: Podest mit Pokal ----------
-  const POKAL = `<svg class="bild pokal" viewBox="0 0 240 250" aria-hidden="true"><defs><linearGradient id="gold" x1="0" x2="1"><stop stop-color="#ffe98f"/><stop offset=".45" stop-color="#ffc93a"/><stop offset="1" stop-color="#c98f22"/></linearGradient></defs><g transform="translate(120 96) scale(.95)">${[-1, 1].map((s) => `<g transform="scale(${s} 1) translate(52 6) rotate(34)"><path d="M-2-62h4V60h-4z" fill="#dfe6ff"/><path d="M-6-6h12l2-40h-16z" fill="#8ea4ff"/><path d="M0-52l-20-18v-28L0-86z" fill="#ff7a5c"/><path d="M0-52l20-18v-28L0-86z" fill="#ffb3a1"/></g>`).join('')}</g><path d="M50 42H190C190 118 166 152 120 156 74 152 50 118 50 42Z" fill="url(#gold)"/><rect x="42" y="32" width="156" height="17" rx="8.5" fill="#ffe98f"/><path d="M110 154h20l5 38h-30z" fill="#c98f22"/><rect x="82" y="190" width="76" height="15" rx="6" fill="url(#gold)"/><rect x="66" y="204" width="108" height="36" rx="8" fill="#1a2468"/>${Disc.svg({ nums: false }).replace('class="board"', 'class="bild" x="83" y="60" width="74" height="74"')}</svg>`;
   const SCHNIPSEL = `<div class="schnipsel">${Array.from({ length: 48 }, (_, i) => { const z = (k) => ((Math.sin((i + 1) * k) * 9999) % 1 + 1) % 1; return `<i style="left:${(z(12.9) * 100).toFixed(1)}%;--d:${(z(78.2) * 1.4).toFixed(2)}s;--w:${(z(37.7) * 160 - 80).toFixed(0)}px;--q:${(z(4.1) * 900 - 450).toFixed(0)}deg;background:${['#ffd23f', '#5b7cff', '#8ea4ff', '#ff7a5c'][i % 4]}"></i>`; }).join('')}</div>`;
   const KEGEL = LICHT.replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ');
   const stand = (win) => S.players.map((p, i) => i).sort((a, b) => (b === win) - (a === win) || S.players[b].sets - S.players[a].sets || S.players[b].won - S.players[a].won || S.players[a].rest - S.players[b].rest);
   // order: Reihenfolge der Plätze, unter: Zeile unter der Platzzahl, kopf: steht der Name des Siegers schon groß darüber?
+  // Auf dem Tablet stehen ab drei Leuten die Figuren selbst oben, sonst der Pokal
   function podest(order, unter, kopf) {
-    const step = (i, k) => { const n = esc(game.cfg.players[i].name), name = `<b class="pn" style="--n:${Math.max(4, game.cfg.players[i].name.length)}">${n}</b>`;
-      return `<div class="pd pd${k + 1}">${k ? name : POKAL}<div class="stufe"><strong>${k + 1}</strong>${k || kopf ? '' : name}${unter(i) ? `<small>${unter(i)}</small>` : ''}</div></div>`; };
-    return `<div class="podest m${Math.min(3, order.length)}">${order.slice(0, 3).map(step).join('')}</div>`;
+    const wer = order.length > 2 && gross.matches && !kopf;
+    const step = (i, k) => { const p = game.cfg.players[i], l = Bilder.look(p, i), name = `<b class="pn" style="--n:${Math.max(4, p.name.length)}">${wer ? '' : Bilder.rund(l)}${esc(p.name)}</b>`;
+      return `<div class="pd pd${k + 1}">${wer ? `<span class="n-steht" aria-hidden="true">${Bilder.figur(l)}</span>` : k ? name : Bilder.pokal()}<div class="stufe"><strong>${k + 1}</strong>${(k && !wer) || kopf ? '' : name}${unter(i) ? `<small>${unter(i)}</small>` : ''}</div></div>`; };
+    return `<div class="podest m${Math.min(3, order.length)} ${wer ? 'wer' : ''}">${order.slice(0, 3).map(step).join('')}</div>`;
   }
   function siegen(v) {
     const c = game.cfg, w = S.turn, n = me().name;
@@ -898,12 +908,12 @@
 
   function ergebnis({ order, foot, w, on, note }) {
     const c = game.cfg, P = S.players, viele = c.legs * c.sets > 1, sz = c.sets > 1, zahl = (q) => (sz ? q.sets : q.won);
-    const quote = (q) => (q.quote == null ? '–' : Math.round(q.quote * 100) + ' %'), name = (i) => esc(c.players[i].name);
+    const quote = (q) => (q.quote == null ? '–' : Math.round(q.quote * 100) + ' %'), name = (i) => esc(c.players[i].name), lang = (i) => `style="--n:${c.players[i].name.length}"`, kopf = (i) => Bilder.rund(Bilder.look(c.players[i], i));
     const paar = order.length < 3, score = viele && order.length === 2 ? order.map((i) => zahl(P[i])).join(':') : '';
     const werte = [['Average', (q) => num(q.avg)], ['Höchste Aufnahme', (q) => q.high], ['Aufnahmen ab 100', (q) => q.ton], ['Checkout-Quote', quote], ['Bester Checkout', (q) => q.best || '–']];
     const tafel = paar
-      ? `<table class="werte ${order.length < 2 ? 'einer' : ''}"><thead><tr>${order.length < 2 ? `<td></td><th scope="col">${name(order[0])}</th>` : `<th scope="col">${name(order[0])}</th><td>${score}</td><th scope="col">${name(order[1])}</th>`}</tr></thead><tbody>${werte.map(([t, f]) => `<tr>${order.length < 2 ? '' : `<td>${f(P[order[0]])}</td>`}<th scope="row">${t}</th><td>${f(P[order[order.length - 1]])}</td></tr>`).join('')}</tbody></table>`
-      : `<table class="werte liste"><thead><tr><th scope="col">Endstand</th>${viele ? `<th scope="col">${sz ? 'Sätze' : 'Legs'}</th>` : ''}<th scope="col">Average</th><th scope="col">Checkout</th></tr></thead><tbody>${order.map((i, k) => `<tr><th scope="row"><i>${k + 1}</i>${name(i)}</th>${viele ? `<td>${zahl(P[i])}</td>` : ''}<td>${num(P[i].avg)}</td><td>${quote(P[i])}</td></tr>`).join('')}</tbody></table>`;
+      ? `<table class="werte ${order.length < 2 ? 'einer' : ''}"><thead><tr>${order.length < 2 ? `<td></td><th scope="col">${name(order[0])}</th>` : `<th scope="col" ${lang(order[0])}>${kopf(order[0])}${name(order[0])}</th><td>${score}</td><th scope="col" ${lang(order[1])}>${name(order[1])}${kopf(order[1])}</th>`}</tr></thead><tbody>${werte.map(([t, f]) => `<tr>${order.length < 2 ? '' : `<td>${f(P[order[0]])}</td>`}<th scope="row">${t}</th><td>${f(P[order[order.length - 1]])}</td></tr>`).join('')}</tbody></table>`
+      : `<table class="werte liste"><thead><tr><th scope="col">Endstand</th>${viele ? `<th scope="col">${sz ? 'Sätze' : 'Legs'}</th>` : ''}<th scope="col">Average</th><th scope="col">Checkout</th></tr></thead><tbody>${order.map((i, k) => `<tr><th scope="row"><i>${k + 1}</i>${kopf(i)}${name(i)}</th>${viele ? `<td>${zahl(P[i])}</td>` : ''}<td>${num(P[i].avg)}</td><td>${quote(P[i])}</td></tr>`).join('')}</tbody></table>`;
     const undo = game.done && w && (!on || canUndo());
     return `<div class="scr pod ${w ? '' : 'ohne'} ${order.length > 6 ? 'eng' : ''}">${on ? btn('oask', 'Lobby verlassen', I.x, 'back') : ''}${undo ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, on ? 'back zwei' : 'back') : ''}
       <div class="oben">${KEGEL}<h1 class="${w ? 'vh' : 't1'}">${w ? `${esc(w)} ${isDu(w) ? 'gewinnst' : 'gewinnt'}` : 'Beendet'}</h1>${w ? podest(order, () => '') : ''}${score && w ? `<div class="erg" style="--n:${score.length}">${score}</div>` : ''}</div>
@@ -970,18 +980,22 @@
   const isMe = (p) => !!p.ich || (isDu(p.name) && p.ich !== 0 && !P.list.some((q) => q.ich));
   function openPlayer(i, isNew) {
     const p = P.list[i], rule1 = change(p), act = (a) => {
+      if (a[0] === 'figur') { p.look = Bilder.naechster(p, i); keepP(); redraw(); return render(); }
       if (a[0] !== 'ich') return rule1(a);
       const on = isMe(p);
       for (const q of P.list) q.ich = 0;
       if (!on) p.ich = 1;
       keepP(); redraw(); render();
     };
+    const f = Bilder.farbe(p, i), nam = (id) => `<input id="${id}" class="n-nam" aria-label="Name" form="pform" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.name)}">`;
     open({
-      act, input: (t) => { p.name = t; }, draw: () => `<form>${X}<h2>${isNew ? 'Neuer Spieler' : 'Spieler'}</h2><input id="pname" aria-label="Name" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(p.name)}">${ruleFields(p)}<button type="button" class="schalter" data-a="ich" role="switch" aria-checked="${isMe(p)}"><span>Das bin ich<small>Diese Spiele zählen für deine Statistik.</small></span><i></i></button>
+      act, input: (t) => { p.name = t; },
+      seite: () => `<aside class="n-seite">${Bilder.licht()}<button type="button" class="n-b" data-a="figur" aria-label="Figur ändern">${Bilder.figur(Bilder.look(p, i))}</button><div class="n-schild" style="--f:${f};--c:${Bilder.schrift(f)}">${nam('pname2')}<small>Figur antippen zum Ändern</small></div></aside>`,
+      draw: () => `<form id="pform">${X}<h2 class="n-nurq">Spieler bearbeiten</h2><div class="n-kopfp"><button type="button" data-a="figur" aria-label="Figur ändern" style="--s:${f}">${Bilder.rund(Bilder.look(p, i))}</button>${nam('pname')}</div>${ruleFields(p)}<button type="button" class="schalter" data-a="ich" role="switch" aria-checked="${isMe(p)}"><span>Das bin ich<small>Diese Spiele zählen für deine Statistik.</small></span><i></i></button>
         <div class="pair">${P.list.length > 1 ? `<button type="button" class="big line" data-a="del:${i}">Löschen</button>` : ''}<button class="big">Fertig</button></div></form>`,
       end: () => { if (P.list.includes(p) && !p.name.trim()) p.name = 'Spieler ' + (i + 1); keepP(); render(); },
     });
-    if (isNew) $('pname').select();
+    if (isNew) $(gross.matches ? 'pname2' : 'pname').select();
   }
   sheet.addEventListener('input', (e) => { if (S2 && S2.input) S2.input(e.target.value); });
   sheet.addEventListener('submit', (e) => { e.preventDefault(); if (S2 && S2.submit) S2.submit(); else close(); });
@@ -1083,7 +1097,7 @@
     wahl: (i) => { P.solo.wer = Number(i); keepP(); go('solo'); },
     startbot: () => {
       const { start: s, in: i, out, legs: l, sets: t, first, wer } = P.solo, r = { start: s, in: i, out };
-      const two = [{ name: 'Du', ...r }, { name: Bot.BOTS[wer].name, ...r, bot: Bot.neu(wer) }];
+      const ich = P.list.find(isMe) || P.list[0], two = [{ name: 'Du', ...r, f: ich.f, look: ich.look }, { name: Bot.BOTS[wer].name, ...r, bot: Bot.neu(wer) }];
       if (first === 'bot' || (first === 'zufall' && Math.random() < 0.5)) two.reverse();
       start({ mode: 'x01', cfg: { legs: l, sets: t, players: two } });
     },
@@ -1097,7 +1111,8 @@
       let n = P.list.length + 1;
       while (P.list.some((p) => p.name === 'Spieler ' + n)) n++;
       const l = P.list[P.list.length - 1];
-      P.list.push({ start: l.start, in: l.in, out: l.out, name: 'Spieler ' + n }); keepP(); render(); openPlayer(P.list.length - 1, true);
+      const f = Bilder.FARBEN.findIndex((_, k) => !P.list.some((p) => p.f === k)); // die nächste freie Farbe
+      P.list.push({ start: l.start, in: l.in, out: l.out, name: 'Spieler ' + n, f }); keepP(); render(); openPlayer(P.list.length - 1, true);
     },
     del: (i) => { P.list.splice(Number(i), 1); close(); },
     close,

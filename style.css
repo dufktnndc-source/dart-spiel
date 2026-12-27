@@ -289,7 +289,7 @@ legend{padding:0 0 6px;color:var(--soft);font-size:16px}
 .card.add{background:none;box-shadow:inset 0 0 0 2px var(--line);display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:500;font-size:17px;line-height:1.15}.add svg{flex:none}
 .friends footer{display:flex;gap:10px;align-items:center;padding:8px 20px calc(18px + var(--b));flex:none}
 .friends .pill{height:64px;border-radius:32px;background:var(--card);padding:0 18px}.friends footer .big{flex:1;padding:0 12px}
-#oform{display:flex;gap:10px}#oform input{flex:1;font-size:26px;letter-spacing:.04em}#oform .big{margin:0;height:56px;padding:0 20px}
+
 .codebox{align-items:center;text-align:center}.codebox .codeview{font-size:clamp(52px,17vw,92px);letter-spacing:.01em;color:#fff}
 .codebox .big{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:8px}
 .plaetze{display:grid;gap:8px}.platz{display:flex;align-items:center;gap:4px}
