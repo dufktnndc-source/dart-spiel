@@ -2,7 +2,7 @@
 // Ohne Adresse unten gibt es das Sammeln nicht. Adresse und Schlüssel dürfen öffentlich sein, das Sammelwort nicht.
 // Einrichten des Speichers: sammeln/einrichten.sql
 (function (root) {
-  const SPEICHER = root.DART_SPEICHER || { url: '', key: '' };
+  const SPEICHER = root.DART_SPEICHER || { url: 'https://qmqztdsgsjiwmllsrmou.supabase.co', key: 'sb_publishable_MUMxOJjrWZOkOo0Z29cZTw_3twyikax' };
   const MAX = 200; // so viele Bilder warten höchstens auf dem Gerät
   const local = {
     get(k) { try { return localStorage.getItem('dart-' + k); } catch { return null; } },
