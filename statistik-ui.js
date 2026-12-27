@@ -17,7 +17,7 @@
       return Math.abs(d) < 0.3 ? 'so gut wie im Monat davor' : `${num(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'} als im Monat davor`;
     }
 
-    const pfeil = (auf) => `<svg class="n-pf" viewBox="0 0 24 24" aria-hidden="true"><path d="${auf ? 'M12 20V4M5 11l7-7 7 7' : 'M12 4v16M5 13l7 7 7-7'}"/></svg>`;
+    const pfeil = (auf) => `<svg class="n-trend" viewBox="0 0 24 24" aria-hidden="true"><path d="${auf ? 'M12 20V4M5 11l7-7 7 7' : 'M12 4v16M5 13l7 7 7-7'}"/></svg>`;
     const ZEIT = [[30, '30 Tage'], [90, '3 Monate'], [0, 'Alles']], THEMEN = [['verlauf', 'Verlauf'], ['rekorde', 'Rekorde'], ['karte', 'Trefferkarte'], ['doppel', 'Doppel']];
     const zahlen = (l) => l.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
 
@@ -46,13 +46,13 @@
       verlauf(w) {
         const p = was === 'co' ? w.co : w.avg, i = p[sel] ? sel : p.length - 1, um = seg('was', was, [['avg', 'Average'], ['co', 'Checkout-Quote']]);
         if (!p.length) return `<div class="n-verlauf">${w.avg.length ? um : ''}${leer(w.avg.length ? 'Noch kein Wurf auf ein Doppel' : 'Noch kein Spiel mit Punkten', 'Sobald du gespielt hast, siehst du hier, wie du dich entwickelst.')}</div>`;
-        return `<div class="n-verlauf">${um}<p class="n-gross"><strong>${was === 'co' ? pct(p[i].v) : num(p[i].v)}</strong><span>${wann(p[i], w.now)}<small>${was === 'co' ? p[i].sub + ' getroffen' : 'aus ' + p[i].sub.replace(' Spiele', ' Spielen')}</small></span></p>
+        return `<div class="n-verlauf">${um}<p class="n-haupt"><strong>${was === 'co' ? pct(p[i].v) : num(p[i].v)}</strong><span>${wann(p[i], w.now)}<small>${was === 'co' ? p[i].sub + ' getroffen' : 'aus ' + p[i].sub.replace(' Spiele', ' Spielen')}</small></span></p>
           ${S.kurve(p, { unit: was === 'co' ? ' %' : '', sel: i, key: 'k' })}${p.length < 2 ? '<p class="n-klein">Ab dem zweiten Spieltag siehst du hier deine Entwicklung.</p>' : ''}</div>`;
       },
       rekorde({ t }) {
         const pod = [['f', t.fi || '–', 'Höchstes Finish'], ['h', t.hi || '–', 'Höchste Aufnahme'], ['b', t.bl ? t.bl.d : '–', 'Darts im besten Leg', t.bl ? t.bl.s : '']];
         const rest = [['Gewonnen', t.n ? `${t.w} von ${t.n}` : '–'], ['Erste 9 Darts', num(t.f9)], ['180er', t.n180], ['140 und mehr', t.n140], ['100 und mehr', t.n100], ['Checkout-Quote', pct(t.co)]];
-        return `<div class="n-rekorde"><div class="n-pokal" aria-hidden="true">${Bilder.pokal()}</div>${pod.map(([k, z, s, bei]) => `<p class="n-rk ${k}"><strong>${z}</strong><span>${s}${bei ? `<small>mit ${bei} Punkten</small>` : ''}</span></p>`).join('')}<div class="n-werte">${zahlen(rest)}</div></div>`;
+        return `<div class="n-rekorde"><div class="n-pokal" aria-hidden="true">${Bilder.pokal()}</div>${pod.map(([k, z, s, bei]) => `<p class="n-rk ${k}"><strong>${z}</strong><span>${s}${bei ? `<small>mit ${bei} Punkten</small>` : ''}</span></p>`).join('')}<div class="n-zahlen">${zahlen(rest)}</div></div>`;
       },
       karte({ m, n, oft }) {
         const exact = Object.values(m.g).reduce((a, b) => a + b, 0);

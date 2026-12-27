@@ -154,7 +154,7 @@
       const n = P.list.length;
       return `<div class="scr n-fr ${n > 5 ? 'eng' : ''}">${Bilder.licht()}<header class="n-zeile frei">${btn('go:home', 'Zurück', I.back)}<h1>Mit Freunden</h1></header>${OU.tabs('hier')}
       <div class="n-auf">${P.list.map((p, i) => platz(p, i, i / (Math.max(n, 4) - 1), `data-a="player:${i}"`, `${p.start}<em>, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</em>`)).join('')}${n < 10 ? `<button class="n-pl neu" data-a="add">${I.plus}<span>Spieler<em> hinzufügen</em></span></button>` : ''}</div>
-      <footer class="n-fuss"><button data-a="rules:match">${P.match.sets > 1 ? `<span>${sets(P.match.sets)},</span> ` : ''}<span>${legs(P.match.legs)}</span></button><button class="n-wahl w" data-a="startfriends" ${n < 2 ? 'disabled' : ''}>Spiel starten${I.next}</button></footer></div>`;
+      <footer class="n-sohle"><button data-a="rules:match">${P.match.sets > 1 ? `<span>${sets(P.match.sets)},</span> ` : ''}<span>${legs(P.match.legs)}</span></button><button class="n-wahl w" data-a="startfriends" ${n < 2 ? 'disabled' : ''}>Spiel starten${I.next}</button></footer></div>`;
     },
 
     code: () => `<div class="scr n-verb ein">${btn('go:role', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('tab')}</div>
@@ -802,7 +802,7 @@
     const feld = (t, k) => { const [z, w] = t.split(' '); return `<span class="lg">${z}<i> ${w}</i><u aria-hidden="true"> ${k}</u></span>`; }; // u = Kürzel, wenn es ganz eng ist
     const row = (i) => {
       const q = S.players[i], o = c.players[i], on = i === S.turn;
-      return `<button class="sp ${on ? 'on' : ''} ${off(o) ? 'off' : ''}" data-a="visit:${q.last && mineAt(o) ? q.last.i : -1}" ${on ? 'aria-current="true"' : ''}><span class="nm ${Bot.ok(o.bot) ? 'mit' : ''}">${Bot.ok(o.bot) ? Bilder.rund(Bilder.look(o, i)) : ''}<b>${esc(o.name)}</b><small>${off(o) ? 'getrennt' : `${on ? '<i>Average</i><u>Ø</u>' : 'Ø'} ${num(q.avg)}`}</small></span>${S2 || L2 ? `<span class="st">${S2 ? feld(sets(q.sets), 'S') : ''}${L2 ? feld(legs(q.legs), 'L') : ''}</span>` : ''}<span class="${on ? 'num' : 'rest'}">${on ? rest : `<b>${q.rest}</b>`}</span></button>`;
+      return `<button class="sp ${on ? 'on' : ''} ${off(o) ? 'off' : ''}" style="--n:${o.name.length}" data-a="visit:${q.last && mineAt(o) ? q.last.i : -1}" ${on ? 'aria-current="true"' : ''}><span class="nm ${Bot.ok(o.bot) ? 'mit' : ''}">${Bot.ok(o.bot) ? Bilder.rund(Bilder.look(o, i)) : ''}<b>${esc(o.name)}</b><small>${off(o) ? 'getrennt' : `${on ? '<i>Average</i><u>Ø</u>' : 'Ø'} ${num(q.avg)}`}</small></span>${S2 || L2 ? `<span class="st">${S2 ? feld(sets(q.sets), 'S') : ''}${L2 ? feld(legs(q.legs), 'L') : ''}</span>` : ''}<span class="${on ? 'num' : 'rest'}">${on ? rest : `<b>${q.rest}</b>`}</span></button>`;
     };
     const [a, b] = S.players, stand = zwei ? `<div class="stand" aria-hidden="true">${S2 || L2 ? `<b>${L2 ? `${a.legs} : ${b.legs}` : `${a.sets} : ${b.sets}`}</b><small>${S2 && L2 ? `Sätze ${a.sets} : ${b.sets}` : `${S2 ? 'Sätze' : 'Legs'}, bis ${S2 ? c.sets : c.legs}`}</small>` : '<small>Ein Leg</small>'}</div>` : '';
     return `<div class="scr game tv ${zwei ? 'zwei' : n > 6 ? 'voll' : n > 4 ? 'mehr' : ''} l${S2 + L2}">${bar(top)}${LICHT}${disc}
