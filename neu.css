@@ -285,9 +285,9 @@
 .n-pf2{position:absolute;z-index:2;left:calc(24*var(--u) + var(--l));bottom:calc(152*var(--u) + var(--b)*.6);display:flex;gap:calc(10*var(--u))}
 .n-pf2 .ib{width:calc(50*var(--u));height:calc(50*var(--u));background:#070c2b;color:#fff}
 .n-pf2 .ib:disabled{opacity:.35}
-.n-chips{flex:none;height:calc(64*var(--u));background:#4a69ea;display:flex;align-items:center;gap:calc(9*var(--u));padding:0 calc(20*var(--u)) 0 calc(22*var(--u) + var(--l))}
+.n-chips{flex:none;height:calc(64*var(--u));background:#5474f3;display:flex;align-items:center;gap:calc(9*var(--u));padding:0 calc(20*var(--u)) 0 calc(22*var(--u) + var(--l))}
 .n-chips{overflow-x:auto;scrollbar-width:none}
-.n-chips button{flex:none;min-height:calc(40*var(--u));padding:0 calc(14*var(--u));border-radius:calc(11*var(--u));background:#070c2b22;font-size:max(14px,calc(17*var(--u)));white-space:nowrap}
+.n-chips button{flex:none;min-height:calc(40*var(--u));padding:0 calc(14*var(--u));border-radius:calc(11*var(--u));background:#ffffff33;font-size:max(14px,calc(17*var(--u)));white-space:nowrap}
 .n-wahl.w{background:#fff;color:#070c2b;height:calc(72*var(--u) + var(--b)*.6);font-size:calc(29*var(--u))}
 .n-wahl.w svg{display:block;width:calc(26*var(--u));height:calc(26*var(--u))}
 @media(orientation:portrait) and (min-aspect-ratio:1/2){.n-allein .n-fl.eins b{font-size:calc(31*var(--u))}.n-allein .n-fl .n-tx{bottom:calc(11*var(--u))}.n-offen .gr .n-b.brett{right:calc(-84*var(--u))}.n-offen .gr .n-b.brett .board{width:min(calc(400*var(--u)),66cqh)}.n-chips{height:calc(54*var(--u))}.n-wahl.w{height:calc(64*var(--u) + var(--b)*.6)}.n-pf2{bottom:calc(130*var(--u) + var(--b)*.6)}.n-wer{gap:calc(4*var(--u));padding-top:calc(12*var(--u))}.n-wer b{font-size:calc(54*var(--u))}.n-wer .n-av b{font-size:calc(28*var(--u))}.n-pf2 .ib{width:calc(46*var(--u));height:calc(46*var(--u))}}
@@ -380,7 +380,7 @@ dialog .schalter small{font-size:max(14px,calc(15.5*var(--u)))}
 .n-held .board,.n-held span+span{display:none}
 .n-held div{position:absolute;right:calc(18*var(--u) + var(--r));bottom:0;height:86cqh;line-height:0}
 .n-held div svg{height:86cqh;width:auto;display:block}
-.n-dein{flex:none;background:#4a69ea;color:#070c2b;padding:calc(18*var(--u)) calc(24*var(--u) + var(--r)) calc(28*var(--u)) calc(24*var(--u) + var(--l))}
+.n-dein{flex:none;background:#5474f3;color:#070c2b;padding:calc(18*var(--u)) calc(24*var(--u) + var(--r)) calc(28*var(--u)) calc(24*var(--u) + var(--l))}
 .n-dein p{font-size:max(15px,calc(18*var(--u)));line-height:1.35;min-height:2.7em}
 .n-dein p.hin{font-weight:600}
 .n-dein label{display:flex;align-items:baseline;border-bottom:max(2px,calc(3*var(--u))) solid;margin-top:calc(10*var(--u));gap:12px}
@@ -545,3 +545,4 @@ dialog .schalter small{font-size:max(14px,calc(15.5*var(--u)))}
 /* Mit Sätzen und Legs ist neben dem Namen wenig Platz: lange Namen werden kleiner statt abgeschnitten */
 @media(orientation:portrait) and (max-width:699px){.tv.l2.zwei .nm:not(.mit) b,.tv.l2.zwei .on .nm:not(.mit) b,.tv.l2 .on .nm b{font-size:clamp(16px,calc(50vw/var(--n)),29px)}}
 @media(max-width:345px){.tv.l2 .tk{font-size:12px;letter-spacing:-.03em}.tv.l2 .tk span:first-child{padding-left:12px}}
+@media(max-width:345px){.tv.l1 .on .nm i{display:none}.tv.l1 .on .nm u{display:inline}}
