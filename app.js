@@ -12,10 +12,10 @@
     dice: ic('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.800"/>', 24), edit: ic('<path d="M5 19l1-4L16 5l3 3L9 18z"/>', 18),
     check: ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>', 22), lock: ic('<path d="M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z"/>', 18), up: ic('<path d="M12 19V6M6 12l6-6 6 6"/>', 18), down: ic('<path d="M12 5v13M6 12l6 6 6-6"/>', 18),
   };
-  const btn = (a, label, icon, x = '') => `<button class="ib ${x}" data-a="${a}" aria-label="${label}">${icon}</button>`;
+  const btn = (a, label, icon, x = '', o = '') => `<button class="ib ${x}" data-a="${a}" aria-label="${label}" ${o}>${icon}</button>`;
   const num = (v) => (v == null ? '–' : v.toLocaleString('de', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   // Zeichnung unter „Alleine“: ein Wurf und ein paar Trainingsziele
-  const WURF = [{ f: 'T14', p: [-99, -30], k: 0 }, { f: 'T14', p: [-97, -42], k: 1 }, { f: '12', p: [-72, -100], k: 2 }], ZIELE = ['D18', 'T13', 'D10', '2'];
+  const BRETT = ['T20', '20', '5'].map((f, i) => ({ f, k: i, p: Disc.spot(f, i) }));
   const OUT = { single: 'Single Out', double: 'Double Out', master: 'Master Out' };
   const IN = { single: 'Single In', double: 'Double In', master: 'Master In' };
   const STARTS = [101, 170, 201, 301, 501, 701, 1001];
@@ -70,70 +70,88 @@
   });
 
   // ---------- Trainingsspiele ----------
-  const twenty = Array.from({ length: 20 }, (_, i) => String(i + 1));
-  const SHOW = { uhr: [...twenty.slice(0, 7), ...twenty.slice(0, 7).flatMap((n) => ['D' + n, 'T' + n])], bob: twenty.map((n) => 'D' + n), finish: ['T20', 'D12'], score: ['T20'] }; // was auf den kleinen Scheiben leuchtet
   const amount = (k, n) => `${String(n).replace('-', '−')} ${k === 'finish' ? 'von 10' : k === 'uhr' ? (n === 1 ? 'Dart' : 'Darts') : Math.abs(n) === 1 ? 'Punkt' : 'Punkte'}`;
-  const bestOf = (k, v) => { const b = R[Train.key({ kind: k, v })]; return b == null ? '' : 'Rekord: ' + amount(k, b); };
 
+  const zwei = (t) => t.replace('Rund um ', 'Rund um<br>').replace('Checkout-', 'Checkout-<br>');
   function openDrill(k) {
     const t = Train.KINDS[k];
     open({
-      draw: () => `<div class="in">${X}<h2>${t.name}</h2><p>${t.text}</p>${t.opts ? seg(t.legend, 'v', P.train[k], t.opts) : ''}<p class="best">${bestOf(k, P.train[k]) || 'Noch kein Rekord'}</p><button class="big" data-a="startdrill:${k}">Spiel starten</button></div>`,
+      seite: () => seite('kreis', Bilder.spiel(k), t.name),
+      draw: () => { const best = R[Train.key({ kind: k, v: P.train[k] })]; return `<div class="in">${X}<div class="n-kopfs">${Bilder.spiel(k)}<h2>${zwei(t.name)}</h2></div><p>${t.text}</p>${t.opts ? seg(t.legend, 'v', P.train[k], t.opts) : ''}<p class="n-rekz">Dein Rekord<b>${best == null ? 'Noch keiner' : amount(k, best)}</b></p><button class="big" data-a="startdrill:${k}">Spiel starten</button></div>`; },
       act: ([a, , v]) => { if (a !== 'set') return; P.train[k] = v; keepP(); redraw(); render(); },
     });
   }
 
   // ---------- Bildschirme ----------
+  // Große Fläche mit Bild. Blau und Gelb bekommen dunkle Schrift
+  const flaeche = (a, f, art, bild, name, sub = '', vor = '') => `<button class="n-fl" data-a="${a}" style="--f:${f}${/^#(5b7cff|ffd23f)$/.test(f) ? ';--c:#070c2b' : ''}"><span class="n-b ${art}">${bild}</span><span class="n-tx">${vor ? `<small class="vor">${vor}</small>` : ''}<b>${name}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="n-pf">${I.next}</span></button>`;
+  // Sechs Felder für einen Code. Darüber liegt ein echtes Eingabefeld, damit Tastatur und Einfügen wie gewohnt gehen
+  const felder6 = (v) => Array.from({ length: 6 }, (_, i) => `<i class="${i === Math.min(5, v.length) ? 'nun' : ''}" aria-hidden="true">${v[i] || ''}</i>`).join('');
+  const sechs = (id, name, v) => `<div class="n-code ${v ? '' : 'leer'}"><input id="${id}" aria-label="${name}" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" maxlength="7" enterkeyhint="go" value="${v}">${felder6(v)}</div>`;
+  app.addEventListener('input', (e) => {
+    const k = e.target.closest('.n-code'); if (!k) return;
+    const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+    if (e.target.value !== v) e.target.value = v;
+    k.querySelectorAll('i').forEach((x) => x.remove()); k.insertAdjacentHTML('beforeend', felder6(v)); k.classList.toggle('leer', !v);
+    if (v.length === 6) e.target.blur(); // Tastatur weg, dann ist der Knopf darunter frei
+  });
+
+  // Angefangenes Spiel: der Stand, bei dem es weitergeht
+  function offen() {
+    const c = resume.cfg, r = replay(c, resume.visits), p = r.players[0], n = c.players.length, d = c.drill, v = d && Train.visit(p, d, []), letzte = resume.visits.length ? Rules.split(resume.visits[resume.visits.length - 1]) : [];
+    const was = d ? { uhr: [`${v.at} von 21`, 'Geschafft', v.at, 'Geworfen', amount('uhr', p.darts)], bob: [`${p.n} von 21`, 'Punkte', v.total, 'Doppel', p.hits], finish: [`Zahl ${p.n + 1} von 10`, 'Geschafft', v.total, 'von', '10 Zahlen'], score: [`Aufnahme ${p.n + 1} von 10`, 'Punkte', v.total, 'Average', num(p.avg)] }[d.kind]
+      : resume.mode === 'free' ? [`Aufnahme ${resume.visits.length + 1}`, 'Punkte', p.last ? p.last.sum : 0, 'Average', num(p.avg)] : null;
+    const name = d ? Train.KINDS[d.kind].name : 'Einfach werfen';
+    if (!wide.matches) {
+      const st = was ? `<span class="n-st" style="--s:1"><span><i>${name}, ${was[0]}</i><u>${String(was[2]).replace('-', '−')}</u></span></span>`
+        : `<span class="n-st" style="--s:${n < 5 ? 2 : n < 7 ? 3 : 5};--g:${[0, 76, 76, 50, 50, 42, 42][n] || 30}">${c.players.map((o, i) => `<span><i>${esc(o.name)}</i><u>${r.players[i].rest}</u></span>`).join('')}</span>`;
+      return `<div class="scr n-menu n-offen"><button class="n-fl gr" data-a="resume" style="--f:#5b7cff;--c:#070c2b"><span class="n-b brett">${Disc.svg({ nums: false, darts: spots(letzte.map((f, m) => ({ f, m }))) })}</span><span class="n-tx"><b>Weiterspielen</b>${st}</span></button>${flaeche('fresh', '#070c2b', '', '', 'Neues Spiel').replace('n-fl', 'n-fl kl')}</div>`;
+    }
+    const karte = (i, s) => { const o = c.players[i], q = r.players[i]; return tafel(s, i === r.turn, `${o.start}, Leg ${r.leg}`, esc(o.name), zahl(q.rest, '', false), 'Average', num(q.avg)); };
+    const li = was ? tafel('li', 1, was[0], was[1], zahl(was[2], '', false), was[3], was[4]) : karte(n === 2 ? 0 : r.turn, 'li');
+    const re = was ? tafel('re', 0, d ? 'Dein Rekord' : 'Bisher', d ? 'Rekord' : 'Höchste', zahl(d ? R[Train.key(d)] ?? '–' : p.high, '', false), d ? 'Gespielt' : 'Aufnahmen', d ? `${p.n} ${p.n === 1 ? 'Aufnahme' : 'Aufnahmen'}` : p.n)
+      : n === 2 ? karte(1, 're') : `<section class="n-ta re"><h2>${n - 1} weitere</h2><div class="n-reihen">${Array.from({ length: n - 1 }, (_, k) => (r.turn + 1 + k) % n).map((i) => `<div><span>${esc(c.players[i].name)}</span><b>${r.players[i].rest}</b></div>`).join('')}</div></section>`;
+    return `<div class="scr n-sp n-quer n-offen">${Bilder.licht()}<div class="n-bar"><span>${was ? name : ''}</span></div><div class="n-disc">${Disc.svg({ darts: spots(letzte.map((f, m) => ({ f, m }))) })}</div>${li}${re}
+      <div class="n-unten"><button class="n-zu gr" data-a="resume">Weiterspielen${I.next}</button><button class="n-zu" data-a="fresh">Neues Spiel${I.next}</button></div></div>`;
+  }
+
   const V = {
-    role: () => `<div class="scr fields role">
-      <button class="f1" data-a="role:cam"><small>Dieses Gerät ist</small><span class="t1">nur zum Filmen</span><span class="sub">Handy an der Scheibe</span></button>
-      <button class="f2" data-a="role:board"><span class="t1">das Scoreboard</span><span class="sub">Tablet, ein Handy filmt</span></button>
-      <button class="f3" data-a="role:both"><span class="t1">beides</span><span class="sub">Alles auf einem Handy</span></button>
-      <button class="link info" data-a="go:about">Über</button></div>`,
+    role: () => `<div class="scr n-menu role">${Bilder.licht()}<h1 class="n-gross" aria-hidden="true">Dieses Gerät ist</h1>
+      ${flaeche('role:cam', '#0a1036', 'g-film', Bilder.geraet('film'), 'nur zum Filmen', 'Handy an der Scheibe', 'Dieses Gerät ist')}${flaeche('role:board', '#1c2a80', 'g-tab', Bilder.geraet('tab'), 'das Scoreboard', 'Tablet, ein Handy filmt')}${flaeche('role:both', '#5b7cff', 'g-both', Bilder.geraet('both'), 'beides', 'Alles auf einem Handy')}
+      <button class="n-ob" data-a="go:about">Über</button></div>`,
 
-    home: () => `<div class="scr fields home">${btn('go:role', 'Zurück', I.back, 'back')}
-      <button class="f1" data-a="go:solo"><span class="t1">Ich spiele<br>alleine</span></button>
-      <button class="fk" data-a="karriere"><span class="t1">Ich spiele<br>Karriere</span></button>
-      <button class="f3" data-a="go:friends"><span class="t1">Ich spiele<br>mit Freunden</span></button>
-      <div class="deco">${Disc.svg({ nums: false })}</div></div>`,
+    home: () => `<div class="scr n-menu home">${Bilder.licht()}${btn('go:role', 'Zurück', I.back, 'back')}
+      ${flaeche('go:solo', '#0a1036', 'brett', Disc.svg({ nums: false, darts: BRETT }), 'Ich spiele<br>alleine')}${flaeche('karriere', '#1c2a80', 'cup', Bilder.pokal(), 'Ich spiele<br>Karriere')}${flaeche('go:friends', '#5b7cff', 'leute', Bilder.leute(), 'Ich spiele<br>mit Freunden')}</div>`,
 
-    resume: () => `<div class="scr fields">
-      <button class="f3" data-a="resume"><span class="t1">Weiterspielen</span><span class="sub">${resume.cfg.drill ? Train.KINDS[resume.cfg.drill.kind].name : esc(resume.cfg.players.map((p) => p.name).join(', '))}</span></button>
-      <button class="f1" data-a="fresh"><span class="t1">Neues Spiel</span></button></div>`,
+    resume: () => offen(),
 
-    oback: () => `<div class="scr fields">
-      <button class="f3" data-a="oback"><span class="t1">Zurück in die Lobby</span><span class="sub">Du warst eben noch dabei</span></button>
-      <button class="f1" data-a="oforget"><span class="t1">Neues Spiel</span></button></div>`,
+    oback: () => `<div class="scr n-menu n-zwei">${Bilder.licht()}
+      ${flaeche('oback', '#5b7cff', 'leute', Bilder.leute(), 'Zurück in<br>die Lobby', 'Du warst eben noch dabei')}${flaeche('oforget', '#0a1036', 'brett', Disc.svg({ nums: false, darts: BRETT }), 'Neues Spiel')}</div>`,
 
     solo: () => {
-      // Eine Scheibe über beide Karten: links stecken Darts, rechts leuchten Ziele
-      const halb = (x, o) => Disc.svg({ ...o, nums: false, view: `${x} -176 176 352`, fit: x ? 'xMaxYMid meet' : 'xMinYMid meet' });
-      const s = P.solo, b = Bot.BOTS[s.bot];
-      return `<div class="scr solo"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Alleine</h1>${btn('go:stats', 'Statistik', I.chart)}</header>
-      <button class="free" data-a="free">${halb(-176, { darts: WURF })}<span>Einfach werfen</span><small>Mit Ansager, ohne Gegner</small></button>
-      <button class="free drills" data-a="go:train">${halb(0, { goal: ZIELE })}<span>Trainieren</span><small>Vier Spiele mit Rekord</small></button>
-      <section class="bot"><h2 class="t3">Gegen einen Bot</h2>
-        <div class="pickbot"><button class="ib" data-a="bot:-1" aria-label="Schwächerer Bot" ${s.bot ? '' : 'disabled'}>${I.left}</button><b>${b.avg}</b><button class="ib" data-a="bot:1" aria-label="Stärkerer Bot" ${s.bot < Bot.BOTS.length - 1 ? '' : 'disabled'}>${I.right}</button></div>
-        <span class="sub" role="status">${b.name}, Average ${b.avg}</span>
-        <div class="pills">${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
-        <button class="big" data-a="startbot">Spiel starten</button></section></div>`;
+      const s = P.solo, w = s.wer, b = Bot.BOTS[w], spanne = `${b.lo} bis ${b.hi}`;
+      return `<div class="scr n-menu n-allein">${Bilder.licht()}${btn('go:home', 'Zurück', I.back, 'back')}${btn('go:stats', 'Statistik', I.chart, 'n-re')}
+      ${flaeche('free', '#0a1036', 'brett', Disc.svg({ nums: wide.matches, darts: BRETT }), 'Einfach werfen', 'Mit Ansager').replace('n-fl', 'n-fl eins')}${flaeche('go:train', '#1c2a80', 'kreis', Bilder.spiel('bob'), 'Trainieren', 'Vier Spiele mit Rekord')}
+      <section class="n-bot"><button class="n-wer" data-a="go:bots"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[w])}</span><span class="n-na"><small>Gegen einen Bot</small><b>${b.name}</b></span><span class="n-av"><small>Average</small><b>${spanne}</b><small>${b.wort}</small></span></button>
+        <div class="n-pf2">${btn('bot:-1', 'Schwächerer Bot', I.left, '', w ? '' : 'disabled')}${btn('bot:1', 'Stärkerer Bot', I.right, '', w < Bot.BOTS.length - 1 ? '' : 'disabled')}</div>
+        <div class="n-chips">${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
+        <button class="n-wahl w" data-a="startbot">Spiel starten${I.next}</button></section></div>`;
     },
 
-    train: () => `<div class="scr train"><header>${btn('go:solo', 'Zurück', I.back)}<h1 class="t3">Trainieren</h1></header>
-      <div class="picks">${Object.entries(Train.KINDS).map(([k, t]) => {
-        const best = bestOf(k, P.train[k]);
-        return `<button class="card pick" data-a="drill:${k}">${Disc.svg({ nums: false, goal: SHOW[k] })}<span>${t.name}</span><small>${best || t.short}</small></button>`;
-      }).join('')}</div></div>`,
+    // Alle acht Bots: hochkant als Liste, quer als Treppe
+    bots: () => `<div class="scr n-bots">${Bilder.licht()}<header class="n-zeile frei">${btn('go:solo', 'Zurück', I.back)}<h1>Gegen wen?</h1></header><div class="n-treppe">${Bot.BOTS.map((b, i) => `<button data-a="wahl:${i}" ${i === P.solo.wer ? 'aria-current="true"' : ''} style="--i:${i};--f:${['#0a1036', '#141d5c', '#1c2a80', '#24349a', '#2f46c0', '#3f5bea', '#5b7cff', '#ffd23f'][i]}${i > 5 ? ';--c:#070c2b' : ''}"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[i])}</span><span><b>${b.name}</b><small>${b.wort}</small></span><strong>${b.lo} bis ${b.hi}</strong></button>`).join('')}</div></div>`,
+
+    train: () => `<div class="scr n-menu n-tr" style="--n:4">${Bilder.licht()}<header class="n-zeile">${btn('go:solo', 'Zurück', I.back)}<h1>Trainieren</h1></header>
+      ${Object.entries(Train.KINDS).map(([k, t], i) => { const best = R[Train.key({ kind: k, v: P.train[k] })]; return flaeche(`drill:${k}`, ['#0a1036', '#18226c', '#24349a', '#5b7cff'][i], 'kreis', Bilder.spiel(k), zwei(t.name), best == null ? t.short : `Rekord <b>${amount(k, best)}</b>`).replace('<small>Rekord', '<small class="rk">Rekord'); }).join('')}</div>`,
 
     friends: () => `<div class="scr friends"><header>${btn('go:home', 'Zurück', I.back)}<h1 class="t3">Mit Freunden</h1></header>${OU.tabs('hier')}
       <div class="list">${P.list.map((p, i) => `<button class="card pl" data-a="player:${i}"><span>${esc(p.name)}</span><small>${p.start}, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</small></button>`).join('')}${P.list.length < 10 ? `<button class="card add" data-a="add">${I.plus}<span>Spieler hinzufügen</span></button>` : ''}</div>
       <footer><button class="pill" data-a="rules:match">${P.match.sets > 1 ? sets(P.match.sets) + ', ' : ''}${legs(P.match.legs)}</button>
       <button class="big" data-a="startfriends" ${P.list.length < 2 ? 'disabled' : ''}>Spiel starten</button></footer></div>`,
 
-    code: () => `<div class="scr connect code">${btn('go:role', 'Zurück', I.back, 'back')}
-      <h1 class="t2">Scoreboard verbinden</h1><p class="sub">Wähle auf dem anderen Gerät „das Scoreboard“ und tippe hier den Code ein, der dort steht.</p>
-      <form id="codeform"><input id="code" aria-label="Code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" maxlength="7" placeholder="000 000" enterkeyhint="go" value="${spaced(Link.lastCode())}"><button class="big">Verbinden</button></form>
-      <p class="sub" role="status" id="codebad"></p></div>`,
+    code: () => `<div class="scr n-verb ein">${btn('go:role', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('tab')}</div>
+      <section class="n-tx"><h1>Scoreboard verbinden</h1><p>Wähle auf dem anderen Gerät „das Scoreboard“ und tippe hier den Code ein, der dort steht.</p></section>
+      <form id="codeform"><div class="n-feld">${sechs('code', 'Code', Link.lastCode())}</div><p class="n-hin" role="status" id="codebad"></p><button class="n-wahl">Verbinden${I.next}</button></form></div>`,
 
     about: () => `<div class="scr about"><header>${btn('go:role', 'Zurück', I.back)}<h1 class="t3">Über diese App</h1></header><div class="text">
       <p>Eine kostenlose Dart-App für zu Hause. Keine Werbung, kein Konto, keine kommerzielle Nutzung.</p>
@@ -199,7 +217,7 @@
     if (o) Orte.passt(app.querySelector('.disc .board'));
   }
   addEventListener('resize', () => buehne());
-  for (const m of [gross, matchMedia('(orientation:landscape)')]) m.addEventListener('change', () => { if (['game', 'kvs'].includes(screen)) render(); });
+  for (const m of [gross, matchMedia('(orientation:landscape)')]) m.addEventListener('change', () => render());
 
   // ---------- Kamera ----------
   const ready = () => C.status === 'ok';
@@ -255,24 +273,21 @@
     const alone = role === 'cam', [t, s] = role === 'board' ? ['', ''] : status();
     const manual = pending ? '<button class="link" data-a="nocam">Ohne Kamera spielen</button>' : '';
     if (role === 'board') {
-      let head = 'Handy verbinden', text = 'Öffne diese Seite auf dem Handy, tippe auf „nur zum Filmen“ und gib diesen Code ein:', more = '';
-      if (net.off) { head = 'Keine Verbindung'; text = 'Der Vermittlungsdienst ist gerade nicht erreichbar. Prüf das Internet, ich versuche es weiter.'; more = '<div class="wait"></div>'; }
+      let head = 'Handy verbinden', text = 'Öffne diese Seite auf dem Handy, tippe auf „nur zum Filmen“ und gib diesen Code ein:', band = `<b aria-label="Code ${[...net.code].join(' ')}">${net.code ? spaced(net.code) : '··· ···'}</b>`;
+      if (net.off) { head = 'Keine Verbindung'; text = 'Der Vermittlungsdienst ist gerade nicht erreichbar. Prüf das Internet, ich versuche es weiter.'; band = '<div class="wait"></div>'; }
       else if (net.cam) {
         head = 'Handy verbunden';
         text = { ok: 'Die Scheibe ist erkannt.', suchen: 'Richte das Handy auf die Scheibe.', laden: 'Die Kamera startet gerade.', fehler: 'Auf dem Handy geht die Kamera nicht. Schau dort nach.' }[C.status] || '';
-        if (!ready()) more = '<div class="wait"></div>';
+        band = ready() ? I.check.replace('<svg ', '<svg class="ja" ') : '<div class="wait"></div>';
       }
-      return `<div class="scr connect">${btn('camback', 'Zurück', I.back, 'back')}
-        ${more}<h1 class="t2" role="status">${head}</h1><p class="sub">${text}</p>
-        ${net.off || net.cam ? '' : `<b class="codeview" aria-label="Code ${[...net.code].join(' ')}">${net.code ? spaced(net.code) : '··· ···'}</b>`}
-        ${manual}</div>`;
+      return `<div class="scr n-verb">${btn('camback', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('film')}</div>
+        <section class="n-tx"><h1 role="status">${head}</h1><p>${text}</p></section><div class="n-band">${band}</div>${manual}</div>`;
     }
-    return `<div class="scr cam"><div class="pic">${btn(alone ? 'go:role' : 'camback', 'Zurück', I.back, 'back')}${cam && cam.many ? `<button class="ib back swap" data-a="swap" aria-label="Andere Kamera">${I.cam}</button>` : ''}</div>
-      <section class="info"><h1 class="t2" role="status">${t}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}
+    return `<div class="scr cam n-cam"><div class="pic">${btn(alone ? 'go:role' : 'camback', 'Zurück', I.back, 'back')}${cam && cam.many ? `<button class="ib back swap" data-a="swap" aria-label="Andere Kamera">${I.cam}</button>` : ''}</div>
+      <section class="n-inf"><h1 role="status">${t}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}
       ${alone ? `<p class="sub" role="status">${net.joined ? 'Scoreboard verbunden' : { code: 'Diesen Code gibt es gerade nicht.', voll: 'Dort filmt schon ein anderes Handy.' }[net.wrong] || (net.off ? 'Keine Verbindung zum Scoreboard. Ich versuche es weiter.' : 'Verbinde mit dem Scoreboard')}</p>${net.joined ? '' : '<button class="link" data-a="go:code">Code ändern</button>'}` : ''}
       ${C.status === 'fehler' ? '<button class="big" data-a="again">Noch einmal versuchen</button>' : ''}
-      ${pending && C.status !== 'fehler' ? `<button class="big" data-a="play" ${ready() ? '' : 'disabled'}>Los geht’s</button>` : ''}
-      ${ready() ? '' : manual}${gather()}<small>${CREDIT()}</small></section></div>`;
+      ${ready() ? '' : manual}${gather()}<small>${CREDIT()}</small></section>${pending && C.status !== 'fehler' ? `<button class="n-wahl" data-a="play" ${ready() ? '' : 'disabled'}>Los geht’s${I.next}</button>` : ''}</div>`;
   }
 
   function onCam(s) {
@@ -921,18 +936,21 @@
 
   // ---------- Fenster: Einstellen und Korrigieren ----------
   let S2 = null; // Inhalt des Fensters, {draw, act}
-  function open(o) { S2 = o; sheet.innerHTML = o.draw(); if (!sheet.open) sheet.showModal(); }
-  const redraw = () => { if (S2) sheet.innerHTML = S2.draw(); };
+  // seite = Bild links neben dem Blatt, nur auf großen Geräten im Querformat zu sehen
+  const male = () => { sheet.classList.toggle('voll', !!S2.seite); sheet.innerHTML = (S2.seite ? S2.seite() : '') + S2.draw(); };
+  function open(o) { S2 = o; male(); if (!sheet.open) sheet.showModal(); }
+  const redraw = () => { if (S2) { const f = document.activeElement && sheet.contains(document.activeElement) ? document.activeElement.dataset.a : '', y = (sheet.querySelector('.in,form') || sheet).scrollTop; male(); (sheet.querySelector('.in,form') || sheet).scrollTop = y; const b = f && sheet.querySelector(`[data-a="${f}"]`); if (b) b.focus({ preventScroll: true }); } };
+  const seite = (art, bild, name, rechts = '', farbe = '#5b7cff') => `<aside class="n-seite" aria-hidden="true">${Bilder.licht()}<div class="n-b ${art}">${bild}</div><div class="n-schild" style="--f:${farbe}">${name}${rechts ? `<small>${rechts}</small>` : ''}</div></aside>`;
   const close = () => { if (sheet.open) sheet.close(); };
   sheet.addEventListener('close', () => { const o = S2; S2 = null; if (o && o.end) o.end(); });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
   const X = `<button class="ib x" data-a="close" aria-label="Schließen">${I.x}</button>`;
   const seg = (name, key, value, opts, wrap) => `<fieldset><legend>${name}</legend><div class="seg ${wrap ? 'wrap' : ''}">${opts.map(([v, t]) => `<button type="button" data-a="set:${key}:${v}" aria-pressed="${v === value}">${t}</button>`).join('')}</div></fieldset>`;
-  const step = (name, key, v, max) => `<div class="step"><span>${name}</span><div><button type="button" class="ib" data-a="step:${key}:-1" aria-label="${name}: weniger" ${v > 1 ? '' : 'disabled'}>${I.minus}</button><b>${v}</b><button type="button" class="ib" data-a="step:${key}:1" aria-label="${name}: mehr" ${v < max ? '' : 'disabled'}>${I.plus}</button></div></div>`;
+  const step = (name, key, v, max) => `<div class="step"><span>${name.replace(/ (.+)/, '<span class="n-lg"> $1</span>')}</span><div><button type="button" class="ib" data-a="step:${key}:-1" aria-label="${name}: weniger" ${v > 1 ? '' : 'disabled'}>${I.minus}</button><b>${v}</b><button type="button" class="ib" data-a="step:${key}:1" aria-label="${name}: mehr" ${v < max ? '' : 'disabled'}>${I.plus}</button></div></div>`;
   const ruleFields = (r) => seg('Startpunkte', 'start', r.start, STARTS.map((s) => [s, s]), true)
     + seg('Beginnen mit', 'in', r.in, [['single', 'Single In'], ['double', 'Double In'], ['master', 'Master In']])
     + seg('Beenden mit', 'out', r.out, [['single', 'Single Out'], ['double', 'Double Out'], ['master', 'Master Out']]);
-  const matchFields = (m) => step(m.sets > 1 ? 'Legs pro Satz' : 'Legs zum Sieg', 'legs', m.legs, 11) + step('Sätze zum Sieg', 'sets', m.sets, 7);
+  const matchFields = (m) => `<div class="n-schritte">${step(m.sets > 1 ? 'Legs pro Satz' : 'Legs zum Sieg', 'legs', m.legs, 11)}${step('Sätze zum Sieg', 'sets', m.sets, 7)}</div>`;
   const change = (o, then) => (a) => {
     const [k, key, v] = a;
     if (k === 'set') o[key] = key === 'start' ? Number(v) : v;
@@ -944,8 +962,8 @@
   const DONE = '<button type="button" class="big" data-a="close">Fertig</button>';
 
   function openRules(kind) {
-    const o = P[kind];
-    open({ act: change(o), draw: () => `<div class="in">${X}<h2>${kind === 'solo' ? 'Spielregeln' : 'Spiel'}</h2>${kind === 'solo' ? ruleFields(o) : ''}${matchFields(o)}
+    const o = P[kind], w = Bot.BOTS[P.solo.wer];
+    open({ act: change(o), seite: () => (kind === 'solo' ? seite('', Bilder.figur(Bilder.BOTS[P.solo.wer]), w.name, `${w.lo} bis ${w.hi}`) : seite('leute', Bilder.leute(), 'Mit Freunden', `${P.list.length} Spieler`)), draw: () => `<div class="in">${X}<h2>${kind === 'solo' ? 'Spielregeln' : 'Spiel'}</h2>${kind === 'solo' ? ruleFields(o) : ''}${matchFields(o)}
       ${seg('Wer beginnt', 'first', o.first, kind === 'solo' ? [['du', 'Du'], ['bot', 'Bot'], ['zufall', 'Zufall']] : [['list', 'Der Erste'], ['zufall', 'Zufall']])}${DONE}</div>` });
   }
 

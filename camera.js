@@ -118,6 +118,10 @@
         for (let a = 0; a <= 360; a += 4) { const [x, y] = to(polar(r, a)); a ? g.lineTo(x, y) : g.moveTo(x, y); }
       for (let a = 9; a < 360; a += 18) { g.moveTo(...to(polar(R.outer, a))); g.lineTo(...to(polar(R.d2, a))); }
       g.stroke();
+      // Ring um die ganze Scheibe: Sie ist erkannt
+      g.strokeStyle = '#5b7cff'; g.lineWidth = 9; g.beginPath();
+      for (let a = 0; a <= 360; a += 4) { const [x, y] = to(polar(R.edge + 4, a)); a ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '600 44px Outfit,sans-serif';
       for (const d of darts) {
