@@ -102,6 +102,7 @@
       own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['glatt'] }, use: old && old.use ? { ...old.use } : { board: 'klassik', flight: 'weiss', shirt: 'glatt' }, kl: 1,
     };
     mail(K, 'start');
+    chat(K, 'stamm', 'an', 0, { o: 'bar' });
     K.ev = event(K);
     return K;
   }
@@ -263,15 +264,111 @@
   const when = (K) => (K.ch < 3 ? D.CHAPTERS[K.ch].name + ', Woche ' + K.week : `Saison ${K.season}, ${D.EVENTS[K.step].name}`);
   function mail(K, id) {
     if (K.mail.some((m) => m.id === id)) return;
-    K.mail.push({ id, neu: 1, a: null });
+    K.mail.push({ id, neu: 1, a: null, m: K.mid, z: K.week });
   }
   function answer(K, id, i) {
     const m = K.mail.find((x) => x.id === id), a = T.MAIL[id].a;
-    if (!m || !a || m.a !== null || !a[i]) return;
-    m.a = i;
-    if (T.MAIL[id].von === 'tobi') K.flag.tobi += a[i][1];
+    if (!m || !a || m.a !== null || (i !== -1 && !a[i])) return;
+    m.a = i; // -1 = nichts geschrieben
+    if (i >= 0 && T.MAIL[id].von === 'tobi') K.flag.tobi += a[i][1];
   }
   const seen = (K) => { for (const m of K.mail) m.neu = 0; };
+
+  // ---------- Dart-Haus: ein Stockwerk für jeden Ort. Gemerkt werden nur Tatsachen, die Sätze macht die Oberfläche ----------
+  const ETAGEN = ['bar', 'liga', 'quali', ...D.EVENTS.map((e) => e.k)];
+  const etage = (K) => (K.ch < 3 ? K.ch : 3 + Math.min(6, K.step));
+  function raum(K) { // Eintrag für den Ort, an dem du gerade bist. Neue Saison, neuer Eintrag
+    const k = ETAGEN[etage(K)];
+    if (!K.haus || typeof K.haus !== 'object') K.haus = {};
+    const h = K.haus[k];
+    return h && h.s === K.season && Array.isArray(h.l) ? h : (K.haus[k] = { s: K.season, r: null, l: [] });
+  }
+  // Alle zehn Stockwerke. Bei älteren Spielständen kommt das Ergebnis aus Pokalen und Weltranglistenpunkten.
+  // r = Platzstufe (0 = Sieg, -1 = nicht dabei), s = Saison, war = schon gespielt, da = hier bist du gerade
+  function haus(K) {
+    const hier = etage(K);
+    return ETAGEN.map((k, i) => {
+      const h = K.haus && K.haus[k], E = D.EVENTS[i - 3], cup = K.cups.some((c) => c.k === k), l = h && Array.isArray(h.l) ? h.l : [];
+      const war = i < 3 ? K.ch > i : K.ch >= 3 && (i < hier || K.season > 1);
+      let r = null, s = null;
+      if (war && i < 3) r = h && h.r != null ? h.r : i === 2 || cup ? 0 : 1;
+      else if (war) {
+        s = i < hier ? K.season : K.season - 1;
+        const p = (K.pts[ICH] || [])[i - 3], z = PTS.findIndex((x) => Math.round(x * E.x) === p);
+        r = h && h.s === s && h.r != null ? h.r : z;
+      }
+      return { k, i, war, da: i === hier, r, s, l: l.slice(), neu: !!h && h.s === K.season };
+    });
+  }
+
+  // ---------- Handy: Nachrichten von Gegnern (w = Person), Stammtisch ('stamm') und Sponsoren ('sp:' + Kürzel) ----------
+  // k = Sorte, i = welcher Text, x = Platzhalter, q = Antworten zur Auswahl, a = deine Antwort (-1 = nichts geschrieben)
+  function chat(K, w, k, i, x, q) {
+    if (!Array.isArray(K.chat)) K.chat = [];
+    for (const c of K.chat) if (c.w === w && c.a === null) c.a = -1; // zu spät für eine Antwort
+    const id = K.chat.reduce((n, c) => Math.max(n, c.id || 0), 0) + 1;
+    K.chat.push({ id, w, k, i, x: x || {}, q: q == null ? null : q, a: null, m: K.mid, z: K.week, neu: 1 });
+    if (K.chat.length > 80) K.chat = K.chat.slice(-80);
+  }
+  const laune = (K, id) => { const n = (K.laune && K.laune[id]) || 0; return n > 0 ? 'f' : n < 0 ? 'r' : ''; };
+  // Text und Antworten zu einer Nachricht, null = gibt es nicht (mehr)
+  function wort(K, c) {
+    let t, wer = null;
+    const o = c.x && T.ORT[c.x.o], q = c.q == null ? null : (T.REDE[c.k] || T.REDE[c.x && c.x.r] || [])[c.q] || null;
+    if (c.k === 'cast') t = ((D.CAST[c.w] || {})[c.x.was] || [])[c.i];
+    else if (c.k === 'ton') t = ((T.TON[c.x.l] || {})[c.x.r] || [])[c.i];
+    else if (c.k === 'firma') t = (T.FIRMA[c.x.was] || [])[c.i];
+    else if (c.k === 'ohnewm') [wer, t] = T.OHNEWM;
+    else if (o && ['an', 'sieg', 'weg'].includes(c.k) && o[c.k][c.i]) [wer, t] = o[c.k][c.i];
+    else if (o && ['vor', 'gw', 'gl'].includes(c.k)) t = o[c.k][c.i];
+    return t ? { t: fill(t, { ich: K.name, ...c.x }), wer, q } : null;
+  }
+  function antworte(K, id, i) {
+    const c = (K.chat || []).find((x) => x.id === id), w = c && wort(K, c);
+    if (!w || !w.q || c.a !== null || (i !== -1 && !w.q[i])) return;
+    c.a = i;
+    if (i >= 0 && c.w !== 'stamm') { K.laune = K.laune || {}; K.laune[c.w] = clamp((K.laune[c.w] || 0) + w.q[i][1], -3, 3); }
+  }
+  // Alle Gespräche, das neueste zuerst: {w, l: [{t: Texte, a: Antworten, ich, zurueck, neu, z, art, id}]}
+  function gespraeche(K) {
+    const m = new Map(), add = (w, e) => { if (!m.has(w)) m.set(w, { w, l: [] }); m.get(w).l.push(e); };
+    K.mail.forEach((x, i) => {
+      const t = T.MAIL[x.id], a = t.a && x.a !== null && x.a >= 0 ? t.a[x.a] : null;
+      add(t.von, { art: 'm', id: x.id, t: t.t, q: t.a && x.a === null ? t.a : null, ich: a && a[0], back: a && a[2], neu: !!x.neu, z: x.z || 0, m: x.m || 0, i });
+    });
+    (Array.isArray(K.chat) ? K.chat : []).forEach((c, i) => {
+      const w = wort(K, c);
+      if (!w) return;
+      const a = w.q && c.a !== null && c.a >= 0 ? w.q[c.a] : null;
+      add(c.w, { art: 'c', id: c.id, t: [w.t], wer: w.wer, q: w.q && c.a === null ? w.q : null, ich: a && a[0], back: a && a[2], neu: !!c.neu, z: c.z || 0, m: c.m || 0, i: 1000 + i });
+    });
+    const spaet = (a, b) => a.m - b.m || a.i - b.i, out = [...m.values()];
+    for (const g of out) g.l.sort(spaet);
+    return out.sort((a, b) => spaet(b.l[b.l.length - 1], a.l[a.l.length - 1]));
+  }
+  function gelesen(K, w) {
+    for (const x of K.mail) if (T.MAIL[x.id].von === w) x.neu = 0;
+    for (const c of K.chat || []) if (c.w === w) c.neu = 0;
+  }
+  // Nach jedem Spiel: wer schreibt dir? Der Zufall kommt hier aus hash(), damit Ergebnisse davon unberührt bleiben
+  function post(K, vorher, m, won, over) {
+    const h = (s, n) => Math.floor(hash(`${K.seed}:${s}:${K.mid}`) * n), k = ETAGEN[vorher], neu = etage(K);
+    const schreib = (id, art, ort) => {
+      const cast = D.CAST[id], l = laune(K, id), was = art === 'gw' ? 'pleite' : 'sieg', q = h('q' + art, 5) < 3 ? h('a' + art, T.REDE[art].length) : null;
+      if (l && h('l' + art, 3)) return chat(K, id, 'ton', h('i' + art, T.TON[l][art].length), { l, r: art }, q);
+      if (cast && art !== 'vor' && cast[was] && cast[was].length && h('c' + art, 2)) return chat(K, id, 'cast', h('i' + art, cast[was].length), { was, r: art }, q);
+      chat(K, id, art, h('i' + art, T.ORT[ort][art].length), { o: ort }, q);
+    };
+    if (D.CAST[m.id] ? h('n', 5) > 0 : h('n', 10) < 3) schreib(m.id, won ? 'gw' : 'gl', k);
+    // Der Stammtisch meldet sich nach jedem Turnier, in der Bar auch nach dem kleinen Pokalabend
+    if (over && over.k === 'letzte') { if (over.stage) chat(K, 'stamm', 'ohnewm', 0); }
+    else if (over && k === 'bar') { if (over.type === 'ko' && over.stage !== 1) chat(K, 'stamm', over.stage ? 'weg' : 'sieg', over.k === 'bar' ? 1 : 0, { o: k }); }
+    else if (over && (vorher !== neu || over.type === 'liga')) chat(K, 'stamm', over.stage === 0 || (vorher < 3 && vorher !== neu) ? 'sieg' : 'weg', h('s', 2), { o: k });
+    if (vorher !== neu) chat(K, 'stamm', 'an', h('o', 2), { o: ETAGEN[neu] }, h('u', T.REDE.an.length));
+    const n = match(K);
+    if (D.CAST[n.id] ? h('v', 5) < 3 : h('v', 10) < 2) schreib(n.id, 'vor', ETAGEN[neu]);
+  }
+
 
   function ach(K, id, rep) { if (K.ach[id]) return; K.ach[id] = when(K); rep.ach.push(id); }
 
@@ -288,13 +385,16 @@
     // Einmal sicher (gutes Handgeld), einmal mutig (hoher Bonus)
     K.offers = ids.map((s, i) => ({ s, per: per[i], je: nice(w * x[per[i]] * (i ? 0.8 : 1.1)), hand: nice(w * (i ? 1 : 3)), ziel: goal[i], n: 4, bonus: nice(w * (i ? 12 : 4) * (goal[i] === 'titel' ? 2 : 1)), left: K.ch < 3 ? 1 : 4, ok: 0 }));
     if (K.ch < 3) for (const o of K.offers) o.n = 3;
+    firma(K, K.offers[0].s, 'angebot', K.mid % 2);
   }
+  const firma = (K, s, was, i) => chat(K, 'sp:' + s, 'firma', i || 0, { was, firma: D.SPONSORS[s].n, ziel: was === 'start' ? goalText(K.deals.find((d) => d.s === s)) : '' });
   function sign(K, i) {
     const o = K.offers[i];
     if (!o) return null;
     K.offers = []; K.deals.push(o); K.money += o.hand; K.total += o.hand; K.lastdeal = o.s;
     const rep = { ach: [] };
     ach(K, 'sponsor', rep);
+    firma(K, o.s, 'start');
     return { ...rep, hand: o.hand };
   }
   // Besondere Teile für die Figur: verdient bleibt verdient, auch in einer neuen Karriere
@@ -328,6 +428,11 @@
     const v = { gegner: p.n, gnick: p.nick ? `„${p.nick}“` : p.n, stand: K.ev.type && m.f.sets > 1 ? `${r.sa}:${r.sb}` : `${r.la}:${r.lb}`, avg: r.avg.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }), event: ev.name, ort: ev.ort, finish: r.fin };
     const pay = (t, n) => { n = nice(n); if (n > 0) { rep.money.push([t, n]); K.money += n; K.total += n; } };
 
+    // Für das Dart-Haus: was an diesem Ort passiert ist
+    const hier = etage(K), zimmer = raum(K), wo = { k: ev.k, t: ev.type, n: ev.type === 'ko' ? ev.cur.length / 2 : ev.type === 'liga' ? ev.r + 1 : 0 };
+    zimmer.l.push({ i: m.id, w: r.won ? 1 : 0, s: v.stand, f: r.fin || 0, x: r.n180 ? 'max' : r.back ? 'back' : r.won && r.lb === 0 && r.la > 1 ? 'null' : r.won && r.last ? 'last' : '', e: wo.k, t: wo.t, n: wo.n });
+    if (zimmer.l.length > 14) zimmer.l.shift();
+
     // Zahlen
     const h = K.h2h[m.id] || (K.h2h[m.id] = [0, 0]);
     h[r.won ? 0 : 1]++;
@@ -358,7 +463,7 @@
     for (const d of K.deals) {
       const n = { sieg: r.won ? 1 : 0, hundert: r.n100 + r.n140 + r.n180, leg: r.la, turnier: 0 }[d.per];
       if (n) pay(D.SPONSORS[d.s].n, n * d.je);
-      if (d.ziel === 'siege' && r.won) d.ok++;
+      if (d.ziel === 'siege' && r.won && ++d.ok === d.n - 1 && d.left > 0) firma(K, d.s, 'fast');
       if (d.ziel === 'zunull' && r.won && r.lb === 0 && r.la > 1) d.ok = 1;
     }
 
@@ -384,6 +489,12 @@
       else if (ev.k === 'wm' && ev.cur.length === 2) { mail(K, 'wmFinale'); give(K, 'flight', 'mannis', rep); }
     }
     A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().length >= 13);
+    if (rep.over) zimmer.r = ev.k === 'letzte' ? (rep.over.stage ? -1 : null) : ev.k === 'releg' ? 1 : rep.over.stage;
+    // Letzte Einnahme für den Shop: Summe und, nach einem Turniersieg, die Stadt
+    const lohn = rep.money.reduce((n, x) => n + x[1], 0);
+    if (lohn) K.lohn = { n: lohn, in: rep.cup && ev.x ? ev.ort : '' };
+    rep.hoch = etage(K) !== hier ? [hier, etage(K)] : null; // der Aufzug fährt
+    post(K, hier, m, r.won, rep.over);
     return rep;
   }
 
@@ -443,6 +554,7 @@
       K.deals.splice(K.deals.indexOf(d), 1);
       if (done) { pay(D.SPONSORS[d.s].n + ', Ziel erreicht', d.bonus); K.goals++; A('ziel', true); }
       rep.deal = { s: d.s, done };
+      firma(K, d.s, done ? 'ziel' : 'ende');
     }
     offer(K);
     K.last = { name: ev.name, k: ev.k, type: ev.type, stage, rounds: ev.type === 'einzel' ? null : ev.rounds, ids: ev.ids };
@@ -514,6 +626,6 @@
   const ok = (K) => !!K && K.v === 1 && typeof K.name === 'string' && K.level in LEVELS && Number.isFinite(K.form) && Number.isInteger(K.ch) && K.ch >= 0 && K.ch < 5 && !!K.ev && Array.isArray(K.news) && Array.isArray(K.mail) && Array.isArray(K.cups) && !!K.num && !!K.own && !!K.use && !!K.pts && !!K.look
     && K.mail.every((m) => T.MAIL[m.id]) && K.cups.every((c) => typeof c.n === 'string');
 
-  root.Karriere = { klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
+  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
   if (typeof module !== 'undefined') module.exports = root.Karriere;
 })(typeof self !== 'undefined' ? self : globalThis);

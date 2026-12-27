@@ -143,6 +143,143 @@
     endlos: { von: 'rike', t: ['Und jetzt? Jetzt kommen alle anderen. Die Karriere geht weiter, solange du willst: neue Saison, neue Gegner, und der Platz ganz oben muss jedes Jahr neu verdient werden.'] },
   };
 
-  root.KTexte = { BLATT, NEWS, WHO, MAIL };
+  // ---------- Die zehn Orte ----------
+  // n = Name im Dart-Haus, da = so ist es hier, an / sieg / weg = Stammtisch beim Ankommen, nach einem Sieg, nach einer Niederlage [wer, was]
+  // vor, gw, gl = Gegner vor dem Spiel, nach deinem Sieg, nach deiner Niederlage, t = Überschriften für deine Geschichte
+  const ORT = {
+    bar: {
+      n: 'Bar', da: 'Holz, Limo und eine Scheibe, die schon alles gesehen hat. Hier kennt jeder jeden.',
+      an: [['gerda', 'Ein neues Gesicht am Tresen! Kuchen steht hinten, Darts hängen vorne.'], ['kalle', 'Mein Hocker ist mein Hocker. Sonst darfst du alles.']],
+      sieg: [['gerda', 'Das neue Gesicht räumt auf! Ich back einen Kuchen in Scheibenform.'], ['pit', 'Dein Name kommt an den Balken. Ich halt die Leiter.']],
+      weg: [['gerda', 'Kopf hoch. Verlieren kann man bei uns gut, das üben alle.'], ['kalle', 'Die Scheibe hing schief. Ich hab es gesehen.']],
+      vor: ['Heute Abend zahlst du die Runde.', 'Ich hab den Tisch am Fenster frei gemacht. Für deine Tränen.', 'Erst wir zwei, dann Erdnüsse.'],
+      gw: ['Gut geworfen. Die Limo geht auf mich.', 'Das erzählst du bitte keinem.'], gl: ['Hausrecht. So ist das hier.', 'Nicht traurig sein. Hier verliert jeder mal gegen mich.'],
+      t: ['Der erste Abend', 'Am Tresen', 'Der Balken'],
+    },
+    liga: {
+      n: 'Kreisliga', da: 'Grüne Wände, Wimpel und Filterkaffee. Sieben Spieltage, acht Leute, eine Tabelle.',
+      an: [['jens', 'Liga! Nimm eine Jacke mit, im Vereinsheim geht die Heizung nur freitags.'], ['gerda', 'Kreisliga, mein Gott. Ich hab dir Brote geschmiert.']],
+      sieg: [['rolf', 'Aufgestiegen! Ich hab die Tabelle ausgedruckt und über die Kasse gehängt.'], ['jens', 'Raus aus der Kreisliga! Kalle hat kurz gelächelt. Es gibt Zeugen.']],
+      weg: [['gerda', 'Dann eben die Relegation. Umwege sind auch Wege.'], ['pit', 'Nur die Harten kommen in die Relegation. Oder so ähnlich.']],
+      vor: ['Spieltag! Der Kaffee ist schon fertig. Du auch?', 'Punkte gibt es hier nur gegen Unterschrift.', 'Ich hab die Tabelle auswendig gelernt. Du stehst zu hoch.'],
+      gw: ['Zwei Punkte für dich. Trag sie bitte leserlich ein.', 'Gut gemacht. Die Tabelle lügt leider nicht.'], gl: ['Zwei Punkte für mich. Danke fürs Mitmachen.', 'Fahr langsam heim, dann hast du mehr vom Abend.'],
+      t: ['Der erste Spieltag', 'Auswärts', 'Die Tabelle'],
+    },
+    quali: {
+      n: 'Qualifikation', da: 'Eine kalte Halle, Scheibe neben Scheibe, und alle wollen dasselbe: die Tourkarte.',
+      an: [['aylin', 'Messehalle! Da war ich mal wegen einer Küche. Viel Glück!'], ['kalle', 'Da hängen 16 Scheiben. Such dir eine, die gerade hängt.']],
+      sieg: [['gerda', 'Die Tourkarte! Manni hat sie zweimal umgedreht und nichts gesagt. Das ist viel.'], ['jens', 'Tourkarte! Ab heute sagst du bitte trotzdem noch Hallo.']],
+      weg: [['rolf', 'Morgen ist auch noch ein Tag. Hier stimmt das sogar.'], ['gerda', 'Deine Punkte bleiben stehen. Mein Kuchen auch.']],
+      vor: ['Scheibe 7, gleich nach der Durchsage.', 'Ich hab die Karte schon fast in der Tasche.', 'Fünf Punkte brauch ich. Einer davon bist du.'],
+      gw: ['Viel Glück mit der Karte. Ich versuch es morgen wieder.', 'Sauber. Ich geh dann mal zum Kaffeeautomaten.'], gl: ['Ein Punkt näher an der Karte. Tut mir leid. Nicht sehr.', 'Morgen ist wieder ein Tag. Für mich noch heute.'],
+      t: ['Scheibe 7', 'Die Durchsage', 'Die Karte'],
+    },
+    nebel: {
+      n: 'Nebelhorn Open', da: 'Hafen, Nebel und ein Leuchtturm neben der Bühne. Hier beginnt jede Saison.',
+      an: [['pit', 'Hamburg! Bring Fischbrötchen mit. Sechs. Nein, acht.'], ['gerda', 'Zieh was Warmes an, am Hafen zieht es.']],
+      sieg: [['pit', 'Sieg am Hafen! Ich hab so laut getutet, dass die Nachbarn wach waren.'], ['gerda', 'Ein Leuchtturm als Pokal! Passt der überhaupt ins Regal?']],
+      weg: [['kalle', 'Nebel. Da trifft keiner was.'], ['gerda', 'Hauptsache, du hast ein Fischbrötchen gehabt.']],
+      vor: ['Die Scheibe sieht man auch bei Nebel. Schade für dich.', 'Ich war vor dir am Hafen. Das wird so bleiben.', 'Hörst du das Horn? Das ist für dich.'],
+      gw: ['Volle Fahrt voraus, du bist weiter.', 'Ich geh jetzt Schiffe gucken. Gutes Spiel.'], gl: ['Leinen los. Ich bleib noch ein bisschen.', 'Der Nebel war schuld. Sag das ruhig allen.'],
+      t: ['Der erste Auftritt', 'Die Nacht am Hafen', 'Der Leuchtturm'],
+    },
+    tulpe: {
+      n: 'Tulpen Masters', da: 'Windmühlen, Tulpen und ein Saal in Orange. Hier singt das Publikum bei jedem Treffer.',
+      an: [['gerda', 'Holland! Bring mir Zwiebeln mit. Die für den Garten.'], ['jens', 'Fahr mit dem Rad zur Halle, das machen da alle.']],
+      sieg: [['gerda', 'Eine Tulpe, die nie verwelkt! Ich bin ganz gerührt.'], ['rolf', 'Utrecht gewonnen! Wir haben hier alle Orange getragen. Ich eine Warnweste.']],
+      weg: [['gerda', 'Dann blüht es eben woanders.'], ['aylin', 'Gegen so viel Orange kommt man schwer an.']],
+      vor: ['Hier singen alle mit. Nur nicht für dich.', 'Ich hab den Saal im Rücken. Und Rückenwind.', 'Fahrrad abgeschlossen? Gut, es dauert länger.'],
+      gw: ['Blumen für dich. Die ganz großen.', 'Der Saal singt deinen Namen. Unverschämt.'], gl: ['Tulpen gibt es am Ausgang.', 'Der Wind hat gedreht. Zu mir.'],
+      t: ['Orange überall', 'Der Wind dreht', 'Die Tulpe'],
+    },
+    hoch: {
+      n: 'Highland Classic', da: 'Eine Burg, zwei Feuerschalen und ein Dudelsack, der erst beim ersten Dart aufhört.',
+      an: [['kalle', 'Schottland. Da ist das Wetter wie meine Laune. Fühl dich wohl.'], ['aylin', 'Bitte ein Foto im Rock! Für die Pinnwand.']],
+      sieg: [['kalle', 'Eine Burg erobert. Nicht schlecht mit nur drei Darts.'], ['gerda', 'Eine Distel im Regal. Ich staub vorsichtig ab.']],
+      weg: [['jens', 'Der Dudelsack war zu laut. Eindeutig.'], ['gerda', 'Komm heim, hier ist es wenigstens warm.']],
+      vor: ['Diese Burg hat schon andere kommen und gehen sehen.', 'Wenn der Dudelsack spielt, ist es für dich zu spät.', 'Such dir ein Feuer. Es wird kalt für dich.'],
+      gw: ['Die Burg gehört dir. Mach das Tor zu, wenn du gehst.', 'Respekt. Das sagt man hier oben nur einmal.'], gl: ['Die Mauer hat gehalten.', 'Nimm den Dudelsack nicht persönlich.'],
+      t: ['Vor der Burg', 'Zwischen den Feuern', 'Die Distel'],
+    },
+    krone: {
+      n: 'Preis von Wien', da: 'Kronleuchter, roter Samt und ein Publikum im Abendkleid. Zwischen den Würfen wird geflüstert.',
+      an: [['gerda', 'Wien! Kämm dich bitte. Und bring Torte mit.'], ['rolf', 'Ich schau im Anzug zu. Er passt noch. Oben.']],
+      sieg: [['gerda', 'Wien gewonnen! Rolf hat Tränen in den Augen und Torte am Kinn.'], ['pit', 'Eine Krone im Regal. Müssen wir jetzt Sie sagen?']],
+      weg: [['gerda', 'Nach Wien fährt man sowieso wegen der Torte.'], ['rolf', 'Ich lass den Anzug an. Vielleicht wird er noch gebraucht.']],
+      vor: ['Schönes Hemd. Wird dir nicht helfen.', 'Beim Walzer führt immer einer. Rate, wer.', 'Bitte leise verlieren, hier hört man alles.'],
+      gw: ['Verbeugung. Das war eine schöne Vorstellung.', 'Der Walzer ging an dich.'], gl: ['Der Vorhang fällt. Bis bald.', 'Applaus für uns beide. Für mich ein bisschen mehr.'],
+      t: ['Roter Samt', 'Im Walzertakt', 'Die Krone'],
+    },
+    iberia: {
+      n: 'Iberia Open', da: 'Sonne, Orangen und Kacheln bis unters Dach. Gespielt wird erst, wenn es dunkel ist.',
+      an: [['aylin', 'Valencia! Eincremen, auch auf der Bühne.'], ['pit', 'Bring Orangen mit. Kalle glaubt nicht, dass die da an Bäumen hängen.']],
+      sieg: [['aylin', 'Sieg in Spanien! Heizung an, Sonnenbrillen auf, alle tanzen.'], ['kalle', 'Eine Sonne als Pokal. Jetzt blendet es am Stammplatz.']],
+      weg: [['pit', 'Immerhin braun geworden?'], ['gerda', 'Dann iss noch was Gutes und komm heim.']],
+      vor: ['Erst Siesta, dann du.', 'Hier wird es heiß. Und zwar für dich.', 'Ich hab die Sonne im Rücken.'],
+      gw: ['Olé. Heute für dich.', 'Ich leg mich in die Sonne. Du darfst weiterspielen.'], gl: ['Olé. Für mich, nicht für dich.', 'Nimm dir eine Orange mit. Oder zwei.'],
+      t: ['Nach der Siesta', 'Unter Orangenbäumen', 'Die Sonne'],
+    },
+    lichter: {
+      n: 'Lichter-Pokal', da: 'Schnee, Lichterketten und grünes Licht am Himmel. Vor der Halle riecht es nach Zimt.',
+      an: [['jens', 'Kopenhagen! Im Schnee! Zieh zwei Paar Socken an.'], ['gerda', 'Ich hab dir Handschuhe gestrickt. Zum Werfen bitte ausziehen.']],
+      sieg: [['gerda', 'Der Pokal leuchtet! Wir haben das Licht ausgemacht und nur geguckt.'], ['jens', 'Kopenhagen gehört dir! Hier schneit es jetzt auch. Bierdeckel.']],
+      weg: [['aylin', 'Nimm eine Zimtschnecke. Dann nimm noch eine.'], ['gerda', 'Kalte Hände! Ich hab dir doch Handschuhe mitgegeben.']],
+      vor: ['Kalte Halle, ruhige Hand. Meine.', 'Nach dir gibt es Zimtschnecken.', 'Das grüne Licht da oben? Das ist für mich.'],
+      gw: ['Du leuchtest heute. Ich geh Schnee schieben.', 'Warm gespielt. Gut gespielt.'], gl: ['Winterpause für dich.', 'Ich schick dir eine Zimtschnecke ins Hotel.'],
+      t: ['Schnee vor der Halle', 'Lichterketten', 'Das grüne Licht'],
+    },
+    wm: {
+      n: 'Weltmeisterschaft', da: 'Die Sternhalle. Tausende Menschen, ein goldener Stern und der größte Pokal der Welt.',
+      an: [['gerda', 'WM! Der Fernseher steht auf zwei Kisten. Alle schauen zu.'], ['kalle', 'Sternhalle. Ich steh sogar auf. Einmal.']],
+      sieg: [['gerda', 'WELTMEISTER! Kalle hat getanzt. Auf dem Tisch. KALLE!'], ['rolf', 'Ich weine nicht, ich hab einen Dart im Auge. Weltmeister!']],
+      weg: [['gerda', 'Du warst bei der WM im Fernsehen. Das reicht mir fürs ganze Jahr.'], ['kalle', 'Nächstes Jahr. Ich räum den Fernseher gar nicht erst weg.']],
+      vor: ['So weit oben ist die Luft dünn. Atme langsam.', 'Die ganze Welt schaut zu. Kein Druck.', 'Der Stern da oben hat Platz für einen Namen.'],
+      gw: ['Hol das Ding. Dann hat sich mein Abend wenigstens gelohnt.', 'Die Halle gehört dir. Pass gut auf sie auf.'], gl: ['Der Stern bleibt noch hängen. Bis nächstes Jahr.', 'Es war mir eine Ehre. Und ein Vergnügen.'],
+      t: ['Die Sternhalle', 'Kein Druck', 'Der goldene Stern'],
+    },
+  };
+  const OHNEWM = ['gerda', 'Dann schauen wir die WM eben zusammen. Ich mach Suppe.'];
+  // Je nachdem, wie du bisher geantwortet hast: f = freundlich, r = Rivale
+  const TON = {
+    f: { vor: ['Schön, dass du es bist. Viel Glück uns beiden.', 'Wir zwei wieder. Ich freu mich drauf.'], gw: ['Gegen dich verlier ich fast gern. Fast.', 'Verdient. Schreib mir, wenn du im Finale stehst.'], gl: ['Tut mir fast leid. Kopf hoch, du triffst wieder.', 'Das war eng. Gern bald wieder so.'] },
+    r: { vor: ['Ich hab nichts vergessen.', 'Diesmal reden nur die Darts.'], gw: ['Genieß es. Ich hab mir jeden Dart gemerkt.', 'Das kommt auf die Liste. Ganz oben.'], gl: ['Heute ganz still bei dir. Gefällt mir.', 'Ich hab noch deine letzte Nachricht. Schön, oder?'] },
+  };
+  // Antworten: [was du schreibst, freundlich oder frech, was zurückkommt]
+  const REDE = {
+    vor: [
+      [['Viel Glück.', 1, 'Dir auch. Fast ehrlich gemeint.'], ['Heb dir die Luft für das Spiel auf.', -1, 'Ha! Das wird ein Abend.']],
+      [['Ich freu mich drauf.', 1, 'Ich mich auch. Bis gleich.'], ['Zieh dich warm an.', -1, 'Ich bin schon warm.']],
+      [['Danach eine Limo zusammen?', 1, 'Die Limo geht auf mich.'], ['Pack schon mal den Koffer.', -1, 'Der Koffer bleibt zu.']],
+    ],
+    gw: [
+      [['Danke, du warst aber nah dran.', 1, 'Nett gelogen. Danke.'], ['Üben hilft.', -1, 'Das merk ich mir.']],
+      [['Gutes Spiel, jederzeit wieder.', 1, 'Abgemacht. Ich bring Kekse mit.'], ['War das schon alles?', -1, 'Wir sehen uns wieder.']],
+      [['Du hattest Pech am Doppel.', 1, 'Genau das erzähl ich auch allen.'], ['Tja.', -1, 'Tja? Na warte.']],
+    ],
+    gl: [
+      [['Verdient gewonnen.', 1, 'Stark von dir. Respekt.'], ['Nächstes Mal bist du dran.', -1, 'Dann bring Zeit mit.']],
+      [['Wie machst du das mit den Doppeln?', 1, 'Ausatmen, dann werfen. Mehr ist es nicht.'], ['Reines Glück.', -1, 'Glück trainiere ich täglich.']],
+      [['Glückwunsch, viel Erfolg noch.', 1, 'Danke dir. Kopf hoch.'], ['Meine Darts waren stumpf.', -1, 'Klar. Und die Scheibe zu weit weg.']],
+    ],
+    an: [
+      [['Grüßt alle von mir!', 1, 'Gemacht. Kalle hat genickt.'], ['Haltet mir den Hocker frei.', 1, 'Der steht hier. Keiner traut sich.']],
+      [['Ich denk an euch.', 1, 'Rolf muss kurz an die frische Luft.'], ['Drückt mir die Daumen.', 1, 'Alle vierzehn. Pit hat eine Hand voll Erdnüsse.']],
+    ],
+  };
+  const FIRMA = {
+    angebot: ['{firma} hier. Wir mögen deinen Wurf und haben ein Angebot. Es liegt im Shop unter Sponsoren.', 'Guten Tag von {firma}! Auf deinem Trikot ist noch Platz. Schau mal im Shop unter Sponsoren.'],
+    start: ['Willkommen bei {firma}! Das Handgeld ist auf deinem Konto. Dein Ziel: {ziel}.'], fast: ['Noch ein Sieg, dann kommt dein Bonus.'],
+    ziel: ['Ziel erreicht! Der Bonus ist auf deinem Konto. Danke, sagt {firma}.'], ende: ['Unser Vertrag ist ausgelaufen. Alles Gute für dich, sagt {firma}.'],
+  };
+  // Deine Geschichte an einem Ort: {g} = Gegner, {stand}, {fin}
+  const SATZ = {
+    max: ['Eine 180 gegen {g}! Am Ende steht es {stand}.'], fin: ['Du checkst {fin} und schlägst {g} {stand}.'], back: ['Erst liegst du hinten, dann drehst du das Spiel gegen {g}: {stand}.'],
+    null: ['{g} holt kein einziges Leg. {stand} für dich.'], last: ['Entscheidungsleg gegen {g}. Du triffst zuerst, {stand}.'],
+    sieg: ['Du gewinnst {stand} gegen {g}.', '{stand} gegen {g}. Sauber durchgespielt.', '{g} gibt dir die Hand: {stand} für dich.'],
+    titel: ['Finale gegen {g}, {stand}. Der Pokal gehört dir.'], titelfin: ['Im Finale gegen {g} checkst du {fin}. Der Pokal gehört dir.'],
+    weg: ['{g} ist diesmal besser. {stand}.', '{stand} gegen {g}. Heute nicht.'], finalweg: ['Im Finale ist {g} stärker, {stand}. Der zweite Platz glänzt trotzdem.'],
+  };
+
+  root.KTexte = { BLATT, NEWS, WHO, MAIL, ORT, OHNEWM, TON, REDE, FIRMA, SATZ };
   if (typeof module !== 'undefined') module.exports = root.KTexte;
 })(typeof self !== 'undefined' ? self : globalThis);

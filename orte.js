@@ -152,8 +152,18 @@ const ort=ev=>ORT[ev.k]?ev.k:['runde','pokal'].includes(ev.k)?'bar':'quali';
 const eigen=(s,v)=>s.replace(/ id="/g,` id="${v}`).replace(/url\(#/g,`url(#${v}`);
 const teile=(k,v)=>{const [hinten,vorn]=ORT[k]().split(V);return [eigen(hinten,v),eigen(vorn,v)]};
 
-// Fertiges Bild mit Scheibe, für den Bildschirm vor dem Spiel
-function bild(k,klein){mini=!!klein;lebt=false;const [h,f]=teile(k,'ob-');return `<svg class="bild" viewBox="${klein?`${CX-346} -58 692 660`:`0 0 ${W} ${H}`}" preserveAspectRatio="${klein?'xMidYMin':'xMaxYMid'} slice" aria-hidden="true">${h}${f}<svg class="bild" x="${CX-R}" y="${CY-R}" width="${2*R}" height="${2*R}">${root.Disc.svg()}</svg></svg>`}
+const scheibe=()=>`<svg class="bild" x="${CX-R}" y="${CY-R}" width="${2*R}" height="${2*R}">${root.Disc.svg()}</svg>`;
+// Ort mit Scheibe als Bühnenbild. Größe und Lage bestimmt karriere.css: --m = Pixel für einen Strich der Zeichnung, die Scheibe sitzt bei 822/412
+function szene(k,klein,v='ob-'){mini=!!klein;lebt=false;const [h,f]=teile(k,v);return `<svg class="bild k-welt" viewBox="0 0 ${W} ${H}" aria-hidden="true">${h}${f}${scheibe()}</svg>`}
+// Dasselbe als fertiges kleines Bild für die Stockwerke im Dart-Haus
+const fotos={};
+function foto(k,brett=''){
+ const n=k+'/'+brett;
+ if(fotos[n])return fotos[n];
+ mini=false;lebt=false;
+ const [h,f]=teile(k,'');
+ return fotos[n]='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 88 ${W} 648" width="${W}" height="648" preserveAspectRatio="xMaxYMid slice"><style>.board text{font:600 23px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}</style>${h}${f}${scheibe()}</svg>`);
+}
 
 // Die Ebenen hinter dem laufenden Spiel
 let box=null,jetzt='',lage='';
@@ -184,6 +194,6 @@ function passt(el){
 // Kurzer Jubel: Schnipsel in den Farben des Ortes, auf großen Geräten springt das Publikum
 function jubel(k,klein){const f=FARBE[k],z=rnd(77);return `<div class="schnipsel">${N(klein?22:40,i=>`<i style="left:${(z()*100).toFixed(1)}%;--d:${(z()*.5).toFixed(2)}s;--w:${(z()*160-80).toFixed(0)}px;--q:${(z()*900-450).toFixed(0)}deg;background:${[f.a,f.a2,'#ffffff',f.s,f.z][i%5]}"></i>`)}</div>${klein?'':volk(k)}`}
 
-root.Orte={ORTE:Object.keys(ORT),FARBE,ort,stil,bild,zeig,passt,jubel};
+root.Orte={ORTE:Object.keys(ORT),FARBE,ort,stil,szene,foto,zeig,passt,jubel};
 if(typeof module!=='undefined')module.exports=root.Orte;
 })(typeof self!=='undefined'?self:globalThis);

@@ -234,11 +234,11 @@
  .n-tr .n-fl{--fh:200}.n-tr .n-fl .n-tx{padding-top:calc(20*var(--u))}.n-tr .n-fl b{font-size:calc(38*var(--u))}.n-tr .n-fl small{bottom:calc(16*var(--u))}.n-treppe{--uv:.62}.n-treppe .n-kopfb svg{width:calc(120*var(--u))}.n-treppe button{padding-top:calc(8*var(--u))}.n-treppe strong{margin-top:calc(2*var(--u))}}
 
 /* ---------- Blätter zum Einstellen: kantige Felder, weiß ist gewählt, unten eine breite Fläche ---------- */
-dialog{background:#18226c;border-radius:0;max-width:none;--p:calc(22*var(--u))}
-dialog form,dialog .in{gap:calc(16*var(--u));padding:calc(22*var(--u)) calc(var(--p) + var(--r)) 0 calc(var(--p) + var(--l))}
+dialog{background:#18226c;border-radius:0;max-width:none;--dp:calc(22*var(--u))}
+dialog form,dialog .in{gap:calc(16*var(--u));padding:calc(22*var(--u)) calc(var(--dp) + var(--r)) 0 calc(var(--dp) + var(--l))}
 dialog h2{font-size:calc(33*var(--u));letter-spacing:-.035em}dialog p{font-size:max(16px,calc(18*var(--u)));line-height:1.4}dialog .x{right:calc(10*var(--u) + var(--r));top:calc(12*var(--u))}
-dialog .in>.big:last-child,dialog form>.big:last-child,dialog .in>.pair:last-child,dialog form>.pair:last-child{margin:calc(8*var(--u)) calc(-1*var(--p) - var(--r)) 0 calc(-1*var(--p) - var(--l));border-radius:0;width:auto}
-dialog .in>.big:last-child,dialog form>.big:last-child,dialog .pair:last-child>.big{height:calc(88*var(--u) + var(--b)*.6);padding:0 var(--p) calc(var(--b)*.6);border-radius:0;font-size:calc(29*var(--u));letter-spacing:-.03em;text-align:left}
+dialog .in>.big:last-child,dialog form>.big:last-child,dialog .in>.pair:last-child,dialog form>.pair:last-child{margin:calc(8*var(--u)) calc(-1*var(--dp) - var(--r)) 0 calc(-1*var(--dp) - var(--l));border-radius:0;width:auto}
+dialog .in>.big:last-child,dialog form>.big:last-child,dialog .pair:last-child>.big{height:calc(88*var(--u) + var(--b)*.6);padding:0 var(--dp) calc(var(--b)*.6);border-radius:0;font-size:calc(29*var(--u));letter-spacing:-.03em;text-align:left}
 dialog .in>.big:last-child,dialog form>.big:last-child,dialog .in>.pair:last-child,dialog form>.pair:last-child{position:sticky;bottom:0;z-index:2;flex:none}dialog .pair:last-child{gap:0}dialog .pair:last-child>.big{margin:0;font-size:calc(24*var(--u))}dialog .big.big:not(.line):not(:disabled){background:#5b7cff}dialog .big.line{background:#24349a}dialog .in:not(:has(>.big:last-child)):not(:has(>.pair:last-child)),dialog form:not(:has(>.big:last-child)):not(:has(>.pair:last-child)){padding-bottom:calc(22*var(--u) + var(--b))}
 dialog legend{font-size:max(15px,calc(16*var(--u)));color:#c4cefb;padding-bottom:calc(6*var(--u))}
 dialog .seg{gap:3px}dialog .seg button{height:calc(48*var(--u));min-height:44px;border-radius:0;background:#24349a;font-size:max(15px,calc(17*var(--u)));font-weight:500;padding:0 4px;line-height:1.1}dialog .seg [aria-pressed=true]{background:#fff;color:#070c2b;font-weight:600}
@@ -246,7 +246,7 @@ dialog .step{font-size:max(16px,calc(18*var(--u)))}dialog .step b{font-size:calc
 .n-rekz{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.n-rekz b{font-size:calc(25*var(--u));font-weight:600;letter-spacing:-.02em}
 .n-kopfs{display:flex;align-items:center;gap:calc(18*var(--u));padding-right:44px}.n-kopfs svg{width:calc(112*var(--u));height:auto;flex:none}.n-kopfs h2{padding:0}
 .n-seite{display:none}
-@media(orientation:landscape){dialog{max-width:calc(620*var(--u));border-radius:calc(26*var(--u));--p:calc(32*var(--u))}dialog h2{font-size:calc(40*var(--u))}dialog p,dialog .step{font-size:max(15px,calc(23*var(--u)))}dialog legend{font-size:max(14px,calc(20*var(--u)))}dialog .seg button{height:calc(58*var(--u));font-size:max(14px,calc(21*var(--u)))}dialog .step b{font-size:calc(32*var(--u))}.n-rekz b{font-size:calc(32*var(--u))}
+@media(orientation:landscape){dialog{max-width:calc(620*var(--u));border-radius:calc(26*var(--u));--dp:calc(32*var(--u))}dialog h2{font-size:calc(40*var(--u))}dialog p,dialog .step{font-size:max(15px,calc(23*var(--u)))}dialog legend{font-size:max(14px,calc(20*var(--u)))}dialog .seg button{height:calc(58*var(--u));font-size:max(14px,calc(21*var(--u)))}dialog .step b{font-size:calc(32*var(--u))}.n-rekz b{font-size:calc(32*var(--u))}
  dialog .in>.big:last-child,dialog form>.big:last-child,dialog .pair:last-child>.big{font-size:calc(34*var(--u));height:calc(90*var(--u))}dialog .pair:last-child>.big{font-size:calc(28*var(--u))}}
 @media(orientation:landscape) and (max-height:599px){dialog{max-width:min(92vw,calc(760*var(--u)))}dialog .in>.big:last-child,dialog form>.big:last-child,dialog .pair:last-child>.big{height:max(52px,calc(84*var(--u)))}}
 @media(orientation:landscape) and (min-height:600px){

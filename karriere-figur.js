@@ -94,9 +94,9 @@ function alt(l){
  if(!l.ich)Object.assign(o,{kopf:p(['oval','rund','kantig','herz','lang'],1),auge:p(['rund','mandel','cool','rund'],3),af:p(['#3a6ee0','#2fb8a6','#7a4f36','#3f9b4a'],2),braue:p(['normal','dick','hoch','normal','schlitz'],5),nase:p(['klein','lang','breit','knolle','spitz'],4),mund:p(['laecheln','ernst','schief','lachen','laecheln'],6)});
  return sauber({...o,...l.x})}
 const neu=l=>l&&l.v===2?sauber(l):alt(l||{});
-// b: rund (Kreisbild), kopf, kleid (Ausschnitte im Baukasten), jubel (Arme oben), bg (Hintergrund)
+// b: rund (Kreisbild), kopf, kleid (Ausschnitte im Baukasten), jubel (Arme oben), ernst (nach einer Niederlage), bg (Hintergrund)
 function figur(l,b={}){
- const o={...neu(l),name:l&&l.name,m:l&&hat(MUSTER,l.m)?l.m:'glatt'};
+ const o={...neu(l),name:l&&l.name,m:l&&hat(MUSTER,l.m)?l.m:'glatt'};if(b.ernst)o.mund='ernst';
  const i='fg-',sk=o.haut,sh=dk(sk,.2),hc=o.hf,hs=o.hs||li(hc,.12),hl=li(hc,.35),d=o.kd||dk(o.kf,.35),H=KOPF[o.kopf];
  let [hi,vo]=HAAR[o.haar](hc,hs,hl);const flach=['kappe','cowboy','wikinger','zylinder','muetze','pirat'].includes(o.hut);
  const ohr=(f=sk,g=sh)=>two((x,s)=>`<ellipse cx="${100+s*41}" cy="94" rx="8" ry="11" fill="${f}"/><ellipse cx="${100+s*42}" cy="94" rx="4" ry="6.500" fill="${g}"/>`);
