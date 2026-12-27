@@ -2,12 +2,12 @@
 (function (root) {
   root.StatistikUI = (X) => {
     const S = Statistik, { esc, btn, num, I } = X;
-    let days = 0, sel = {}, how = 'g', saved = null;
+    let days = 0, sel = null, how = 'g', saved = null, thema = null, was = 'avg';
     const mark = Store.keep('sicherung');
     mark.get().then((v) => { if (v && Number.isFinite(v.value)) saved = v.value; });
     const KEYS = ['spieler', 'rekorde', 'statistik', 'karriere', 'karrierespiel'];
-    const seg = (key, v, opts) => `<div class="seg">${opts.map(([k, t]) => `<button data-a="${key}:${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
-    const width = () => { const land = innerWidth > innerHeight && innerWidth > 900, pad = innerWidth >= 700 ? 36 : 20; return Math.round(land ? Math.min(560, (innerWidth - 2 * pad - 16) / 2 - 48) : Math.min(innerWidth, 900) - 2 * pad - (innerWidth >= 700 ? 56 : 36)); };
+    const seg = (key, v, opts) => `<div class="n-pillen">${opts.map(([k, t]) => `<button data-a="${key}:${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
+    const chev = '<svg class="n-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
     const pct = (v) => (v == null ? '–' : Math.round(v) + ' %');
 
     function trend(games, now) { // letzte 30 Tage gegen die 30 davor
@@ -17,60 +17,93 @@
       return Math.abs(d) < 0.3 ? 'so gut wie im Monat davor' : `${num(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'} als im Monat davor`;
     }
 
-    function graph(games, what, title) {
-      const p = S.series(games, what), unit = what === 'co' ? ' %' : '';
-      if (!p.length) return '';
-      return `<section class="box"><h2>${title}</h2>${S.chart(p, { w: width(), unit, sel: sel[what], key: what })}${p.length < 2 ? '<p class="sub">Ab dem zweiten Spieltag siehst du hier deine Entwicklung.</p>' : ''}</section>`;
+    const pfeil = (auf) => `<svg class="n-pf" viewBox="0 0 24 24" aria-hidden="true"><path d="${auf ? 'M12 20V4M5 11l7-7 7 7' : 'M12 4v16M5 13l7 7 7-7'}"/></svg>`;
+    const ZEIT = [[30, '30 Tage'], [90, '3 Monate'], [0, 'Alles']], THEMEN = [['verlauf', 'Verlauf'], ['rekorde', 'Rekorde'], ['karte', 'Trefferkarte'], ['doppel', 'Doppel']];
+    const zahlen = (l) => l.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+
+    // „in der letzten Woche“ und so weiter, passend zu dem, was ein Punkt der Kurve zusammenfasst
+    function wann(p, now) {
+      const d = new Date(p.t), h = new Date(now), tag = new Date(now); tag.setHours(0, 0, 0, 0);
+      const ab = Math.round((tag - d) / 864e5), datum = d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+      if (p.art === 'day') return ab <= 0 ? 'heute' : ab === 1 ? 'gestern' : `am ${datum}`;
+      if (p.art === 'week') return ab < 7 ? 'in dieser Woche' : ab < 14 ? 'in der letzten Woche' : `in der Woche ab ${datum}`;
+      const m = (h.getFullYear() - d.getFullYear()) * 12 + h.getMonth() - d.getMonth();
+      return m <= 0 ? 'in diesem Monat' : m === 1 ? 'im letzten Monat' : `im ${d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}`;
     }
 
-    function mapBox(m) {
-      const n = Object.values(m.f).reduce((a, b) => a + b, 0), exact = Object.values(m.g).reduce((a, b) => a + b, 0);
-      if (!n) return '';
-      const mode = exact < 9 ? 'f' : how, top = Object.entries(m.f).sort((a, b) => b[1] - a[1]), max = top[0][1];
-      const col = ['#24338c', '#3350d8', '#5b7cff', '#9db2ff', '#ffffff'];
-      const under = mode === 'g' ? `<circle r="172" fill="#060a24" opacity=".62"/>${S.heat(m.g)}` : `<circle r="170" fill="#060a24" opacity=".8"/>${Disc.shade((f) => (m.f[f] ? col[Math.min(4, Math.floor(Math.sqrt(m.f[f] / max) * 5))] : ''))}`;
-      let hint = '';
-      if (m.a[0] >= 30) {
-        const x = m.a[1] / m.a[0], y = m.a[2] / m.a[0], part = [];
-        if (Math.abs(y) >= 5) part.push(`${Math.round(Math.abs(y))} mm zu ${y > 0 ? 'tief' : 'hoch'}`);
-        if (Math.abs(x) >= 4) part.push(`${Math.round(Math.abs(x))} mm zu weit ${x > 0 ? 'rechts' : 'links'}`);
-        hint = part.length ? `Rund um die Triple 20 landest du im Schnitt ${part.join(' und ')}.` : 'Rund um die Triple 20 liegst du im Schnitt genau richtig.';
-      }
-      const t20 = ['T20', '20', '5', '1'].map((f) => [f, (m.f[f] || 0) + (f === '5' || f === '1' ? m.f['T' + f] || 0 : 0)]);
-      return `<section class="box map"><h2>Trefferkarte</h2>${exact >= 9 ? seg('show', mode, [['g', 'Genaue Stellen'], ['f', 'Nach Feldern']]) : ''}
-        <div class="mapdisc">${Disc.svg({ under })}</div><p class="sub">${n.toLocaleString('de-DE')} Darts${hint ? '. ' + hint : ''}</p>
-        <div class="bars">${top.slice(0, 6).map(([f, c]) => `<div><span>${f === 'Aus' ? 'Daneben' : f}</span><i style="--w:${((100 * c) / max).toFixed(1)}%"></i><b>${((100 * c) / n).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %</b></div>`).join('')}</div></section>`;
+    // Alles, was die Seiten zeigen, einmal ausgerechnet
+    function werte() {
+      const st = X.St, now = Date.now(), games = S.since(st, days, now), t = S.total(games), m = S.maps(st, days, now), zahl = {};
+      let n = 0;
+      for (const f in m.f) { n += m.f[f]; if (f !== 'Aus') { const z = /^[TD]\d/.test(f) ? f.slice(1) : f; zahl[z] = (zahl[z] || 0) + m.f[f]; } }
+      const oft = Object.entries(zahl).sort((a, b) => b[1] - a[1])[0], d = Object.entries(m.d).filter(([, q]) => q[0] > 0).sort((a, b) => b[1][0] - a[1][0]), gut = d.filter(([, q]) => q[0] >= 8).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]);
+      return { st, now, games, t, m, n, oft: oft && oft[0], d, gut: gut.length > 1 ? gut : null, avg: S.series(games, 'avg'), co: S.series(games, 'co') };
     }
 
-    function doubles(m) {
-      const l = Object.entries(m.d).filter(([, q]) => q[0] > 0).sort((a, b) => b[1][0] - a[1][0]);
-      if (!l.length) return '';
-      const good = l.filter(([, q]) => q[0] >= 8).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]);
-      return `<section class="box"><h2>Deine Doppel</h2><p class="sub">${good.length > 1 ? `Am sichersten triffst du ${good[0][0]}, am schwersten fällt dir ${good[good.length - 1][0]}.` : 'Getroffen von allen Darts, die das Leg beendet hätten.'}</p>
-        <div class="bars">${l.slice(0, 8).map(([f, q]) => `<div><span>${f}</span><i style="--w:${((100 * q[1]) / q[0]).toFixed(1)}%"></i><b>${Math.round((100 * q[1]) / q[0])} % <small>${q[1]} von ${q[0]}</small></b></div>`).join('')}</div></section>`;
+    // ---------- Die vier Themen ----------
+    const leer = (h, p) => `<div class="n-ohne"><h2>${h}</h2><p>${p}</p></div>`;
+    const T = {
+      verlauf(w) {
+        const p = was === 'co' ? w.co : w.avg, i = p[sel] ? sel : p.length - 1, um = seg('was', was, [['avg', 'Average'], ['co', 'Checkout-Quote']]);
+        if (!p.length) return `<div class="n-verlauf">${w.avg.length ? um : ''}${leer(w.avg.length ? 'Noch kein Wurf auf ein Doppel' : 'Noch kein Spiel mit Punkten', 'Sobald du gespielt hast, siehst du hier, wie du dich entwickelst.')}</div>`;
+        return `<div class="n-verlauf">${um}<p class="n-gross"><strong>${was === 'co' ? pct(p[i].v) : num(p[i].v)}</strong><span>${wann(p[i], w.now)}<small>${was === 'co' ? p[i].sub + ' getroffen' : 'aus ' + p[i].sub.replace(' Spiele', ' Spielen')}</small></span></p>
+          ${S.kurve(p, { unit: was === 'co' ? ' %' : '', sel: i, key: 'k' })}${p.length < 2 ? '<p class="n-klein">Ab dem zweiten Spieltag siehst du hier deine Entwicklung.</p>' : ''}</div>`;
+      },
+      rekorde({ t }) {
+        const pod = [['f', t.fi || '–', 'Höchstes Finish'], ['h', t.hi || '–', 'Höchste Aufnahme'], ['b', t.bl ? t.bl.d : '–', 'Darts im besten Leg', t.bl ? t.bl.s : '']];
+        const rest = [['Gewonnen', t.n ? `${t.w} von ${t.n}` : '–'], ['Erste 9 Darts', num(t.f9)], ['180er', t.n180], ['140 und mehr', t.n140], ['100 und mehr', t.n100], ['Checkout-Quote', pct(t.co)]];
+        return `<div class="n-rekorde"><div class="n-pokal" aria-hidden="true">${Bilder.pokal()}</div>${pod.map(([k, z, s, bei]) => `<p class="n-rk ${k}"><strong>${z}</strong><span>${s}${bei ? `<small>mit ${bei} Punkten</small>` : ''}</span></p>`).join('')}<div class="n-werte">${zahlen(rest)}</div></div>`;
+      },
+      karte({ m, n, oft }) {
+        const exact = Object.values(m.g).reduce((a, b) => a + b, 0);
+        if (!n) return `<div class="n-karte2">${leer('Noch keine Darts', 'Hier siehst du bald, wo deine Darts landen.')}</div>`;
+        const mode = exact < 9 ? 'f' : how, top = Object.entries(m.f).sort((a, b) => b[1] - a[1]), max = top[0][1], col = ['#24338c', '#3350d8', '#5b7cff', '#9db2ff', '#ffffff'];
+        const under = mode === 'g' ? `<circle r="172" fill="#060a24" opacity=".62"/>${S.heat(m.g)}` : `<circle r="170" fill="#060a24" opacity=".8"/>${Disc.shade((f) => (m.f[f] ? col[Math.min(4, Math.floor(Math.sqrt(m.f[f] / max) * 5))] : ''))}`;
+        let hint = '';
+        if (m.a[0] >= 30) {
+          const x = m.a[1] / m.a[0], y = m.a[2] / m.a[0], part = [];
+          if (Math.abs(y) >= 5) part.push(`<b>${Math.round(Math.abs(y))} mm zu ${y > 0 ? 'tief' : 'hoch'}</b>`);
+          if (Math.abs(x) >= 4) part.push(`<b>${Math.round(Math.abs(x))} mm zu weit ${x > 0 ? 'rechts' : 'links'}</b>`);
+          hint = part.length ? `Rund um die Triple 20 landest du ${part.join(' und ')}.` : 'Rund um die Triple 20 liegst du im Schnitt <b>genau richtig</b>.';
+        }
+        return `<div class="n-karte2"><div class="n-disk">${Disc.svg({ under })}</div><div class="n-txt"><h2>${oft ? `Am meisten triffst du ${oft === 'Bull' ? 'das Bull' : 'die ' + oft}.` : 'Deine Darts'}</h2>
+          ${mode === 'f' ? `<div class="n-anteil">${top.slice(0, 6).map(([f, c]) => `<div><b>${f === 'Aus' ? 'Daneben' : f}</b>${((100 * c) / n).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %</div>`).join('')}</div>` : `<p>${hint || `Aus ${n.toLocaleString('de-DE')} Darts.`}</p>`}</div>${exact >= 9 ? seg('show', mode, [['g', 'Genaue Stellen'], ['f', 'Nach Feldern']]) : ''}</div>`;
+      },
+      doppel({ d, gut }) {
+        if (!d.length) return `<div class="n-doppel">${leer('Noch kein Wurf auf ein Doppel', 'Sobald du mit Double Out spielst, siehst du hier, welches Doppel dir liegt.')}</div>`;
+        const eins = (k, h, [f, q]) => `<div class="n-dp ${k}"><h2>${h}</h2><strong>${f}</strong><p>${Math.round((100 * q[1]) / q[0])} von 100 treffen</p></div>`;
+        const b = gut ? eins('gut', 'Dein bestes', gut[0]) + eins('schwach', 'Dein schwächstes', gut[gut.length - 1]) : eins('gut', 'Am häufigsten geworfen', d[0]) + '<div class="n-dp schwach offen"><p>Dein bestes und dein schwächstes Doppel stehen hier, sobald du auf zwei Doppel je acht Darts geworfen hast.</p></div>';
+        return `<div class="n-doppel"><div class="n-disk" aria-hidden="true">${Disc.svg({ goal: [gut ? gut[0][0] : d[0][0]] })}</div>${b}<button class="n-mehr" data-a="alledoppel"><span>Alle Doppel</span>${chev}</button></div>`;
+      },
+    };
+    function alleDoppel() {
+      const l = werte().d;
+      X.open({ draw: () => `<div class="in">${X.X}<h2>Alle Doppel</h2><p class="sub">Gezählt sind alle Darts, die das Leg beendet hätten.</p><div class="n-balken">${l.map(([f, q]) => `<div><b>${f}</b><i style="--w:${((100 * q[1]) / q[0]).toFixed(1)}%"></i><b>${Math.round((100 * q[1]) / q[0])} %</b><small>${q[1]} von ${q[0]}</small></div>`).join('')}</div><button class="big" data-a="close">Fertig</button></div>` });
     }
 
     function view() {
-      const st = X.St, now = Date.now(), games = S.since(st, days, now), t = S.total(games), m = S.maps(st, days, now), any = st.games.length;
-      const tile = (b, s) => `<div><b>${b}</b><small>${s}</small></div>`;
-      const old = saved ? Math.floor((now - saved) / 864e5) : null;
-      return `<div class="scr page stats"><header>${btn('go:solo', 'Zurück', I.back)}<h1 class="t3">Statistik</h1></header><div class="list">
-        ${any ? `<div class="wide">${seg('days', days, [[30, '30 Tage'], [90, '3 Monate'], [0, 'Alles']])}</div>` : ''}
-        ${!any ? `<section class="box wide empty"><h2>Noch nichts geworfen</h2><p class="sub">Spiel ein paar Runden. Dann siehst du hier, wie sich dein Average entwickelt, wo deine Darts landen und welches Doppel dir liegt.</p></section>`
-        : !games.length ? '<section class="box wide empty"><h2>In dieser Zeit kein Spiel</h2><p class="sub">Wähl oben einen längeren Zeitraum.</p></section>'
-        : `<section class="box hero wide"><div class="lead"><b>${num(t.avg)}</b><span>Average<small>${trend(st.games, now) || `aus ${t.n} ${t.n === 1 ? 'Spiel' : 'Spielen'}`}</small></span></div>
-          <div class="tiles">${tile(num(t.f9), 'Erste 9 Darts')}${tile(pct(t.co), 'Checkout-Quote')}${tile(t.n ? `${t.w}/${t.n}` : '–', 'Gewonnen')}${tile(t.hi || '–', 'Höchste Aufnahme')}${tile(t.fi || '–', 'Höchstes Finish')}${tile(t.bl ? t.bl.d : '–', t.bl ? `Darts, bestes Leg (${t.bl.s})` : 'Bestes Leg')}${tile(t.n180, '180er')}${tile(t.n140, '140 und mehr')}${tile(t.n100, '100 und mehr')}</div></section>
-          ${graph(games, 'avg', 'Average')}${graph(games, 'co', 'Checkout-Quote')}${mapBox(m)}${doubles(m)}`}
-        <section class="box wide safe"><h2>Sicherung</h2><p class="sub">Alles liegt nur in diesem Browser. Mit einer Sicherungsdatei nimmst du Spieler, Rekorde, Statistik und Karriere auf ein anderes Gerät mit. Safari löscht Daten von Seiten, die du länger nicht öffnest, also sichere ab und zu.</p>
-          <p class="sub">${old == null ? 'Noch nie gesichert' : old === 0 ? 'Heute gesichert' : `Zuletzt vor ${old} ${old === 1 ? 'Tag' : 'Tagen'} gesichert`}</p>
-          <div class="pair"><button class="big" data-a="backup">Sichern</button><button class="big line" data-a="restore">Einspielen</button></div><input type="file" id="datei" accept=".json,application/json" hidden></section></div></div>`;
+      const w = werte(), any = w.st.games.length > 0, land = X.wide.matches, da = w.games.length > 0, tr = trend(w.st.games, w.now);
+      const th = land && da ? thema || (w.n ? 'karte' : 'verlauf') : da ? thema : null, titel = th && !land ? THEMEN.find((x) => x[0] === th)[1] : 'Statistik';
+      const kopf = `<header class="n-zeile frei">${btn(th && !land ? 'thema' : 'go:solo', 'Zurück', I.back)}<h1>${titel}</h1><div class="n-rechts">${land ? '<button class="n-leise" data-a="sicherung">Daten sichern</button>' : ''}${any ? `<button class="n-zeit" data-a="zeit" aria-label="Zeitraum: ${ZEIT.find((z) => z[0] === days)[1]}">${ZEIT.find((z) => z[0] === days)[1]}<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>` : ''}</div></header>`;
+      if (th && !land) return `<div class="scr n-stat thema">${kopf}${T[th](w)}</div>`;
+      const mini = { verlauf: w.avg.length ? num(w.avg[w.avg.length - 1].v) : '–', rekorde: w.t.fi || w.t.hi || '–', karte: w.oft || '–', doppel: w.d.length ? (w.gut || w.d)[0][0] : '–' };
+      const oben = da ? `<section class="n-avg" style="--n:${num(w.t.avg).length}"><h2>Dein Average</h2><strong>${num(w.t.avg)}</strong><p>${tr ? (/^so/.test(tr) ? '' : pfeil(/mehr/.test(tr))) + tr : w.t.n ? `aus ${w.t.n} ${w.t.n === 1 ? 'Spiel' : 'Spielen'}` : 'noch kein ganzes Spiel'}</p></section>`
+        : `<section class="n-avg leer"><h2>${any ? 'In dieser Zeit kein Spiel' : 'Noch nichts geworfen'}</h2><p>${any ? 'Wähl oben einen längeren Zeitraum.' : 'Spiel ein paar Runden. Dann siehst du hier, wie sich dein Average entwickelt, wo deine Darts landen und welches Doppel dir liegt.'}</p></section>`;
+      return `<div class="scr n-stat ${da ? '' : 'nix'}">${Bilder.licht()}${kopf}${oben}${da ? `<nav class="n-wege">${THEMEN.map(([k, t]) => `<button data-a="thema:${k}" ${land ? `aria-pressed="${k === th}"` : ''}><span>${t}</span><b>${mini[k]}</b>${chev}</button>`).join('')}</nav>` : `<div class="n-disk" aria-hidden="true">${Disc.svg({})}</div>`}${land ? (da ? `<section class="n-feldt" aria-live="polite">${T[th](w)}</section>` : '') : '<button class="n-leise" data-a="sicherung">Daten sichern</button>'}</div>`;
+    }
+
+    const zeit = () => X.open({ act: ([a, v]) => { if (a !== 'days') return; days = Number(v); sel = null; X.close(); X.render(); }, draw: () => `<div class="in">${X.X}<h2>Zeitraum</h2><div class="n-liste">${ZEIT.map(([k, t]) => `<button data-a="days:${k}" aria-pressed="${k === days}">${t}</button>`).join('')}</div></div>` });
+    function sicherung() {
+      const old = saved ? Math.floor((Date.now() - saved) / 864e5) : null;
+      X.open({ act: ([a]) => { if (a === 'backup') backup(); if (a === 'restore') document.getElementById('datei').click(); }, draw: () => `<div class="in">${X.X}<h2>Daten sichern</h2><p>Alles liegt nur in diesem Browser. Mit einer Sicherungsdatei nimmst du Spieler, Rekorde, Statistik und Karriere auf ein anderes Gerät mit.</p><p>Safari löscht Daten von Seiten, die du länger nicht öffnest, also sichere ab und zu.</p>
+        <p class="sub" role="status">${old == null ? 'Noch nie gesichert' : old === 0 ? 'Heute gesichert' : `Zuletzt vor ${old} ${old === 1 ? 'Tag' : 'Tagen'} gesichert`}</p><div class="pair"><button class="big line" data-a="restore">Einspielen</button><button class="big" data-a="backup">Sichern</button></div></div>` });
     }
 
     // ---------- Sicherung ----------
     const pack = () => { const data = {}; for (const k of KEYS) { try { const v = JSON.parse(localStorage.getItem('dart-' + k)); if (v) data[k] = v; } catch { /* nichts gespeichert */ } } return { app: 'dart-spiel', v: 1, t: Date.now(), data }; };
     async function backup() {
       const p = pack(), d = new Date(), name = `autoscore-180-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, blob = new Blob([JSON.stringify(p)], { type: 'application/json' });
-      const done = () => { saved = Date.now(); mark.set(saved); X.render(); };
+      const done = () => { saved = Date.now(); mark.set(saved); if (document.querySelector('#sheet[open] [data-a=backup]')) sicherung(); };
       try { // auf Handy und Tablet öffnet sich das Teilen-Menü: in Dateien sichern oder per AirDrop schicken
         const f = new File([blob], name, { type: 'application/json' });
         if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return done(); }
@@ -105,14 +138,16 @@
         },
       });
     }
-    document.addEventListener('change', (e) => { if (e.target.id === 'datei' && e.target.files[0]) { restore(e.target.files[0]); e.target.value = ''; } });
-    const tip = (e) => { const r = e.target.closest && e.target.closest('[data-tip]'); if (!r || X.screen !== 'stats') return; const [k, i] = r.dataset.tip.split(':'); if (sel[k] !== +i) { sel[k] = +i; X.render(); } };
+    const datei = document.createElement('input'); // liegt außerhalb der Seite, damit Neuzeichnen die Auswahl nicht stört
+    Object.assign(datei, { type: 'file', id: 'datei', accept: '.json,application/json', hidden: true });
+    document.body.append(datei);
+    datei.addEventListener('change', () => { if (datei.files[0]) restore(datei.files[0]); datei.value = ''; });
+    const tip = (e) => { const r = e.target.closest && e.target.closest('[data-tip]'); if (!r || X.screen !== 'stats') return; const i = +r.dataset.tip.split(':')[1]; if (sel !== i) { sel = i; X.render(); } };
     document.addEventListener('pointerover', tip); document.addEventListener('pointerdown', tip);
-    addEventListener('resize', () => { if (X.screen === 'stats') X.render(); });
 
     return {
       views: { stats: view },
-      actions: { days: (d) => { days = Number(d); sel = {}; X.render(); }, show: (h) => { how = h; X.render(); }, backup, restore: () => document.getElementById('datei').click() },
+      actions: { stats: () => { thema = null; sel = null; X.go('stats'); }, thema: (k) => { thema = k || null; sel = null; X.render(); }, was: (k) => { was = k; sel = null; X.render(); }, zeit, show: (h) => { how = h; X.render(); }, alledoppel: alleDoppel, sicherung },
       check, pack,
     };
   };

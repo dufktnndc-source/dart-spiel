@@ -135,7 +135,7 @@
 
     solo: () => {
       const s = P.solo, w = s.wer, b = Bot.BOTS[w], spanne = `${b.lo} bis ${b.hi}`;
-      return `<div class="scr n-menu n-allein">${Bilder.licht()}${btn('go:home', 'Zurück', I.back, 'back')}${btn('go:stats', 'Statistik', I.chart, 'n-re')}
+      return `<div class="scr n-menu n-allein">${Bilder.licht()}${btn('go:home', 'Zurück', I.back, 'back')}${btn('stats', 'Statistik', I.chart, 'n-re')}
       ${flaeche('free', '#0a1036', 'brett', Disc.svg({ nums: wide.matches, darts: BRETT }), 'Einfach werfen', 'Mit Ansager').replace('n-fl', 'n-fl eins')}${flaeche('go:train', '#1c2a80', 'kreis', Bilder.spiel('bob'), 'Trainieren', 'Vier Spiele mit Rekord')}
       <section class="n-bot"><button class="n-wer" data-a="go:bots"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[w])}</span><span class="n-na"><small>Gegen einen Bot</small><b>${b.name}</b></span><span class="n-av"><small>Average</small><b>${spanne}</b><small>${b.wort}</small></span></button>
         <div class="n-pf2">${btn('bot:-1', 'Schwächerer Bot', I.left, '', w ? '' : 'disabled')}${btn('bot:1', 'Stärkerer Bot', I.right, '', w < Bot.BOTS.length - 1 ? '' : 'disabled')}</div>

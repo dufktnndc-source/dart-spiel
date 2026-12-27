@@ -79,27 +79,30 @@
       : ['month', (t) => { const d = new Date(t); return +new Date(d.getFullYear(), d.getMonth(), 1); }, (t) => new Date(t).toLocaleDateString('de-DE', { month: 'short', year: '2-digit' })];
     const m = new Map();
     for (const g of x) { const k = by[1](g.t); if (!m.has(k)) m.set(k, []); m.get(k).push(g); }
-    return [...m].sort((a, b) => a[0] - b[0]).map(([t, l]) => { const s = total(l); return { t, v: what === 'co' ? s.co : s.avg, n: l.length, name: by[2](t), tick: by[0] === 'month' ? by[2](t) : short(t), sub: what === 'co' ? `${s.h} von ${s.r}` : l.length + (l.length === 1 ? ' Spiel' : ' Spiele') }; }).filter((p) => p.v != null);
+    return [...m].sort((a, b) => a[0] - b[0]).map(([t, l]) => { const s = total(l); return { t, art: by[0], v: what === 'co' ? s.co : s.avg, n: l.length, name: by[2](t), tick: by[0] === 'month' ? by[2](t) : short(t), sub: what === 'co' ? `${s.h} von ${s.r}` : l.length + (l.length === 1 ? ' Spiel' : ' Spiele') }; }).filter((p) => p.v != null);
   }
 
-  // Kurve mit einer Linie. sel = angetippter Punkt, w = Breite in Pixeln
-  function chart(pts, { w, h = 210, unit = '', sel, key }) {
-    const L = 34, r = 16, T = 40, B = 26, vals = pts.map((p) => p.v);
+  // Kurve mit einer Linie. Sie füllt ihren Kasten, deshalb liegen Beschriftung und Punkt als HTML darüber. sel = angetippter Punkt
+  function kurve(pts, { unit = '', sel, key }) {
+    const vals = pts.map((p) => p.v), pad = Math.max(unit ? 4 : 3, (Math.max(...vals) - Math.min(...vals)) * 0.25);
     let lo = Math.min(...vals), hi = Math.max(...vals);
-    const pad = Math.max(unit ? 4 : 3, (hi - lo) * 0.25), raw = (hi - lo + 2 * pad) / 3, stepv = [1, 2, 5, 10, 20, 25, 50].find((s) => s >= raw) || 50;
-    lo = Math.max(0, Math.floor((lo - pad) / stepv) * stepv); hi = Math.ceil((hi + pad) / stepv) * stepv;
+    const raw = (hi - lo + 2 * pad) / 3, step = [1, 2, 5, 10, 20, 25, 50].find((s) => s >= raw) || 50;
+    lo = Math.max(0, Math.floor((lo - pad) / step) * step); hi = Math.ceil((hi + pad) / step) * step;
     if (unit === ' %') hi = Math.min(100, hi);
-    const t0 = pts[0].t, t1 = pts[pts.length - 1].t, X = (p) => (pts.length === 1 ? (L + w - r) / 2 : L + 8 + ((p.t - t0) / (t1 - t0)) * (w - L - r - 8)), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (h - T - B);
-    const i = sel == null || !pts[sel] ? pts.length - 1 : sel, s = pts[i], f = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: unit ? 0 : 1 }) + unit;
-    let grid = '';
-    for (let v = lo; v <= hi + 0.01; v += stepv) grid += `<path d="M${L} ${Y(v).toFixed(1)}H${w - r}" class="g"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}</text>`;
-    const xs = pts.map(X), line = pts.map((p, k) => `${k ? 'L' : 'M'}${xs[k].toFixed(1)} ${Y(p.v).toFixed(1)}`).join(''), ticks = [];
-    let lastx = -99;
-    pts.forEach((p, k) => { if (xs[k] - lastx > 58 && (k === pts.length - 1 || xs[pts.length - 1] - xs[k] > 58 || pts.length < 3)) { ticks.push(`<text x="${Math.min(w - 18, xs[k]).toFixed(1)}" y="${h - 6}" text-anchor="middle">${p.tick}</text>`); lastx = xs[k]; } });
-    const hits = pts.map((p, k) => { const a = k ? (xs[k - 1] + xs[k]) / 2 : L, b = k < pts.length - 1 ? (xs[k] + xs[k + 1]) / 2 : w; return `<rect x="${a.toFixed(1)}" y="0" width="${Math.max(1, b - a).toFixed(1)}" height="${h}" fill="transparent" data-tip="${key}:${k}"/>`; }).join('');
-    const label = `${f(s.v)}`, lx = Math.min(w - r - 4, Math.max(L + 4, xs[i])), anchor = xs[i] > w * 0.62 ? 'end' : xs[i] < w * 0.3 ? 'start' : 'middle';
-    return `<svg class="kurve" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${pts.map((p) => p.name + ': ' + f(p.v)).join(', ')}">${grid}<path d="M${xs[i].toFixed(1)} ${T - 6}V${h - B}" class="x"/><path d="${line}" class="l"/>${pts.length < 26 ? pts.map((p, k) => (k === i ? '' : `<circle cx="${xs[k].toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" class="p"/>`)).join('') : ''}<circle cx="${xs[i].toFixed(1)}" cy="${Y(s.v).toFixed(1)}" r="6" class="p s"/>
-      <text x="${lx.toFixed(1)}" y="15" text-anchor="${anchor}" class="v">${label}</text><text x="${lx.toFixed(1)}" y="30" text-anchor="${anchor}">${s.name}, ${s.sub}</text>${ticks.join('')}${hits}</svg>`;
+    const n = pts.length, t0 = pts[0].t, t1 = pts[n - 1].t, x = pts.map((p) => (n === 1 ? 50 : ((p.t - t0) / (t1 - t0)) * 100)), y = (v) => 100 - ((v - lo) / (hi - lo)) * 100, i = pts[sel] ? sel : n - 1;
+    const f = (v) => v.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: unit ? 0 : 1 }) + unit;
+    let grid = '', ticks = '', last = -99;
+    for (let v = lo; v <= hi + 0.01; v += step) grid += `<i class="g" style="top:${y(v).toFixed(2)}%"><b>${v}</b></i>`;
+    // Unten stehen Tage oder Monatsnamen: immer der erste und der letzte, dazwischen nur, was sich nicht berührt
+    const marken = pts.map((p, k) => k).filter((k) => pts[k].art === 'day' || !k || new Date(pts[k].t).getMonth() !== new Date(pts[k - 1].t).getMonth()), ende = marken[marken.length - 1];
+    marken.forEach((k) => {
+      if (k && (x[k] - last < 24 || (k !== ende && x[ende] - x[k] < 24))) return;
+      last = x[k];
+      const d = new Date(pts[k].t);
+      ticks += `<em style="left:${x[k].toFixed(2)}%;transform:translateX(-${n === 1 ? 50 : x[k] < 8 ? 0 : x[k] > 80 ? 100 : 50}%)">${pts[k].art === 'day' ? pts[k].tick : d.toLocaleDateString('de-DE', { month: 'long' })}</em>`;
+    });
+    const hits = pts.map((p, k) => { const a = k ? (x[k - 1] + x[k]) / 2 : -4, b = k < n - 1 ? (x[k] + x[k + 1]) / 2 : 104; return `<s data-tip="${key}:${k}" style="left:${a.toFixed(2)}%;width:${(b - a).toFixed(2)}%"></s>`; }).join('');
+    return `<div class="n-kurve" role="img" aria-label="${pts.map((p) => p.name + ': ' + f(p.v)).join(', ')}"><div>${grid}<svg class="bild" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${pts.map((p, k) => x[k].toFixed(2) + ' ' + y(p.v).toFixed(2)).join('L')}"/></svg><u style="left:${x[i].toFixed(2)}%;top:${y(pts[i].v).toFixed(2)}%"></u>${ticks}${hits}</div></div>`;
   }
 
   // ---------- Trefferkarte ----------
@@ -125,6 +128,6 @@
   }
   const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
-  root.Statistik = { neu, read, add, drop, total, since, series, chart, maps, heat, ORDER, CELL, SIDE, ok: (s) => !!s && s.v === 1 && Array.isArray(s.games) && s.games.every((g) => g && Number.isFinite(g.t) && Number.isFinite(g.p) && Number.isFinite(g.d) && Array.isArray(g.f) && Array.isArray(g.n)) && !!s.map && typeof s.map === 'object' && Object.values(s.map).every((m) => m && m.f && m.g && m.d && Array.isArray(m.a)) };
+  root.Statistik = { neu, read, add, drop, total, since, series, kurve, maps, heat, ORDER, CELL, SIDE, ok: (s) => !!s && s.v === 1 && Array.isArray(s.games) && s.games.every((g) => g && Number.isFinite(g.t) && Number.isFinite(g.p) && Number.isFinite(g.d) && Array.isArray(g.f) && Array.isArray(g.n)) && !!s.map && typeof s.map === 'object' && Object.values(s.map).every((m) => m && m.f && m.g && m.d && Array.isArray(m.a)) };
   if (typeof module !== 'undefined') module.exports = root.Statistik;
 })(typeof self !== 'undefined' ? self : globalThis);
