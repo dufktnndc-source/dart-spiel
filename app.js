@@ -763,6 +763,8 @@
     hush();
     if (!v.bust && !v.win && v.sum !== 180) { if (v.sum >= 100) flash(v.sum); return; }
     const near = spots(darts()).pop(), [x, y] = (near && near.p) || [0, 0];
+    const m = S.players[S.turn];
+    if (v.win && !free && game.mode !== 'karriere' && m.legs + 1 >= game.cfg.legs && m.sets + 1 >= game.cfg.sets) return siegen(v);
     const o = spielort(), fest = o && !v.bust && (v.sum === 180 || !!me().ich); // am Spielort jubelt das Publikum
     moment.style.cssText = o ? Orte.stil(o.k) : '';
     moment.className = (o ? 'fest ' : '') + (v.bust ? 'bust' : v.win ? 'win' : 'max');
@@ -773,6 +775,26 @@
     moment.hidden = false;
     clearTimeout(gone);
     gone = setTimeout(hush, v.win ? 3000 : 2300);
+  }
+  // ---------- Sieg und Ergebnis: Podest mit Pokal ----------
+  const POKAL = `<svg class="bild pokal" viewBox="0 0 240 250" aria-hidden="true"><defs><linearGradient id="gold" x1="0" x2="1"><stop stop-color="#ffe98f"/><stop offset=".45" stop-color="#ffc93a"/><stop offset="1" stop-color="#c98f22"/></linearGradient></defs><g transform="translate(120 96) scale(.95)">${[-1, 1].map((s) => `<g transform="scale(${s} 1) translate(52 6) rotate(34)"><path d="M-2-62h4V60h-4z" fill="#dfe6ff"/><path d="M-6-6h12l2-40h-16z" fill="#8ea4ff"/><path d="M0-52l-20-18v-28L0-86z" fill="#ff7a5c"/><path d="M0-52l20-18v-28L0-86z" fill="#ffb3a1"/></g>`).join('')}</g><path d="M50 42H190C190 118 166 152 120 156 74 152 50 118 50 42Z" fill="url(#gold)"/><rect x="42" y="32" width="156" height="17" rx="8.5" fill="#ffe98f"/><path d="M110 154h20l5 38h-30z" fill="#c98f22"/><rect x="82" y="190" width="76" height="15" rx="6" fill="url(#gold)"/><rect x="66" y="204" width="108" height="36" rx="8" fill="#1a2468"/>${Disc.svg({ nums: false }).replace('class="board"', 'class="bild" x="83" y="60" width="74" height="74"')}</svg>`;
+  const SCHNIPSEL = `<div class="schnipsel">${Array.from({ length: 48 }, (_, i) => { const z = (k) => ((Math.sin((i + 1) * k) * 9999) % 1 + 1) % 1; return `<i style="left:${(z(12.9) * 100).toFixed(1)}%;--d:${(z(78.2) * 1.4).toFixed(2)}s;--w:${(z(37.7) * 160 - 80).toFixed(0)}px;--q:${(z(4.1) * 900 - 450).toFixed(0)}deg;background:${['#ffd23f', '#5b7cff', '#8ea4ff', '#ff7a5c'][i % 4]}"></i>`; }).join('')}</div>`;
+  const KEGEL = LICHT.replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ');
+  const stand = (win) => S.players.map((p, i) => i).sort((a, b) => (b === win) - (a === win) || S.players[b].sets - S.players[a].sets || S.players[b].won - S.players[a].won || S.players[a].rest - S.players[b].rest);
+  // order: Reihenfolge der Plätze, unter: Zeile unter der Platzzahl, kopf: steht der Name des Siegers schon groß darüber?
+  function podest(order, unter, kopf) {
+    const step = (i, k) => { const n = esc(game.cfg.players[i].name), name = `<b class="pn" style="--n:${Math.max(4, game.cfg.players[i].name.length)}">${n}</b>`;
+      return `<div class="pd pd${k + 1}">${k ? name : POKAL}<div class="stufe"><strong>${k + 1}</strong>${k || kopf ? '' : name}${unter(i) ? `<small>${unter(i)}</small>` : ''}</div></div>`; };
+    return `<div class="podest m${Math.min(3, order.length)}">${order.slice(0, 3).map(step).join('')}</div>`;
+  }
+  function siegen(v) {
+    const c = game.cfg, w = S.turn, n = me().name;
+    const unter = (i) => { const q = S.players[i], plus = i === w ? 1 : 0; return c.legs * c.sets === 1 ? (plus ? '' : `${q.rest} Rest`) : c.sets > 1 ? sets(q.sets + plus) : legs(q.won + plus); };
+    moment.style.cssText = '';
+    moment.className = 'win feier';
+    moment.innerHTML = `${KEGEL}${SCHNIPSEL}<div class="wort"><strong style="--n:${Math.max(4, n.length)}">${esc(n)}</strong><p>${isDu(n) ? 'gewinnst' : 'gewinnt'} das Spiel</p><small>Checkout ${v.sum}</small></div>${podest(stand(w), unter, true)}`;
+    moment.hidden = false;
+    gone = setTimeout(hush, 4000);
   }
   // Ab 100 leuchtet die Zahl kurz über der Scheibe auf
   function flash(n) {
@@ -799,10 +821,24 @@
       <footer><button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button></footer></section></div>`;
   }
 
+  function ergebnis({ order, foot, w, on, note }) {
+    const c = game.cfg, P = S.players, viele = c.legs * c.sets > 1, sz = c.sets > 1, zahl = (q) => (sz ? q.sets : q.won);
+    const quote = (q) => (q.quote == null ? '–' : Math.round(q.quote * 100) + ' %'), name = (i) => esc(c.players[i].name);
+    const paar = order.length < 3, score = viele && order.length === 2 ? order.map((i) => zahl(P[i])).join(':') : '';
+    const werte = [['Average', (q) => num(q.avg)], ['Höchste Aufnahme', (q) => q.high], ['Aufnahmen ab 100', (q) => q.ton], ['Checkout-Quote', quote], ['Bester Checkout', (q) => q.best || '–']];
+    const tafel = paar
+      ? `<table class="werte ${order.length < 2 ? 'einer' : ''}"><thead><tr>${order.length < 2 ? `<td></td><th scope="col">${name(order[0])}</th>` : `<th scope="col">${name(order[0])}</th><td>${score}</td><th scope="col">${name(order[1])}</th>`}</tr></thead><tbody>${werte.map(([t, f]) => `<tr>${order.length < 2 ? '' : `<td>${f(P[order[0]])}</td>`}<th scope="row">${t}</th><td>${f(P[order[order.length - 1]])}</td></tr>`).join('')}</tbody></table>`
+      : `<table class="werte liste"><thead><tr><th scope="col">Endstand</th>${viele ? `<th scope="col">${sz ? 'Sätze' : 'Legs'}</th>` : ''}<th scope="col">Average</th><th scope="col">Checkout</th></tr></thead><tbody>${order.map((i, k) => `<tr><th scope="row"><i>${k + 1}</i>${name(i)}</th>${viele ? `<td>${zahl(P[i])}</td>` : ''}<td>${num(P[i].avg)}</td><td>${quote(P[i])}</td></tr>`).join('')}</tbody></table>`;
+    const undo = game.done && w && (!on || canUndo());
+    return `<div class="scr pod ${w ? '' : 'ohne'} ${order.length > 6 ? 'eng' : ''}">${on ? btn('oask', 'Lobby verlassen', I.x, 'back') : ''}${undo ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, on ? 'back zwei' : 'back') : ''}
+      <div class="oben">${KEGEL}<h1 class="${w ? 'vh' : 't1'}">${w ? `${esc(w)} ${isDu(w) ? 'gewinnst' : 'gewinnt'}` : 'Beendet'}</h1>${w ? podest(order, () => '') : ''}${score && w ? `<div class="erg" style="--n:${score.length}">${score}</div>` : ''}</div>
+      <section><div class="tw">${tafel}</div>${note ? `<p class="sub">${note}</p>` : ''}<footer>${foot}</footer></section></div>`;
+  }
+
   function endView() {
     if (drill()) return drillEnd();
     const free = game.mode === 'free', c = game.cfg;
-    const order = S.players.map((p, i) => i).sort((a, b) => (b === S.winner) - (a === S.winner) || S.players[b].sets - S.players[a].sets || S.players[b].won - S.players[a].won || S.players[a].rest - S.players[b].rest);
+    const order = stand(S.winner);
     const w = S.winner !== null && c.players[S.winner].name, p = S.players[0];
     const cell = (b, s) => `<div><b>${b}</b><small>${s}</small></div>`;
     const rows = free
@@ -814,6 +850,7 @@
     const foot = kar ? '<button class="big" data-a="kfertig">Weiter</button>'
       : on ? (O.host ? `<button class="big" data-a="oagain" ${R1.players.filter((q) => q.on).length < 2 ? 'disabled' : ''}>Revanche</button><button class="big line" data-a="olobby">Lobby</button>` : `<p class="sub" role="status">${esc((R1.players.find((q) => q.pid === R1.host) || {}).name || '')} startet die nächste Runde.</p>`)
         : '<button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button>';
+    if (!free && !kar) return ergebnis({ order, foot, w, on, note: wins ? `Siege in dieser Lobby: ${wins}` : on && R1.phase === 'ende' ? 'Die anderen haben die Runde verlassen.' : '' });
     return `<div class="scr end">${on ? btn('oask', 'Lobby verlassen', I.x, 'back') : ''}${game.done && !free && S.winner !== null && (!on || canUndo()) ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, on ? 'back zwei' : 'back') : ''}
       <div class="shot">${Disc.svg({ darts: f ? [{ ...final, k: 'e' }] : [], nums: false, view: `${x - 80} ${y - 70} 160 160`, fit: 'xMidYMid slice' })}</div>
       <section><h1 class="t1">${free ? 'Fertig' : w ? `${esc(w)} ${isDu(w) ? 'gewinnst' : 'gewinnt'}` : 'Beendet'}</h1>

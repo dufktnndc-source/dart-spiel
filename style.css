@@ -725,4 +725,52 @@ blockquote{margin:0;font-size:19px;line-height:1.35;font-weight:500}blockquote::
  .ort .d,.ort .next{height:auto;border-radius:min(28px,calc(var(--rr) + 6px))}
  .ort .cards{margin-top:14px}.ort .cards .card{height:128px;padding:0 30px 0 124px}.ort .card .fig{left:20px;margin-top:-42px}.ort .cards .card>span:first-child{font-size:31px}.ort .cards .card>b{font-size:78px}.ort .card>small{font-size:22px}
 }
-@media(prefers-reduced-motion:reduce){.strahl,.feuer,.schnee,#moment .volk g{animation:none!important}.schnipsel{display:none}}
+/* ---------- Sieg und Ergebnis: Podest ---------- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.podest{container-type:size;display:flex;align-items:flex-end;justify-content:center;gap:6px;position:relative;z-index:1;--w1:47cqw;--w2:32cqw;--h1:47cqh;--h2:30cqh;--h3:21cqh;--z:min(18cqh,22cqw)}
+.podest.m3{--w1:31cqw;--w2:31cqw}.podest.m1{--w1:56cqw}
+.pd{flex:none;width:var(--w2);display:flex;flex-direction:column;align-items:center;text-align:center;--w:var(--w2)}.pd1{width:var(--w1);--w:var(--w1)}.pd2{order:1}.m3 .pd2{order:-1}.pd3{order:2}
+.stufe{width:100%;height:var(--h2);background:var(--blue);color:var(--on);border-radius:min(3.4cqh,18px) min(3.4cqh,18px) 0 0;display:flex;flex-direction:column;align-items:center;padding-top:.8cqh;overflow:hidden}
+.pd1 .stufe{height:var(--h1);background:#fff;color:#070c2b}.pd3 .stufe{height:var(--h3);background:#ff8a6e}
+.stufe strong{font-size:min(calc(var(--z)*.74),calc(var(--h3)*.56));font-weight:600;letter-spacing:-.04em;line-height:1.12}.pd1 .stufe strong{font-size:var(--z)}.stufe small{font-size:clamp(15px,4cqh,28px);line-height:1.2}
+.pn{font-weight:600;letter-spacing:-.02em;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;font-size:clamp(14px,min(7.4cqh,calc(var(--w)*1.55/var(--n))),30px)}.pd>.pn{padding-bottom:1cqh}.pd1 .pn{font-size:clamp(14px,min(9cqh,calc(var(--w)*1.5/var(--n))),56px)}
+.pokal{height:40cqh;width:auto;aspect-ratio:240/250;max-width:none;overflow:visible;flex:none;margin-bottom:-1px;filter:drop-shadow(0 8px 18px #0007)}
+.pod,#moment.feier{background:radial-gradient(90% 60% at 50% 42%,#3f5bea,#1c2b8c 45%,#0a1040)}
+.pod{display:flex;flex-direction:column;padding:0}
+.pod .oben{flex:1 1 0;min-height:190px;position:relative;padding:calc(20px + var(--t)) calc(16px + var(--r)) 0 calc(16px + var(--l));display:flex;flex-direction:column}
+.pod .podest{flex:1;min-height:0;margin-bottom:-22px}
+.pod .licht,.feier .licht{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;z-index:0;max-width:none}
+.erg{position:absolute;right:calc(16px + var(--r));top:calc(20px + var(--t));width:33%;text-align:center;font-weight:600;letter-spacing:-.05em;line-height:1;font-size:min(88px,calc(52vw/var(--n)))}
+.pod section{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;padding:0 calc(16px + var(--r)) calc(18px + var(--b)) calc(16px + var(--l));position:relative;z-index:2}
+.tw{min-height:0;overflow-y:auto;background:#0a1040;border-radius:20px;padding:4px 18px;flex:0 1 auto}
+.werte{width:100%;border-collapse:collapse;font-size:24px;font-weight:600;letter-spacing:-.01em}.werte th,.werte td{padding:0;font-weight:600;height:50px;text-align:right;white-space:nowrap}.werte tr+tr>*,.werte tbody tr>*{border-top:1.5px solid #26348c}
+.werte:not(.liste) tbody th{font-size:17px;font-weight:400;color:#b9c4f5;text-align:center;letter-spacing:0}.werte td:first-child,.werte th:first-child{text-align:left}.werte.einer tbody th{text-align:left!important}
+.werte:not(.liste) thead{display:none}.werte:not(.liste) tbody tr:first-child>*{border-top:0}.ohne .werte:not(.liste) thead{display:table-header-group}.werte:not(.liste,.einer) thead td{text-align:center}.ohne .werte:not(.liste) tbody tr:first-child>*{border-top:1.5px solid #26348c}
+.werte.liste{font-size:20px}.werte.liste thead th{height:36px;font-size:15px;color:#b9c4f5}.werte.liste td,.werte.liste thead th:not(:first-child){padding-left:12px}.werte i{font-style:normal;color:#b9c4f5;display:inline-block;min-width:1.35em}.werte.liste tbody th{width:99%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+.eng .werte.liste tbody>tr>*{height:36px}.eng .werte.liste{font-size:18px}
+.pod .sub{color:#fff;text-align:center;max-width:none;margin:0}
+.pod footer{display:flex;gap:10px;flex:none}.pod footer .sub{flex:1}.pod .big{border-radius:18px;padding:0 12px;background:#fff!important;color:#070c2b;flex:1.8}.pod .big.line{background:#24349a!important;color:#fff;flex:1}.pod .big:disabled{background:#24349a!important;color:#a9b5ee}
+.pod.ohne .oben{justify-content:center;min-height:120px}.pod.ohne h1{position:relative;text-align:center}
+#moment.feier{padding:calc(16px + var(--t)) calc(16px + var(--r)) 0 calc(16px + var(--l));justify-content:flex-start;gap:2vh}#moment.feier::after{display:none}
+.feier .wort{position:relative;z-index:2;text-align:center;padding-top:3vh}#moment.feier strong{text-shadow:none}#moment.feier .wort strong{display:block;font-size:min(12vh,calc(150vw/var(--n)));letter-spacing:-.05em;line-height:1.1;white-space:nowrap}#moment.feier p{display:block;font-size:min(27px,3.6vh);margin:0}.feier .wort small{display:block;font-size:min(20px,2.6vh);margin-top:6px}
+.feier .podest{flex:1;min-height:0;--h1:52cqh;--h2:34cqh;--h3:24cqh}#moment .stufe strong{font-size:min(15cqh,20cqw,calc(var(--h3)*.56));letter-spacing:-.04em}#moment .pd1 .stufe strong{font-size:min(24cqh,34cqw);line-height:1.05}
+.feier .pd{animation:hoch .6s cubic-bezier(.2,.8,.3,1) both}.feier .pd2{animation-delay:.12s}.feier .pd3{animation-delay:.2s}@keyframes hoch{from{transform:translateY(100%)}}
+@media(orientation:portrait) and (max-height:740px){.werte:not(.liste){font-size:20px}.werte:not(.liste) th,.werte:not(.liste) td{height:36px}.werte.liste tbody>tr>*{height:38px}.eng .werte.liste tbody>tr>*{height:29px}.pod section{gap:10px;padding-bottom:calc(10px + var(--b))}.pod .big{height:54px}}
+@media(orientation:portrait) and (min-width:700px){
+ .podest{--w1:300px;--w2:220px;gap:8px}.podest.m3{--w1:240px;--w2:220px}.pn{font-size:clamp(18px,min(7cqh,calc(var(--w)*1.55/var(--n))),38px)}
+ .pod .oben{padding-inline:36px}.pod section{padding:0 36px 36px;gap:20px}.tw{border-radius:28px;padding:8px 34px}.werte{font-size:36px}.werte th,.werte td{height:76px}.werte:not(.liste) tbody th{font-size:24px}.werte.liste{font-size:29px}.werte.liste tbody>tr>*{height:66px}.werte.liste thead th{height:48px;font-size:20px}.werte.liste td,.werte.liste thead th:not(:first-child){padding-left:34px}.eng .werte.liste{font-size:25px}.eng .werte.liste tbody>tr>*{height:50px}
+ .erg{right:36px;width:26%;font-size:min(130px,calc(48vw/var(--n)))}.pod .big{border-radius:24px}#moment.feier p{font-size:46px}.feier .wort small{font-size:30px}
+}
+@media(orientation:landscape){
+ .pod{flex-direction:row}.pod .oben{flex:0 0 44%;min-height:0;padding:16px 8px 0 calc(16px + var(--l))}.pod .podest{margin:0}.pod section{flex:1;padding:16px calc(16px + var(--r)) calc(12px + var(--b)) 12px;gap:10px;justify-content:center}
+ .erg{display:none}.tw{flex:1;padding:0 20px}.werte{height:100%;font-size:21px}.werte.liste thead th{height:32px!important}.werte th,.werte td{height:auto!important}.werte:not(.liste) tbody th{font-size:16px}
+ .werte:not(.liste) thead{display:table-header-group}.werte:not(.liste) tbody tr:first-child>*{border-top:1.5px solid #26348c}.werte:not(.liste,.einer) th[scope=col]{width:38%;max-width:0;overflow:hidden;text-overflow:ellipsis}.werte thead td{font-size:1.5em;letter-spacing:-.03em}.werte:not(.liste) td:not(:first-child){text-align:right}.werte:not(.liste,.einer) thead td{text-align:center!important}
+ .werte.liste{font-size:19px}.eng .werte.liste{font-size:16px}.eng .werte.liste thead th{font-size:13px}.pod .big{border-radius:16px}
+ #moment.feier{flex-direction:row;align-items:stretch;gap:0;padding:12px calc(24px + var(--r)) 0 calc(28px + var(--l))}.feier .wort{flex:0 0 46%;text-align:left;align-self:center;padding:0 0 4vh}#moment.feier .wort strong{font-size:min(26vh,calc(74vw/var(--n)))}#moment.feier p{font-size:min(46px,6.6vh)}.feier .wort small{font-size:min(28px,4.6vh)}
+ .feier .podest{--h1:46cqh;--h2:26cqh;--h3:18cqh}.pokal{height:42cqh}
+}
+@media(orientation:landscape) and (min-height:600px){
+ .pod .oben{padding:28px 10px 0 36px}.pod section{padding:36px 36px 36px 24px;gap:18px}.tw{border-radius:28px;padding:0 34px}.werte{font-size:40px}.werte:not(.liste) tbody th{font-size:24px}.werte:not(.liste) thead th{font-size:32px}.werte thead td{font-size:76px;letter-spacing:-.04em}
+ .werte.liste{font-size:30px}.werte.liste thead th{font-size:20px;height:56px!important}.werte.liste td,.werte.liste thead th:not(:first-child){padding-left:26px}.eng .werte.liste{font-size:24px}.eng .werte.liste thead th{font-size:18px}.pod .big{border-radius:22px}.podest{--w1:50cqw;--w2:38cqw;gap:8px}.podest.m3{--w1:33cqw;--w2:31cqw}
+}
+@media(prefers-reduced-motion:reduce){.strahl,.feuer,.schnee,#moment .volk g{animation:none!important}.schnipsel{display:none}.feier .pd{animation:none}}
