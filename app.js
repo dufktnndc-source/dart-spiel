@@ -30,7 +30,7 @@
   let C = { status: 'aus', text: '', pct: 0, rid: null, darts: [], cid: null }; // Stand der Kamera, egal von welchem Gerät
   let net = { off: false, code: '', cam: null, joined: false, wrong: '' };
   const rule = () => ({ start: 501, in: 'single', out: 'double' });
-  let P = { list: [{ name: 'Du', ...rule() }, { name: 'Spieler 2', ...rule() }], match: { legs: 1, sets: 1, first: 'list' }, solo: { ...rule(), legs: 1, sets: 1, first: 'du', bot: 2 }, train: { uhr: 'all', finish: '100' }, name: '', online: { start: 501, in: 'single', out: 'double', legs: 2, sets: 1, first: 'reihe' }, live: false };
+  let P = { list: [{ name: 'Du', ...rule(), f: 0 }, { name: 'Spieler 2', ...rule(), f: 1 }], match: { legs: 1, sets: 1, first: 'list' }, solo: { ...rule(), legs: 1, sets: 1, first: 'du', wer: 4 }, train: { uhr: 'all', finish: '100' }, name: '', online: { start: 501, in: 'single', out: 'double', legs: 2, sets: 1, first: 'reihe' }, live: false };
   const people = Store.keep('spieler'), running = Store.keep('spiel'), records = Store.keep('rekorde'), stats = Store.keep('statistik'), kstate = Store.keep('karriere'), kgame = Store.keep('karrierespiel');
   let St = Statistik.neu(), K = null, KG = null, O = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde
   stats.get().then((v) => { if (v && Statistik.ok(v.value)) St = v.value; });
@@ -55,7 +55,9 @@
   people.get().then((v) => {
     const d = v && v.value;
     if (!d || !Array.isArray(d.list) || !d.list.length || !d.list.every((p) => typeof p.name === 'string' && okRule(p)) || !okRule(d.solo)
-      || !okNum(d.match.legs, 11) || !okNum(d.match.sets, 7) || !okNum(d.solo.legs, 11) || !okNum(d.solo.sets, 7) || !Bot.BOTS[d.solo.bot]) return;
+      || !okNum(d.match.legs, 11) || !okNum(d.match.sets, 7) || !okNum(d.solo.legs, 11) || !okNum(d.solo.sets, 7)) return;
+    if (!Bot.BOTS[d.solo.wer]) d.solo.wer = Bot.WIRD[d.solo.bot] ?? 4; // früher gab es fünf Bots ohne Namen
+    d.list.forEach((p, i) => { if (!Number.isInteger(p.f) || p.f < 0 || p.f > 9) p.f = i % 10; });
     const t = d.train || {};
     P = { ...d, list: d.list.slice(0, 10), train: { uhr: Train.ok('uhr', t.uhr) ? t.uhr : 'all', finish: Train.ok('finish', t.finish) ? t.finish : '100' }, name: typeof d.name === 'string' ? d.name.slice(0, 16) : '', online: Online.rulesOf(d.online || { legs: 2 }), live: !!d.live };
     if (['solo', 'friends'].includes(screen) && !sheet.open) render();
@@ -481,7 +483,7 @@
 
   function botTurn() {
     const b = me().bot, at = [], own = typeof b === 'object', gap = own ? { schnell: 750, langsam: 1700 }[b.v] || 1100 : 1100;
-    const throws = Bot.turn(S.players[S.turn], me(), own ? Karriere.arm(b, S, game.cfg, S.turn) : Bot.BOTS[b].s, at);
+    const p = S.players[S.turn], throws = Bot.ok(b) ? Bot.wurf(p, me(), b, at) : Bot.turn(p, me(), own ? Karriere.arm(b, S, game.cfg, S.turn) : Bot.ALT[b] || Bot.ALT[2], at);
     cur = fresh();
     throws.forEach((f, i) => later(() => { cur.at.push(at[i]); cur.man.push(f); changed(); }, 1300 + i * gap));
     later(() => commit(darts()), 1300 + throws.length * gap + 1900);
@@ -548,14 +550,14 @@
   const livePic = () => online() && O && O.pic && !game.done && away() && O.pic.pid === me().pid && Date.now() - picAt < 5000;
   function showPic() {
     picAt = Date.now();
-    const i = app.querySelector('.disc img');
+    const i = app.querySelector('.disc img,.n-disc img');
     if (i && livePic()) i.src = O.pic.b; else draw();
   }
   setInterval(() => {
     if (!online()) { if (link && link.picture && role === 'board') link.picture(false); return; }
     const s = sharing();
     if (role === 'board' && link) link.picture(s); else if (role === 'both' && s && cam) { const b = cam.thumb(); if (b) O.picture(b); }
-    if (screen === 'game' && app.querySelector('.disc img') && !livePic()) render();
+    if (screen === 'game' && app.querySelector('.disc img,.n-disc img') && !livePic()) render();
   }, 600);
   function leaveOnline() {
     if (O) O.leave();
@@ -635,8 +637,8 @@
 
   // ---------- Spielbildschirm ----------
   const draw = () => { if (screen === 'game') render(); };
-  const chip = (d, i, x = '', goal = '', why = 'Finish') => `<button class="d ${d ? 'on' : goal ? 'goal' : ''}" ${x} aria-label="Dart ${i + 1}: ${d || (goal ? `offen, ${why} ${goal}` : 'offen')}"><b>${d === 'Aus' ? '0' : d || goal}</b><small>${d ? (d === 'Aus' ? 'Daneben' : Rules.pts(d)) : goal ? why : ''}</small></button>`;
-  const bar = (t, o, pull) => { // o = Spielort in der Karriere
+  const chip = (d, i, x = '', goal = '', why = 'Finish', k = 'd', was = '') => `<button class="${k} ${d ? 'on' : goal ? 'goal' : ''}" ${x} aria-label="Dart ${i + 1}: ${d || (goal ? `offen, ${why} ${goal}` : 'offen')}"><b>${d === 'Aus' ? '0' : d || goal}</b><small>${d ? was || (d === 'Aus' ? 'Daneben' : Rules.pts(d)) : goal ? why : ''}</small></button>`;
+  const bar = (t, o, pull, kl = 'bar') => { // o = Spielort in der Karriere
     const bad = trouble(), stuck = skip && C.rid === skip && !away();
     const gone = online() && !O.net.up ? (O.host ? 'Lobby gerade nicht erreichbar' : 'Verbindung weg, ich versuche es weiter') : '';
     const icons = `${canUndo() ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}${btn('camopen', 'Kamera ansehen', I.cam, bad ? 'bad' : '')}${btn('sound', Voice.on ? 'Ton ausschalten' : 'Ton einschalten', Voice.on ? I.snd : I.mute)}${btn('quit', 'Spiel beenden', I.x)}`;
@@ -644,7 +646,7 @@
       const [b, u] = bad ? [bad, o.n] : stuck ? ['Zieh zuerst die Darts', o.n] : pull || [o.n, `<i>${o.u}, </i>${t}`];
       return `<div class="bar"><span role="status" class="${bad || stuck || pull ? 'hey' : ''}"><b>${b}</b><small>${u}</small></span><div class="ik">${icons}</div></div>`;
     }
-    return `<div class="bar"><span role="status" class="${bad || gone ? 'warn' : stuck ? 'hey' : ''}">${gone || bad || (stuck ? 'Zieh zuerst die Darts' : t)}</span>${icons}</div>`;
+    return `<div class="${kl}"><span role="status" class="${bad || gone ? 'warn' : stuck ? 'hey' : ''}">${gone || bad || (stuck ? 'Zieh zuerst die Darts' : t)}</span>${icons}</div>`;
   };
   const score = (p) => [game.cfg.sets > 1 ? sets(p.sets) : '', game.cfg.legs > 1 ? legs(p.legs) : ''].filter(Boolean).join(', ');
   // Gewonnene Legs als Punkte, davor die Sätze als Zahl
@@ -663,26 +665,84 @@
   // Wo die Darts stecken: genau wie gesehen, sonst mitten im Feld
   const spots = (list) => list.map((d, i) => ({ k: d.i ? 'c' + d.i : 'm' + d.m, f: d.f, p: d.p && Board.score(d.p).name === d.f ? d.p : Disc.spot(d.f, i) }));
 
+  // ---------- Bausteine: Scheibe im Scheinwerferlicht, weiß ist immer die Zahl, um die es gerade geht ----------
+  const zahl = (n, word, rollt = true) => (word ? `<b class="word">${word}</b>` : `<b ${rollt && /^\d+$/.test(n) ? `data-v="${n}"` : ''} data-l="${Math.max(2, String(n).length)}">${String(n).replace('-', '−')}</b>`);
+  const wurf = (list, way, why, was = () => '') => [0, 1, 2].map((i) => chip(list[i] && list[i].f, i, `data-a="dart:${i}" ${away() ? 'disabled' : ''}`, way[i - list.length], why, 'n-d', was(i))).join('');
+  const weiter = (list) => `<button class="n-next ${list.length && full(list, count(list)) && !away() ? 'ready' : ''}" data-a="next" aria-label="Weiter" ${away() ? 'style="visibility:hidden"' : ''}><span>Weiter</span>${I.next}</button>`;
+  const scheibe = (o) => `<div class="n-disc ${livePic() ? 'live' : ''}">${livePic() ? `<img alt="Live-Bild der Scheibe von ${esc(me().name)}" src="${O.pic.b}">` : Disc.svg({ fit: 'xMidYMid meet', ...o })}<div class="flash" hidden></div></div>`;
+  // Hochkant: Tafel unter der Scheibe. x = {name, stand, links, unter, zahl, mitte, fuss}
+  const hoch = (x) => `<div class="scr n-sp n-hoch">${Bilder.licht()}${bar(x.top, null, null, 'n-bar')}${x.disc}
+      <div class="n-tafel"><div class="n-kopf"><span>${x.name}</span><span>${x.stand}</span></div><div class="n-weiss"><div class="n-t"><b>${x.links}</b><small>${x.unter}</small></div><div class="n-num">${x.zahl}</div></div>${x.mitte}</div>
+      <div class="n-darts">${x.wurf}${x.weiter}</div>${x.fuss ? `<p class="n-rek">${x.fuss}</p>` : ''}</div>`;
+  // Quer: links und rechts eine Tafel, unten Darts, Feld und Weiter
+  const quer = (x, kl = '') => `<div class="scr n-sp n-quer ${kl}">${Bilder.licht()}${bar(x.top, null, null, 'n-bar')}${x.disc}${x.li}${x.re}<div class="n-unten">${x.statt || `<div class="n-darts ${away() ? 'away' : ''}">${x.wurf}</div>`}${x.info}${x.weiter}</div></div>`;
+  const tafel = (seite, w, h, name, wert, u, v) => `<section class="n-ta ${seite} ${w ? 'w' : ''}"><h2>${h}</h2><div class="n-in"><div class="n-name" style="--n:${Math.max(5, name.length)}">${name}</div><div class="${w ? 'n-num' : 'n-num ruhig'}">${wert}</div><div class="n-fuss"><small>${u}</small><b>${v}</b></div></div></section>`;
+
   // Trainingsspiel: groß steht immer das, was jetzt zu treffen ist
   function drillView() {
-    const list = darts(), v = count(list), p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], sure = cur.settled && full(list, v);
+    const list = darts(), f = list.map((x) => x.f), v = count(list), p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], sure = cur.settled && full(list, v);
     const word = !sure ? '' : v.bust ? 'Überworfen' : v.win ? 'Geschafft' : '';
-    const left = 3 - list.length, open = left > 0 && !v.win && !v.bust, at = Math.min(20, v.at);
+    const left = 3 - list.length, open = left > 0 && !v.win && !v.bust, at = Math.min(20, v.at), n = k === 'uhr' || k === 'bob' ? 21 : 10;
     const aim = k === 'score' || !open ? [] : k === 'finish' ? Rules.checkout(v.rest, left, 'double') || [] : Array(left).fill(Train.target(d, at));
     const goal = k === 'uhr' || k === 'bob' ? (open ? Train.lit(d, at) : []) : aim;
-    const total = k === 'bob' && !left ? v.end : v.total;
-    const big = String(k === 'score' ? total : k === 'finish' ? (v.bust ? d.tasks[p.n] : v.rest) : Train.target(d, at)), digits = /^\d+$/.test(big);
-    const top = { uhr: `${at} von 21 geschafft`, bob: `Ziel ${p.at + 1} von 21`, finish: `Zahl ${p.n + 1} von 10`, score: `Aufnahme ${p.n + 1} von 10` }[k];
-    const sub = { uhr: amount(k, p.darts + (v.win ? v.used : list.length)), bob: amount(k, total), finish: `${v.total} geschafft`, score: `Average ${num(p.avg)}` }[k];
-    const cards = p.log.slice().reverse().map((x) => `<button class="card ${x.on ? 'on' : ''}" data-a="visit:${x.i}"><b>${x.b}</b><small>${x.l.map((f) => (f === 'Aus' ? '0' : f)).join(' ') || 'daneben'}</small></button>`).join('') || `<p class="hint">${t.short}</p>`;
-    return `<div class="scr game free drill">${bar(top)}<div class="now"><div class="who"><span>${t.name}</span><small>${sub}</small></div>
-      <div class="num">${word ? `<b class="word">${word}</b>` : `<b ${digits && k !== 'uhr' ? `data-v="${big}"` : ''} data-l="${Math.max(2, big.length)}">${big}</b>`}</div></div>
-      <div class="disc">${Disc.svg({ darts: spots(list), goal, fit: wide.matches ? 'xMidYMid meet' : 'xMaxYMin meet' })}</div>${chips(list, aim, k === 'finish' ? 'Finish' : 'Ziel')}
-      <div class="cards">${cards}</div></div>`;
+    const total = k === 'bob' && !left ? v.end : v.total, minus = (x) => String(x).replace('-', '−');
+    const big = String(k === 'score' ? total : k === 'finish' ? (v.bust ? d.tasks[p.n] : v.rest) : Train.target(d, at));
+    const geworfen = p.darts + (v.win ? v.used : list.length), best = R[Train.key(d)], quote = p.darts + list.length ? Math.round((100 * (p.hits + v.hit)) / geworfen) + ' %' : '–';
+    // Felder für den Fortschritt, antippen zum Ändern
+    const zuletzt = p.log.length ? `visit:${p.log[p.log.length - 1].i}` : '', knopf = (c, a, l, h) => (a ? `<button class="${c}" data-a="${a}" aria-label="${l}"${h == null ? '' : ` style="--h:${h}"`}><i></i></button>` : `<span class="${c}"${h == null ? '' : ` style="--h:${h}"`}><i></i></span>`);
+    const traf = k === 'uhr' ? p.log.flatMap((x) => Array(Number(x.b)).fill(x.i)) : [], jetzt = k === 'uhr' ? v.at : p.n, hoehe = (x) => (x / 180).toFixed(2);
+    const felder = Array.from({ length: n }, (_, i) => {
+      if (k === 'uhr') return i < traf.length ? knopf('ok', `visit:${traf[i]}`, `Feld ${Train.target(d, i)} geschafft, Aufnahme ändern`) : i < jetzt ? knopf('ok', 'dart:0', `Feld ${Train.target(d, i)} geschafft`) : i === jetzt ? knopf('jetzt', zuletzt, 'Letzte Aufnahme ändern') : knopf('');
+      const x = p.log[i];
+      if (x) return knopf(k === 'score' || x.on ? 'ok' : 'no', `visit:${x.i}`, `Aufnahme ${i + 1}: ${x.b}, ändern`, k === 'score' ? hoehe(x.b) : null);
+      return i === jetzt ? knopf('jetzt', zuletzt, 'Letzte Aufnahme ändern', k === 'score' ? hoehe(v.sum) : null) : knopf('', '', '', k === 'score' ? 0 : null);
+    }).join('');
+    const prog = `<div class="n-prog ${k === 'score' ? 'saeulen' : ''}">${felder}</div>`;
+    const pull = sure && C.status === 'ok' && !game.manual && !(k === 'uhr' && v.win);
+    const was = (i) => (k !== 'uhr' && k !== 'bob' ? '' : i < f.length && Train.visit(p, d, f.slice(0, i + 1)).hit > Train.visit(p, d, f.slice(0, i)).hit ? 'Treffer' : '');
+    const g = { top: pull ? 'Darts ziehen' : '', disc: scheibe({ darts: spots(list), goal }), wurf: wurf(list, aim, k === 'finish' ? 'Finish' : 'Ziel', was), weiter: weiter(list) };
+    const wert = zahl(big, word, k === 'finish' || k === 'score'), rek = best == null ? '–' : amount(k, best);
+    if (!wide.matches) return hoch({ ...g, name: t.name, mitte: prog, zahl: wert, fuss: best == null ? 'Noch kein Rekord' : `Rekord <b>${rek}</b>`,
+      stand: { uhr: `${v.at} von 21`, bob: `${p.n + 1} von 21`, finish: `Zahl ${p.n + 1} von 10`, score: `Aufnahme ${p.n + 1} von 10` }[k], links: { uhr: 'Ziel', bob: 'Ziel', finish: 'Rest', score: 'Punkte' }[k],
+      unter: { uhr: amount('uhr', geworfen), bob: amount('bob', total), finish: `${v.total} geschafft`, score: `Average ${num(p.avg)}` }[k] });
+    const rest = n - jetzt - (k === 'uhr' ? 0 : 1), ruhig = (x) => `<b data-l="${Math.max(2, String(x).length)}">${minus(x)}</b>`;
+    const li = { uhr: ['Ziel', at === 20 ? 'Triff' : 'Triff die', wert, 'Geworfen', amount('uhr', geworfen)], bob: [`Ziel ${p.n + 1} von 21`, 'Triff', wert, 'Getroffen', p.hits + v.hit + ' Doppel'], finish: [`Zahl ${p.n + 1} von 10`, 'Rest', wert, 'Geschafft', v.total], score: [`Aufnahme ${p.n + 1} von 10`, 'Punkte', wert, 'Average', num(p.avg)] }[k];
+    const re = { uhr: ['Felder', 'Geschafft', ruhig(v.at), 'Rekord', rek], bob: ['Punkte', 'Dein Stand', ruhig(total), 'Rekord', rek], finish: ['Dein Rekord', 'Geschafft', ruhig(best == null ? '–' : best), 'von', '10 Zahlen'],
+      score: ['Dein Rekord', 'Punkte', ruhig(best == null ? '–' : best), best == null || total > best ? 'Höchste Aufnahme' : 'Es fehlen', best == null || total > best ? Math.max(p.high, v.sum) : best - total] }[k];
+    const noch = { uhr: `Noch ${rest} ${rest === 1 ? 'Feld' : 'Felder'}, Trefferquote ${quote}`, bob: rest ? `Noch ${rest} Doppel, Quote ${quote}` : 'Das letzte Doppel', finish: rest ? `Noch ${rest} ${rest === 1 ? 'Zahl' : 'Zahlen'}` : 'Die letzte Zahl', score: rest ? `Noch ${rest} ${rest === 1 ? 'Aufnahme' : 'Aufnahmen'}` : 'Die letzte Aufnahme' }[k];
+    return quer({ ...g, top: g.top || t.name, li: tafel('li', 1, ...li), re: tafel('re', 0, ...re), info: `<div class="n-info n-pr"><p>${noch}</p>${prog}</div>` }, 'tr');
+  }
+
+  // Einfach werfen: die Aufnahme groß, die letzten drei zum Ändern
+  function freiView() {
+    const list = darts(), v = count(list), p = S.players[0], n = game.visits.length, sure = cur.settled && full(list, v), pull = sure && C.status === 'ok' && !game.manual ? 'Darts ziehen' : '';
+    const summe = list.length ? v.sum : p.last ? p.last.sum : 0, g = { disc: scheibe({ darts: spots(list), goal: [] }), wurf: wurf(list, []), weiter: weiter(list) }, wert = zahl(String(summe));
+    const letzte = (kl) => `<div class="${kl}">${[1, 2, 3].map((z) => { const i = n - z, l = i < 0 ? null : Rules.split(game.visits[i]); return l ? `<button data-a="visit:${i}" aria-label="Aufnahme ${i + 1} ändern"><b>${l.reduce((s, f) => s + Rules.pts(f), 0)}</b><small>${l.map((f) => (f === 'Aus' ? '0' : f)).join(' ') || 'daneben'}</small></button>` : '<span></span>'; }).join('')}</div>`;
+    if (!wide.matches) return hoch({ ...g, top: pull, name: 'Einfach werfen', stand: `Aufnahme ${n + 1}`, links: 'Punkte', unter: `Average ${num(p.avg)}`, zahl: wert, mitte: letzte('n-letzte'), fuss: '' });
+    return quer({ ...g, top: pull || 'Einfach werfen', li: tafel('li', 1, list.length || !n ? 'Diese Aufnahme' : 'Letzte Aufnahme', 'Punkte', wert, 'Average', num(p.avg)), re: `<section class="n-ta re"><h2>Aufnahme ${n + 1}</h2>${letzte('n-reihen mitte')}</section>`,
+      info: `<div class="n-info"><div class="n-wert"><small>Höchste</small><b>${Math.max(p.high, v.sum)}</b></div></div>` });
+  }
+
+  // Normales Spiel quer: wer wirft, steht auf Weiß. Zu zweit behält jeder seine Seite, sonst stehen rechts alle anderen der Reihe nach
+  function breitView({ top, disc, rest, list, way, off, past, wait }) {
+    const c = game.cfg, n = c.players.length, v = count(list), viele = c.legs * c.sets > 1;
+    const stand = (q) => (c.sets > 1 ? sets(q.sets) + (c.legs > 1 ? ', ' + legs(q.legs) : '') : `${q.legs} von ${legs(c.legs)}`), tipp = (i) => { const q = S.players[i]; return `data-a="visit:${q.last && mineAt(c.players[i]) ? q.last.i : -1}"`; };
+    const eine = (i, seite) => {
+      const q = S.players[i], o = c.players[i], on = i === S.turn, bot = Bot.ok(o.bot);
+      return `<button class="n-ta ${seite} ${on ? 'w' : ''} ${bot ? 'mitbild' : ''} ${off(o) ? 'off' : ''}" ${tipp(i)} ${on ? 'aria-current="true"' : ''}><span class="n-h">${off(o) ? 'getrennt' : viele ? stand(q) : on ? 'Am Wurf' : 'Danach'}</span><span class="n-in"><span class="n-name" style="--n:${Math.max(5, o.name.length + (bot ? 2 : 0))}">${bot ? Bilder.rund(Bilder.look(o, i)) : ''}<span>${esc(o.name)}</span></span><span class="n-num ${on ? '' : 'ruhig'}">${on ? rest : zahl(q.rest)}</span><span class="n-fuss"><small>Average</small><b>${num(q.avg)}</b></span></span></button>`;
+    };
+    const andere = Array.from({ length: n - 1 }, (_, k) => (S.turn + 1 + k) % n), gr = n < 5;
+    const reihe = (i) => { const q = S.players[i], o = c.players[i]; return `<button ${tipp(i)} class="${off(o) ? 'off' : ''}"><span>${esc(o.name)}${gr ? `<small>${off(o) ? 'getrennt' : `${viele ? stand(q).replace(/ von \d+/, '').replace(/^1 Legs/, '1 Leg') + ', ' : ''}Ø ${num(q.avg)}`}</small>` : ''}</span><b>${q.rest}</b></button>`; };
+    const re = n === 2 ? eine(1, 're') : n > 2 ? `<section class="n-ta re"><h2>${n - 1} weitere</h2><div class="n-reihen ${gr ? 'gross' : ''}">${andere.map(reihe).join('')}</div></section>`
+      : tafel('re', 0, 'Deine Zahlen', 'Höchste', zahl(S.players[0].high), 'Checkout', S.players[0].tries ? `${S.players[0].hits}/${S.players[0].tries}` : '–');
+    const summe = v.bust ? 0 : v.sum;
+    return quer({ top, disc, li: eine(n === 2 ? 0 : S.turn, 'li'), re, statt: wait, wurf: wurf(list, way), weiter: weiter(list),
+      info: `<div class="n-info"><div class="n-wert"><small>Aufnahme</small><b class="${summe >= 100 ? 'ton' : ''}">${summe}</b></div>${past ? `<div class="n-zul"><small>Zuletzt</small><div>${past}</div></div>` : ''}</div>` });
   }
 
   function gameView() {
     if (drill()) return drillView();
+    if (game.mode === 'free') return freiView();
     const list = darts(), v = count(list), p = S.players[S.turn], c = game.cfg, n = c.players.length, free = game.mode === 'free', far = away();
     const sure = cur.settled && full(list, v), word = sure && v.bust ? 'Überworfen' : sure && v.win ? 'Gewonnen' : '';
     const way = (!free && !far && v.open && !v.bust && !v.win && list.length < 3 && Rules.checkout(v.rest, 3 - list.length, me().out)) || [];
@@ -698,7 +758,8 @@
     const wait = online() && O.host && far && off(me()) ? `<button class="big skip" data-a="oskip:${esc(me().pid)}">Ohne ${esc(me().name)} weiter</button>` : '';
     const disc = `<div class="disc ${livePic() ? 'live' : ''}">${livePic() ? `<img alt="Live-Bild der Scheibe von ${esc(me().name)}" src="${O.pic.b}">` : Disc.svg({ darts: spots(list), goal: way, bot: far, fit: !free || wide.matches ? 'xMidYMid meet' : 'xMaxYMin meet' })}<div class="flash" hidden></div></div>`;
     const rest = word ? `<b class="word">${word}</b>` : `<b data-v="${big}" data-l="${Math.max(2, big.length)}">${big}</b>`;
-    if (!o && !free) return tvView({ top, pull, disc, rest, sum, off, p, darts: wait || chips(list, way), past: past(p, me()) });
+    if (!o && wide.matches) return breitView({ top, disc: scheibe({ darts: spots(list), goal: way, bot: far }), rest, list, way, off, past: past(p, me()), wait });
+    if (!o) return tvView({ top, pull, disc, rest, sum, off, p, darts: wait || chips(list, way), past: past(p, me()) });
     const now = `<div class="now ${far ? 'far' : ''}"><button class="who" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !far && !free ? '' : 'disabled'}><span>${free ? 'Einfach werfen' : esc(me().name)}</span>${pips(p)}${o && wer(S.turn).nick ? `<em>${wer(S.turn).nick}</em>` : ''}<small>${off(me()) ? 'getrennt' : 'Average ' + num(p.avg)}</small></button>${fig(S.turn)}
       <div class="num">${rest}${sum}</div><div class="more">${p.log && p.log.length && !free ? `<div class="past"><small>Zuletzt</small>${past(p, me())}</div>` : ''}${facts(p)}</div></div>`;
     // Am Spielort steht unten der Gegner, beim freien Werfen die letzten Aufnahmen
@@ -719,7 +780,7 @@
     const feld = (t, k) => { const [z, w] = t.split(' '); return `<span class="lg">${z}<i> ${w}</i><u aria-hidden="true"> ${k}</u></span>`; }; // u = Kürzel, wenn es ganz eng ist
     const row = (i) => {
       const q = S.players[i], o = c.players[i], on = i === S.turn;
-      return `<button class="sp ${on ? 'on' : ''} ${off(o) ? 'off' : ''}" data-a="visit:${q.last && mineAt(o) ? q.last.i : -1}" ${on ? 'aria-current="true"' : ''}><span class="nm"><b>${esc(o.name)}</b><small>${off(o) ? 'getrennt' : `${on ? '<i>Average</i><u>Ø</u>' : 'Ø'} ${num(q.avg)}`}</small></span>${S2 || L2 ? `<span class="st">${S2 ? feld(sets(q.sets), 'S') : ''}${L2 ? feld(legs(q.legs), 'L') : ''}</span>` : ''}<span class="${on ? 'num' : 'rest'}">${on ? rest : `<b>${q.rest}</b>`}</span></button>`;
+      return `<button class="sp ${on ? 'on' : ''} ${off(o) ? 'off' : ''}" data-a="visit:${q.last && mineAt(o) ? q.last.i : -1}" ${on ? 'aria-current="true"' : ''}><span class="nm ${Bot.ok(o.bot) ? 'mit' : ''}">${Bot.ok(o.bot) ? Bilder.rund(Bilder.look(o, i)) : ''}<b>${esc(o.name)}</b><small>${off(o) ? 'getrennt' : `${on ? '<i>Average</i><u>Ø</u>' : 'Ø'} ${num(q.avg)}`}</small></span>${S2 || L2 ? `<span class="st">${S2 ? feld(sets(q.sets), 'S') : ''}${L2 ? feld(legs(q.legs), 'L') : ''}</span>` : ''}<span class="${on ? 'num' : 'rest'}">${on ? rest : `<b>${q.rest}</b>`}</span></button>`;
     };
     const [a, b] = S.players, stand = zwei ? `<div class="stand" aria-hidden="true">${S2 || L2 ? `<b>${L2 ? `${a.legs} : ${b.legs}` : `${a.sets} : ${b.sets}`}</b><small>${S2 && L2 ? `Sätze ${a.sets} : ${b.sets}` : `${S2 ? 'Sätze' : 'Legs'}, bis ${S2 ? c.sets : c.legs}`}</small>` : '<small>Ein Leg</small>'}</div>` : '';
     return `<div class="scr game tv ${zwei ? 'zwei' : n > 6 ? 'voll' : n > 4 ? 'mehr' : ''} l${S2 + L2}">${bar(top, null, pull)}${LICHT}${disc}
@@ -731,13 +792,13 @@
   let view = {}, roll = 0, final = null;
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   function liven() {
-    const el = app.querySelector('.num b'), v = Number(el.dataset.v), turnKey = game.visits.length, had = view.keys || [], same = view.turn === turnKey;
+    const el = app.querySelector('.num b,.n-num:not(.ruhig) b'), v = Number(el.dataset.v), turnKey = game.visits.length, had = view.keys || [], same = view.turn === turnKey;
     const now = [...app.querySelectorAll('.dart')];
     cancelAnimationFrame(roll);
     if (!still.matches) {
       for (const d of now) if (!same || !had.includes(d.dataset.k)) d.animate([{ transform: 'translate(10px,70px) scale(1.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
-      if (!same && view.turn !== undefined) { const q = app.querySelector('.now,.sp.on'), in1 = getComputedStyle(q).display === 'contents' ? q.querySelectorAll('.who,.num') : [q]; for (const el of in1) el.animate([{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); const o = app.querySelector('.duel .cards'); if (o) o.animate([{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
-      const e = app.querySelector('.sum'); if (e && same && now.length > had.length) e.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      if (!same && view.turn !== undefined) { const q = app.querySelector('.now,.sp.on,.n-weiss,.n-ta.w'), in1 = getComputedStyle(q).display === 'contents' ? q.querySelectorAll('.who,.num') : [q]; for (const el of in1) el.animate([{ transform: 'translateX(-28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); const o = app.querySelector('.duel .cards'); if (o) o.animate([{ transform: 'translateX(28px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
+      const e = app.querySelector('.sum,.n-wert b'); if (e && same && now.length > had.length) e.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
       if (same && el.dataset.v && view.v !== undefined && view.v !== v) {
         const from = view.v, t0 = performance.now();
         const tick = (t) => {
@@ -806,19 +867,18 @@
   }
   moment.addEventListener('click', hush);
 
+  // Ergebnis ohne Gegner: Pokal oder Scheibe auf der weißen Säule, daneben die Werte
+  const einzel = ({ titel, name, wert, einheit, werte, pokal, fest }) => `<div class="scr n-erg">${game.done && S.winner !== null ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back') : ''}${Bilder.licht(wide.matches ? 27 : 50)}${fest ? SCHNIPSEL : ''}
+      <h1>${titel}<small>${name}</small></h1><div class="n-saeule">${pokal ? Bilder.pokal() : Disc.svg({ darts: final && final.p ? [{ ...final, k: 'e' }] : [], nums: false })}<div><strong data-l="${String(wert).length}">${String(wert).replace('-', '−')}</strong><span>${einheit}</span></div></div>
+      <section class="n-werte"><dl>${werte.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><footer class="n-knopf"><button data-a="rematch">Nochmal spielen</button><button data-a="home">Fertig</button></footer></section></div>`;
   function drillEnd() {
-    const p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], all = S.winner !== null, best = R[Train.key(d)];
-    const share = (a, b) => (b ? Math.round((100 * a) / b) + ' %' : '–');
-    const rows = { uhr: [['Geschafft', `${Math.min(21, p.at)} von 21`], ['Trefferquote', share(p.hits, p.darts)]], bob: [['Doppelquote', share(p.hits, p.darts)], ['Gekommen bis', Train.target(d, Math.max(0, p.at - 1))]],
-      finish: [['Checkout-Quote', p.tries ? share(p.hits, p.tries) : '–']], score: [['Average', num(p.avg)], ['Höchste', p.high]] }[k];
-    rows.push(['Rekord', best == null ? '–' : amount(k, best)]);
-    const f = all && final && final.p, [x, y] = f || [0, 0];
-    return `<div class="scr end">${btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back')}
-      <div class="shot">${Disc.svg({ darts: f ? [{ ...final, k: 'e' }] : [], nums: false, view: `${x - 80} ${y - 70} 160 160`, fit: 'xMidYMid slice' })}</div>
-      <section><h1 class="t1">${game.beat ? 'Neuer Rekord' : !all ? 'Beendet' : k === 'bob' && p.total < 0 ? 'Unter null' : 'Fertig'}</h1><p class="sub">${t.name}${t.opts ? ', ' + t.opts.find(([v]) => v === d.v)[1] : ''}</p>
-      <div class="res one">${String(k === 'uhr' ? p.darts : p.total).replace('-', '−')} <small>${k === 'finish' ? 'von 10' : amount(k, k === 'uhr' ? p.darts : p.total).split(' ')[1]}</small></div>
-      <div class="rows">${rows.map(([a, b]) => `<div class="r"><span>${a}</span><i></i><div><b>${b}</b></div></div>`).join('')}</div>
-      <footer><button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button></footer></section></div>`;
+    const p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], all = S.winner !== null, best = R[Train.key(d)], unter0 = k === 'bob' && p.total < 0;
+    const share = (a, b) => (b ? Math.round((100 * a) / b) + ' %' : '–'), was = game.beat && game.beat.was;
+    const rekord = game.beat ? ['Bisheriger Rekord', was == null ? 'Noch keiner' : amount(k, was)] : ['Rekord', best == null ? '–' : amount(k, best)];
+    const werte = { uhr: [['Trefferquote', share(p.hits, p.darts)], rekord, ['Treffer', `${Math.min(21, p.at)} von 21`]], bob: [['Doppelquote', share(p.hits, p.darts)], rekord, ['Gekommen bis', Train.target(d, Math.max(0, p.at - 1))]],
+      finish: [['Checkout-Quote', p.tries ? share(p.hits, p.tries) : '–'], rekord, ['Geworfen', amount('uhr', p.darts)]], score: [['Average', num(p.avg)], rekord, ['Höchste Aufnahme', p.high]] }[k];
+    const n = k === 'uhr' ? p.darts : p.total;
+    return einzel({ titel: game.beat ? 'Neuer Rekord' : !all ? 'Beendet' : unter0 ? 'Unter null' : 'Geschafft', name: t.name + (t.opts ? ', ' + t.opts.find(([v]) => v === d.v)[1] : ''), wert: n, einheit: k === 'finish' ? 'von 10' : amount(k, n).split(' ')[1], werte, pokal: all && !unter0, fest: !!game.beat });
   }
 
   function ergebnis({ order, foot, w, on, note }) {
@@ -837,6 +897,7 @@
 
   function endView() {
     if (drill()) return drillEnd();
+    if (game.mode === 'free') { const p = S.players[0]; return einzel({ titel: 'Fertig', name: 'Einfach werfen', wert: num(p.avg), einheit: 'Average', werte: [['Höchste Aufnahme', p.high], ['Aufnahmen', p.n], ['Aufnahmen ab 100', p.ton]], pokal: false }); }
     const free = game.mode === 'free', c = game.cfg;
     const order = stand(S.winner);
     const w = S.winner !== null && c.players[S.winner].name, p = S.players[0];
@@ -1000,10 +1061,11 @@
     free: () => start({ mode: 'free', cfg: { legs: 1, sets: 1, players: [{ name: 'Du', free: true, start: 0, in: 'single', out: 'single' }] } }),
     drill: openDrill,
     startdrill: (k) => { close(); start({ mode: 'train', cfg: Train.make(k, P.train[k]) }); },
-    bot: (d) => { P.solo.bot += Number(d); keepP(); render(); },
+    bot: (d) => { P.solo.wer = Math.min(Bot.BOTS.length - 1, Math.max(0, P.solo.wer + Number(d))); keepP(); render(); },
+    wahl: (i) => { P.solo.wer = Number(i); keepP(); go('solo'); },
     startbot: () => {
-      const { start: s, in: i, out, legs: l, sets: t, first, bot } = P.solo, r = { start: s, in: i, out };
-      const two = [{ name: 'Du', ...r }, { name: 'Bot', ...r, bot }];
+      const { start: s, in: i, out, legs: l, sets: t, first, wer } = P.solo, r = { start: s, in: i, out };
+      const two = [{ name: 'Du', ...r }, { name: Bot.BOTS[wer].name, ...r, bot: Bot.neu(wer) }];
       if (first === 'bot' || (first === 'zufall' && Math.random() < 0.5)) two.reverse();
       start({ mode: 'x01', cfg: { legs: l, sets: t, players: two } });
     },
@@ -1037,7 +1099,7 @@
     rematch: () => {
       if (drill()) return start({ mode: 'train', cfg: Train.make(drill().kind, drill().v) });
       const c = game.cfg, n = c.players.length;
-      start({ mode: game.mode, cfg: { ...c, players: c.players.map((_, i) => c.players[(i + 1) % n]) } }); // der Nächste beginnt
+      start({ mode: game.mode, cfg: { ...c, players: c.players.map((_, i) => c.players[(i + 1) % n]).map((p) => (Bot.ok(p.bot) ? { ...p, bot: Bot.neu(p.bot.wer) } : p)) } }); // der Nächste beginnt
     },
     next, undo,
     dart: (i) => fixCurrent(Number(i)),

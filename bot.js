@@ -1,13 +1,11 @@
 // Die Bots: zielen wie ein Mensch und streuen um das Ziel. s = Streuung in mm, passend zum Average eingestellt.
 (function (root) {
   const B = root.Board || require('./board.js'), R = root.Rules || require('./rules.js');
-  const BOTS = [
-    { avg: 30, name: 'Anfänger', s: 31.5 },
-    { avg: 45, name: 'Hobby', s: 20 },
-    { avg: 60, name: 'Verein', s: 14.9 },
-    { avg: 75, name: 'Liga', s: 11.4 },
-    { avg: 95, name: 'Profi', s: 8.3 },
-  ];
+  // Acht Bots mit Namen. Jeder spielt immer in seinem Bereich, lo bis hi ist der Average
+  const BOTS = [['Fiete', 'Einsteiger'], ['Frieda', 'Anfänger'], ['Bruno', 'Hobby'], ['Nele', 'Kneipe'], ['Mats', 'Verein'], ['Greta', 'Liga'], ['Anton', 'Halbprofi'], ['Stella', 'Profi']]
+    .map(([name, wort], i) => ({ name, wort, lo: 20 + 10 * i, hi: 30 + 10 * i }));
+  // Die fünf Bots von früher: Streuung für angefangene Spiele, und welcher neue Bot ihnen entspricht
+  const ALT = [31.5, 20, 14.9, 11.4, 8.3], WIRD = [1, 2, 4, 5, 7];
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 
   // Worauf der Bot mit noch n Darts in der Hand zielt
@@ -50,6 +48,23 @@
     return out;
   }
 
-  root.Bot = { BOTS, turn, aim, spread };
+  // Ein Bot für ein Spiel: ziel = Average, auf den er heute kommt, mit etwas Abstand zu den Rändern seines Bereichs
+  const neu = (wer) => { const { lo, hi } = BOTS[wer]; return { wer, ziel: +(lo + (hi - lo) * (0.35 + 0.45 * Math.random())).toFixed(1) }; };
+  const ok = (b) => !!b && typeof b === 'object' && !!BOTS[b.wer] && b.ziel > 0;
+  // Aufnahme eines Bots mit Namen: Liegt er unter seinem Ziel, wirft er etwas genauer, sonst etwas lockerer.
+  // Ab der zweiten Aufnahme zählt von zwei oder drei möglichen Aufnahmen die, die am besten zu seinem Bereich passt.
+  function wurf(p, rule, b, pos) {
+    const d = p.darts, avg = d ? (3 * p.pts) / d : b.ziel, s = spread(Math.max(13, Math.min(112, b.ziel + (b.ziel - avg) * Math.min(1.5, d / 12))));
+    const eine = () => {
+      const at = [], l = turn(p, rule, s, at), v = R.visit(p, rule, l), n = v.win || v.bust ? v.used : 3;
+      return { at, l, weg: Math.abs((3 * (p.pts + v.sum)) / (d + n) - b.ziel) };
+    };
+    let a = eine();
+    for (let i = d < 3 ? 0 : d < 9 ? 1 : 2; i; i--) { const c = eine(); if (c.weg < a.weg) a = c; }
+    if (pos) pos.push(...a.at);
+    return a.l;
+  }
+
+  root.Bot = { BOTS, ALT, WIRD, neu, ok, wurf, turn, aim, spread };
   if (typeof module !== 'undefined') module.exports = root.Bot;
 })(typeof self !== 'undefined' ? self : globalThis);
