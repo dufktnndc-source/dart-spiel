@@ -142,11 +142,40 @@
     // ---------- Heute ----------
     function heute() {
       const k = K(), m = C.match(k), t = turnier(k), run = X.KG && X.KG.visits.length > 0, p = platz(k);
-      return `<section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i>${btn('go:karrieren', 'Zurück zu deinen Karrieren', I.back, 'k-zur')}${zahnrad()}${schild(t)}
-          <div class="k-paar"><button data-a="kchar" aria-label="Deinen Charakter ändern">${B.figur(ich())}</button><button data-a="kperson:${m.id}" aria-label="${esc(m.p.n)} ansehen">${B.figur(m.p.look)}</button></div></section>
+      const paar = `<div class="k-paar"><button data-a="kchar" aria-label="Deinen Charakter ändern">${B.figur(ich())}</button><button data-a="kperson:${m.id}" aria-label="${esc(m.p.n)} ansehen">${B.figur(m.p.look)}</button></div>`;
+      if (X.wide.matches) return plakat(k, m, t, run, p, paar);
+      return `<section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i>${btn('go:karrieren', 'Zurück zu deinen Karrieren', I.back, 'k-zur')}${zahnrad()}${schild(t)}${paar}</section>
         <p class="k-namen"><b>${esc(k.name)}</b> gegen <b>${vorname(m.p.n)}</b></p>
         ${leiste(t)}
         <div class="k-tun"><button class="k-los" data-a="kvs"><span>${run ? 'Weiterspielen' : 'Zum Spiel'}<small>gegen ${esc(m.p.n)}</small></span>${pfeil}</button>${feld('kziel', 'Dein Ziel', ziel(k))}${feld('kliste', p[0], p[1])}</div>`;
+    }
+    // Quer: Turnier als Plakat über den ganzen Bildschirm, darunter drei Knöpfe
+    function plakat(k, m, t, run, p, paar) {
+      const n = t.l.length, wo = t.art === 'einzel' ? 'Ein Spiel' : t.art === 'liga' ? `${t.i} von ${n} gespielt` : `Runde ${t.i + 1} von ${n}`;
+      return `<section class="k-buehne">${Orte.szene(t.o, false)}<i class="k-saum"></i>${zahnrad()}<header class="k-titel" style="--n:${t.n.length};--rl:${t.r.length}"><small>${esc(t.u)}</small><h1><b>${esc(t.n)}</b> <span>${esc(t.r)}</span></h1></header>${paar}</section>
+        <div class="k-drei"><button data-a="kverlauf"><span><b>Turnierverlauf</b><small>${wo}</small></span>${t.art === 'ko' ? astwerk(n, t.i) : ''}</button><button class="k-los" data-a="kvs"><span>${run ? 'Weiterspielen' : 'Nächstes Spiel'}<small>gegen ${esc(m.p.n)}</small></span>${pfeil}</button><button data-a="kliste"><span><b>Standings</b><small>${p[0]}<br>${p[1]}</small></span>${TREPPE}</button></div>`;
+    }
+    // Kleiner Turnierbaum: höchstens vier Runden, dein Weg ist farbig
+    function astwerk(n, i) {
+      const c = Math.min(4, n), at = i - Math.max(0, Math.min(i - 1, n - c)), dx = 72 / (c - 1); let grau = '', gold = '', p = '';
+      for (let r = 0; r < c; r++) for (let j = 0, z = 2 ** (c - 1 - r), h = 68 / z; j < z; j++) {
+        const x0 = 4 + dx * r, y = h * (j + .5), du = !j && r <= at;
+        if (r < c - 1) { const d = `M${x0} ${y}h${dx * .55}V${h * 2 * ((j >> 1) + .5)}H${x0 + dx}`; if (!j && r < at) gold += d; else grau += d; }
+        p += `<circle cx="${x0}" cy="${y}" r="${r === c - 1 ? 6 : 3.6}" ${du ? 'fill="var(--a)"' : 'fill="#fff" opacity=".5"'}/>`;
+      }
+      return `<svg class="k-ast" viewBox="0 0 84 68" aria-hidden="true"><path d="${grau}" stroke="#fff" stroke-width="2" opacity=".35"/><path d="${gold}" stroke="var(--a)" stroke-width="3.500"/>${p}</svg>`;
+    }
+    const TREPPE = `<svg class="k-ast" viewBox="0 0 92 68" aria-hidden="true">${[[1, 42, 2, .75], [32, 63, 1, 1], [63, 30, 3, .5]].map(([a, h, z, o]) => `<rect x="${a}" y="${68 - h}" width="28" height="${h}" rx="4" fill="${z === 1 ? 'var(--a)' : '#fff'}" opacity="${o}"/><text x="${a + 14}" y="${84 - h}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--p2)">${z}</text>`).join('')}</svg>`;
+    // Turnierverlauf: oben dein Ziel, darunter Turnierbaum, Spieltage oder dein Weg
+    const zielZeile = () => `<p class="k-zielz"><small>Dein Ziel</small><b>${esc(ziel(K()))}</b></p>`;
+    function openVerlauf() {
+      const k = K(), ev = k.ev;
+      if (ev.type === 'ko') return openTree(false, zielZeile());
+      const t = turnier(k);
+      auf({ draw: () => `<div class="in">${X.X}<h2>${esc(t.n)}</h2>${zielZeile()}${ev.type === 'liga' ? `<ol class="k-tage">${ev.days.map((d, i) => {
+        const [a, b] = d.find((g) => g.includes('ich')), geg = a === 'ich' ? b : a, g = i < ev.r && ev.rounds[i].find((z) => z.a === 'ich' || z.b === 'ich');
+        const s = g && (g.a === 'ich' ? [g.sa, g.sb] : [g.sb, g.sa]), sieg = g && (C.winner(g) ? g.a : g.b) === 'ich';
+        return `<li class="${g ? (sieg ? 'ok' : 'aus') : i === ev.r ? 'nun' : ''}"><i>${i + 1}</i><span>${esc(C.person(k, geg).n)}</span><b>${g ? `${s[0]}:${s[1]} ${sieg ? 'Sieg' : 'verloren'}` : i === ev.r ? 'heute' : 'offen'}</b></li>`; }).join('')}</ol>` : `<p>${esc(t.r)}</p>${way()}`}<button class="big" data-a="close">Fertig</button></div>` });
     }
     const openZiel = () => auf({ draw: () => `<div class="in">${X.X}<h2>Dein Ziel</h2><p>${esc(aim())}.</p>${way()}<button class="big" data-a="close">Fertig</button></div>` });
 
@@ -458,7 +487,7 @@
       auf({ draw: () => `<div class="in persona">${X.X}<div class="portrait">${B.face(p.look)}</div><h2>${esc(p.n)}</h2><p class="sub">${[nickOf(p), p.nat, rankOr(id).startsWith('Platz') ? rankOr(id) : ''].filter(Boolean).join(', ')}</p>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="facts2"><div><small>Stärke</small>${skillBar(p.w)}</div><div><small>Direkter Vergleich</small><b>${h ? `${h[0]}:${h[1]}` : 'Noch kein Spiel'}</b></div></div><ul><li class="plus">${t.plus}</li><li class="minus">${t.minus}</li></ul><button class="big" data-a="close">Fertig</button></div>` });
     }
     const tafel8 = (ev) => `<table class="tab"><thead><tr><th></th><th>Name</th><th>Sp.</th><th>Legs</th><th>Pkt.</th></tr></thead><tbody>${C.standings(K(), { ids: ev.ids, rounds: ev.rounds }).map((x, i) => `<tr class="${x.id === 'ich' ? 'ich' : ''} ${i === 1 ? 'cut' : ''}"><td>${i + 1}</td><td>${esc(C.person(K(), x.id).n)}</td><td>${x.sp}</td><td>${x.la}:${x.lb}</td><td><b>${x.p}</b></td></tr>`).join('')}</tbody></table><p class="sub">Die ersten zwei steigen direkt auf.</p>`;
-    function openTree(last) {
+    function openTree(last, oben = '') {
       const k = K(), ev = last ? k.last : k.ev;
       if (!ev || ev.type === 'einzel') return;
       if (ev.type === 'liga') return auf({ draw: () => `<div class="in">${X.X}<h2>Kreisliga Nord</h2>${ev.rounds.length ? tafel8(ev) : '<p>Die Tabelle beginnt nach dem ersten Spieltag.</p>'}<button class="big" data-a="close">Fertig</button></div>` });
@@ -468,7 +497,7 @@
       auf({
         draw: () => {
           const ms = at < ev.rounds.length ? ev.rounds[at] : Array.from({ length: ev.cur.length / 2 }, (_, i) => ({ a: ev.cur[2 * i], b: ev.cur[2 * i + 1] }));
-          return `<div class="in">${X.X}<h2>${esc(ev.name)}</h2><div class="seg runden">${Array.from({ length: n }, (_, i) => `<button data-a="runde:${i}" aria-pressed="${i === at}">${name(i)}</button>`).join('')}</div><div class="baum">${ms.map((g) => { const done = g.sa != null, aw = done && C.winner(g); return `<div class="${g.a === 'ich' || g.b === 'ich' ? 'ich' : ''}"><span class="${done && !aw ? 'raus' : ''}">${esc(N(g.a))}</span><b>${done ? `${g.sa}:${g.sb}` : 'gegen'}</b><span class="${done && aw ? 'raus' : ''}">${esc(N(g.b))}</span></div>`; }).join('')}</div><button class="big" data-a="close">Fertig</button></div>`;
+          return `<div class="in">${X.X}<h2>${esc(ev.name)}</h2>${oben}<div class="seg runden">${Array.from({ length: n }, (_, i) => `<button data-a="runde:${i}" aria-pressed="${i === at}">${name(i)}</button>`).join('')}</div><div class="baum">${ms.map((g) => { const done = g.sa != null, aw = done && C.winner(g); return `<div class="${g.a === 'ich' || g.b === 'ich' ? 'ich' : ''}"><span class="${done && !aw ? 'raus' : ''}">${esc(N(g.a))}</span><b>${done ? `${g.sa}:${g.sb}` : 'gegen'}</b><span class="${done && aw ? 'raus' : ''}">${esc(N(g.b))}</span></div>`; }).join('')}</div><button class="big" data-a="close">Fertig</button></div>`;
         },
         act: ([a, i]) => { if (a === 'runde') { at = Number(i); X.redraw(); } },
       });
@@ -521,7 +550,7 @@
         kmehr: (i) => openMehr(karrieren()[i]),
         kneue: () => { if (karrieren().length < Karrieren.MAX) begin(); },
         kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(karrieren().length ? 'karrieren' : 'home'); },
-        kzur: zurueck, kziel: openZiel, kgegner: openAlle, kpunkte: openPunkte, kganz: openBericht,
+        kzur: zurueck, kziel: openZiel, kverlauf: openVerlauf, kgegner: openAlle, kpunkte: openPunkte, kganz: openBericht,
         kliste: () => { sub = { k: 'liste' }; X.render(); oben(); },
         ksub: (k) => { sub = { k }; X.render(); oben(); },
         kstock: (i) => { fahrt = null; if (X.wide.matches) { etg = Number(i); X.render(); const l = app.querySelector('.k-story'); if (l) l.scrollTop = 0; } else { sub = { k: 'stock', i: Number(i) }; X.render(); oben(); } },
