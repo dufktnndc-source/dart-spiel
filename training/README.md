@@ -1,6 +1,6 @@
 # Training
 
-So ist `model/darts.onnx` entstanden: Ausgangspunkt sind die Gewichte `weights.pt` aus [Dart Sense](https://github.com/bnww/dart-sense) von Ben Willshaw. Sie wurden mit 43 eigenen Fotos nachtrainiert.
+So ist `model/darts.onnx` entstanden: Ausgangspunkt sind die Gewichte `weights.pt` aus [Dart Sense](https://github.com/bnww/dart-sense) von Ben Willshaw. Sie wurden erst mit 43 eigenen Fotos nachtrainiert, danach in einer zweiten Runde mit 390 (Modell `n390`). Dafür wurden die Gewichte der ersten und zweiten Runde im Verhältnis 1 : 3 gemittelt.
 
 1. `reg.py`: richtet alle Fotos auf ein Referenzfoto aus
 2. `labels.py`: Lage der Dartspitzen im Referenzfoto

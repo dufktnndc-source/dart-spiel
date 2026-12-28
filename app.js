@@ -454,10 +454,22 @@
     if (cur.rid && cur.rid !== rid) {
       if (cur.cid === cid) { pulled(); if (game.done || away()) return; } else { cur.cam = []; cur.ov = {}; }
     }
-    cur.rid = rid; cur.cid = cid; cur.cam = C.darts;
+    cur.rid = rid; cur.cid = cid; cur.cam = seen(C.darts);
     empty = false;
     if (!cur.t0) cur.t0 = Date.now();
     changed();
+  }
+
+  // Streicht die Kamera einen Dart wieder, bleibt eine Korrektur dazu trotzdem gültig.
+  // Taucht an derselben Stelle ein neuer auf, ist es derselbe Dart.
+  function seen(now) {
+    const off = cur.cam.filter((d) => d.i in cur.ov && !now.some((n) => n.i === d.i));
+    const left = off.filter((o) => {
+      const n = o.p && now.find((d) => !(d.i in cur.ov) && d.p && Math.hypot(d.p[0] - o.p[0], d.p[1] - o.p[1]) < 9);
+      if (n) cur.ov[n.i] = cur.ov[o.i];
+      return !n;
+    });
+    return left.length ? [...now, ...left] : now;
   }
 
   function pulled() {

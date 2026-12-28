@@ -154,6 +154,43 @@
     return out;
   }
 
+  // Ort der Kamera vor der Scheibe in mm: [x, y, Abstand]. inv = mm -> Bild, W/H = Bildgröße.
+  function camera(inv, W, H) {
+    if (!inv || !W || !H) return null;
+    const m = [0, 1, 2].map((c) => [inv[c] - (W / 2) * inv[6 + c], inv[3 + c] - (H / 2) * inv[6 + c], inv[6 + c]]);
+    const [a, b, t] = m, big = Math.max(W, H);
+    // Brennweite: üblich für die Hauptkamera, bei schrägem Blick aus der Scheibe selbst berechnet
+    let f = 0.74 * big;
+    const d = a[2] ** 2 - b[2] ** 2, q = -((a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2) / d);
+    if (Number.isFinite(q) && q > (0.3 * big) ** 2 && q < (1.6 * big) ** 2) f = Math.sqrt(q);
+    const k = (v) => [v[0] / f, v[1] / f, v[2]], len = (v) => Math.hypot(...v), dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    let r1 = k(a), r2 = k(b), r3 = k(t);
+    const s = ((len(r1) + len(r2)) / 2) * (r3[2] < 0 ? -1 : 1);
+    [r1, r2, r3] = [r1, r2, r3].map((v) => v.map((x) => x / s));
+    const n = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]];
+    const c = [-dot(r1, r3), -dot(r2, r3), Math.abs(dot(n, r3))];
+    return c.every(Number.isFinite) && c[2] > 150 && c[2] < 6000 ? c : null;
+  }
+
+  // Liegt q im Bild auf Schaft oder Flight des Darts mit der Spitze p? Der Dart steht aus der Scheibe heraus,
+  // im Bild zeigt er deshalb immer von der Kamera weg.
+  function onShaft(cam, p, q, from = 9, wide = 0.42) {
+    if (!cam) return false;
+    const ux = p[0] - cam[0], uy = p[1] - cam[1], l = Math.hypot(ux, uy), vx = q[0] - p[0], vy = q[1] - p[1], e = Math.hypot(vx, vy);
+    const end = (l * 165) / Math.max(60, cam[2] - 165) + 12;
+    if (e < from || e > end || l < 60) return false;
+    const along = (vx * ux + vy * uy) / l, side = Math.abs(vx * uy - vy * ux) / l;
+    return along > 0 && side < wide * along + 6;
+  }
+
+  // Ein Bild: schwächere Treffer auf Schaft oder Flight eines deutlich sichereren Darts sind kein eigener Dart
+  function single(darts, cam, weak = 0.4, from = 45) {
+    const out = [];
+    for (const d of [...darts].sort((a, b) => b.p - a.p))
+      if (!out.some((k) => d.p < weak * k.p && onShaft(cam, k.mm, d.mm, from))) out.push(d);
+    return out;
+  }
+
   // Merkt sich die letzten fünf Bilder und liefert die höchstens drei Darts, die am sichersten belegt sind.
   // Gewicht einer Stelle = Summe der Sicherheiten über alle Bilder.
   class Tracker {
@@ -188,9 +225,11 @@
   // Die Aufnahme: ein bestätigter Dart bleibt gezählt, auch wenn ihn ein späterer verdeckt,
   // bis die Scheibe mehrere Bilder lang leer ist.
   class Round {
-    constructor() { this.track = new Tracker(); this.darts = []; this.empty = 0; this.since = 0; }
+    constructor() { this.track = new Tracker(); this.darts = []; this.empty = 0; this.since = 0; this.cam = null; }
     // darts = Treffer in diesem Bild (mm), any = irgendein Dart zu sehen, auch unsicher; now in ms
-    push(darts, any, slow, now) {
+    push(darts, any, slow, now, cam) {
+      if (cam !== undefined) this.cam = cam;
+      darts = single(darts, this.cam);
       if (any) this.empty = 0;
       else if (!this.empty++) this.since = now;
       if (this.empty >= 4 && now - this.since > 1500) { this.darts = []; this.track.clear(); return this.darts; }
@@ -211,22 +250,36 @@
         k.seen = true;
         const w = d.p / (k.sure + d.p); // gleitendes Mittel, je sicherer desto träger
         k.mm = [k.mm[0] * (1 - w) + d.mm[0] * w, k.mm[1] * (1 - w) + d.mm[1] * w];
-        k.sure = Math.min(5, k.sure + d.p);
+        k.sure = Math.min(5, k.sure + d.p); k.hits++;
       }
-      for (const d of seen) if (!used.has(d)) this.darts.push({ mm: d.mm, sure: d.p, seen: true });
+      for (const d of seen) if (!used.has(d)) this.darts.push({ mm: d.mm, sure: d.p, seen: true, hits: 1, bare: 0 });
+      this.weed(now, slow);
       // Nie mehr als drei: der am schlechtesten belegte fällt weg, zuerst einer, der gerade nicht zu sehen ist
       while (this.darts.length > 3) {
-        const rank = (k) => k.sure + (k.seen ? 1 : 0);
+        const rank = (k) => k.sure + (k.seen ? 1 : 0) - k.bare;
         const worst = this.darts.reduce((a, b) => (rank(b) < rank(a) ? b : a));
         this.darts = this.darts.filter((k) => k !== worst);
       }
       return this.darts;
+    }
+    // Ein falscher Dart verschwindet wieder: kaum belegt und länger frei, also ohne dass einer davor steckt, nicht zu sehen.
+    // Was einmal gut zu sehen war, bleibt immer gezählt.
+    weed(now, slow) {
+      if (!this.darts.some((k) => k.seen)) return; // wohl gerade eine Hand davor
+      for (const k of this.darts) {
+        if (k.seen) k.bare = 0;
+        else if (k.hits <= 8 && k.sure <= 3 && !this.covered(k) && !k.bare++) k.gone = now;
+      }
+      this.darts = this.darts.filter((k) => k.bare < (slow ? 3 : 6) || now - k.gone < 2500);
+    }
+    covered(k) {
+      return this.darts.some((o) => o !== k && (onShaft(this.cam, o.mm, k.mm, 0, 0.7) || Math.hypot(o.mm[0] - k.mm[0], o.mm[1] - k.mm[1]) < 22));
     }
   }
 
   const median = (a) => { a.sort((x, y) => x - y); const n = a.length; return (a[(n - 1) >> 1] + a[n >> 1]) / 2; };
   const middle = (all) => [median(all.map((d) => d.mm[0])), median(all.map((d) => d.mm[1]))];
 
-  root.Board = { ORDER, R, DART, polar, decode, homography, apply, invert, calibrate, score, field, merge, Tracker, Round };
+  root.Board = { ORDER, R, DART, polar, decode, homography, apply, invert, calibrate, score, field, merge, camera, onShaft, single, Tracker, Round };
   if (typeof module !== 'undefined') module.exports = root.Board;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -2,15 +2,15 @@
 // {status: 'aus'|'laden'|'suchen'|'ok'|'fehler', text, pct, rid, darts: [{i, f, s}]}
 // p = Stelle auf der Scheibe in mm, rid = Nummer der Aufnahme (null = Scheibe leer), i = Nummer des Darts, s = 1: lange genug gesehen.
 (function (root) {
-  const { R, DART, polar, apply, calibrate, score, merge, Tracker, Round } = Board;
-  const SURE = 0.25, SIZE = Engine.SIZE, BYTES = 17476461; // Laufzeit + Modell, für die Prozentanzeige
+  const { R, DART, polar, apply, calibrate, score, merge, camera, Round } = Board;
+  const SURE = 0.2, SIZE = Engine.SIZE, BYTES = 17476461; // Laufzeit + Modell, für die Prozentanzeige
   const far = (a, b) => Math.hypot(a.mm[0] - b.mm[0], a.mm[1] - b.mm[1]);
 
   // Fasst Rounds zu nummerierten Aufnahmen zusammen
   class Watch {
     constructor(cid) { this.cid = cid; this.round = new Round(); this.n = 0; this.k = 0; this.rid = null; this.old = null; this.last = []; }
-    push(darts, any, slow, now) {
-      let list = this.round.push(darts, any, slow, now);
+    push(darts, any, slow, now, cam) {
+      let list = this.round.push(darts, any, slow, now, cam);
       if (list.length && !this.rid) {
         const o = this.old;
         // Kurz verdeckt statt gezogen: dieselben Darts stecken noch genau dort
@@ -273,7 +273,7 @@
           st.miss = 0;
           if (!st.box || differs(next, st.box)) { st.box = next; continue; }
           st.cal = res.cal;
-          const before = watch.rid, darts = watch.push(toBoard(res.cal, res.darts), res.darts.length > 0, slow, now);
+          const before = watch.rid, darts = watch.push(toBoard(res.cal, res.darts), res.darts.length > 0, slow, now, camera(res.cal.inv, v.W, v.H));
           if (before && before !== watch.rid) encode(before, true);
           if (watch.rid) hold(watch.rid, darts, res.cal.inv, now);
           paint(shot, st.box, st.cal, darts);

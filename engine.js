@@ -1,6 +1,6 @@
 // Lädt das Modell und rechnet ein 800x800-Bild durch. Läuft im Worker oder, falls der nicht startet, auf der Seite.
 (function (root) {
-  const SIZE = 800, MODEL = 'n43'; // MODEL steht bei jedem gesammelten Bild dabei
+  const SIZE = 800, MODEL = 'n390'; // MODEL steht bei jedem gesammelten Bild dabei
   let session, input;
 
   async function bytes(url, onBytes) {
@@ -25,7 +25,7 @@
     const add = (n) => { got += n; onProgress(got); };
     const [wasm, model] = await Promise.all([
       bytes(base + 'lib/ort-wasm-simd-threaded.wasm', add),
-      bytes(base + 'model/darts.onnx', add),
+      bytes(base + 'model/darts.onnx?m=' + MODEL, add),
     ]);
     const env = root.ort.env;
     env.logLevel = 'error';
