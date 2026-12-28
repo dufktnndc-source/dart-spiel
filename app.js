@@ -31,16 +31,42 @@
   let net = { off: false, code: '', cam: null, joined: false, wrong: '' };
   const rule = () => ({ start: 501, in: 'single', out: 'double' });
   let P = { list: [{ name: 'Du', ...rule(), f: 0 }, { name: 'Spieler 2', ...rule(), f: 1 }], match: { legs: 1, sets: 1, first: 'list' }, solo: { ...rule(), legs: 1, sets: 1, first: 'du', wer: 4 }, train: { uhr: 'all', finish: '100' }, name: '', online: { start: 501, in: 'single', out: 'double', legs: 2, sets: 1, first: 'reihe' }, live: false };
-  const people = Store.keep('spieler'), running = Store.keep('spiel'), records = Store.keep('rekorde'), stats = Store.keep('statistik'), kstate = Store.keep('karriere'), kgame = Store.keep('karrierespiel');
-  let St = Statistik.neu(), K = null, KG = null, O = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde
+  const people = Store.keep('spieler'), running = Store.keep('spiel'), records = Store.keep('rekorde'), stats = Store.keep('statistik'), kstate = Store.keep('karriere'), kgame = Store.keep('karrierespiel'), kliste = Store.keep('karrieren');
+  let St = Statistik.neu(), K = null, KG = null, O = null, KL = [], KS = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde, andere Karrieren, Schrank
   stats.get().then((v) => { if (v && Statistik.ok(v.value)) St = v.value; });
-  Promise.all([kstate.get(), kgame.get()]).then(([v, g]) => {
-    if (v && Karriere.ok(v.value)) { K = v.value; if ([Karriere.klassisch(K), Karriere.andenken(K), Karriere.siegerstuecke(K)].some(Boolean)) keepK(); dress(); }
-    if (K && g && g.value && Array.isArray(g.value.visits) && g.value.cfg && g.value.cfg.karriere === K.mid) KG = g.value;
+  Promise.all([kstate.get(), kgame.get(), kliste.get()]).then(([v, g, l]) => {
+    if (v && Karriere.ok(v.value)) { K = v.value; KG = Karrieren.spiel(g && g.value, K); }
+    ({ l: KL, s: KS } = Karrieren.lesen(l && l.value, K));
+    let neu = false;
+    if (!K && KL.length) { ({ k: K, g: KG } = KL.pop()); neu = true; kgame.set(KG); }
+    if (K && Karrieren.frisch(K)) neu = true;
+    KL.forEach((e) => Karrieren.frisch(e.k));
+    if (KL.length) Karrieren.teilen([K, ...KL.map((e) => e.k)], KS);
+    if (neu) keepK();
+    if (K) dress();
     if (['home', 'solo'].includes(screen)) render();
   });
   const dress = () => { Disc.style(K ? K.use.board : 'klassik', K ? K.use.flight : 'weiss'); document.documentElement.style.setProperty('--ziel', Disc.ziel); }; // gewählte Scheibe und Flights gelten überall
   const keepK = () => kstate.set(K);
+  const keepL = (l = KL) => kliste.set({ l, s: KS });
+  // Karriere wechseln, neu anlegen oder löschen. Erst wird die alte weggelegt, dann die andere geholt: bricht etwas ab, geht nichts verloren
+  const alleK = () => [...(K ? [{ k: K, g: KG }] : []), ...KL].sort((a, b) => (a.k.nr || 0) - (b.k.nr || 0));
+  function holeK(k, g) {
+    if (k === K) return true;
+    const alt = K ? [...KL.filter((e) => e.k !== k), { k: K, g: KG }] : KL.filter((e) => e.k !== k);
+    if (K && !keepL([...alt, ...KL.filter((e) => e.k === k)])) return false;
+    K = k; KG = g; KL = alt;
+    KS = Karrieren.teilen([K, ...KL.map((e) => e.k)], KS);
+    keepK(); kgame.set(KG); keepL(); dress();
+    return true;
+  }
+  function wegK(k) {
+    KS = Karrieren.schrank(alleK().map((e) => e.k), KS);
+    KL = KL.filter((e) => e.k !== k);
+    if (k === K) { keepL(); const e = KL.pop(); K = e ? e.k : null; KG = e ? e.g : null; keepK(); kgame.set(KG); }
+    if (K) { Karrieren.teilen([K, ...KL.map((e) => e.k)], KS); keepK(); }
+    keepL(); dress();
+  }
   let resume = null, R = {}; // R = Rekorde der Trainingsspiele
   const gotR = records.get().then((v) => {
     if (v && v.value && typeof v.value === 'object') for (const k in v.value) if (Number.isInteger(v.value[k])) R[k] = v.value[k];
@@ -182,7 +208,7 @@
   };
   // Bereiche aus eigenen Dateien. ctx = was sie von hier brauchen
   const ctx = {
-    app, esc, btn, num, I, IN, OUT, go: (s) => go(s), render: () => render(), start: (g) => start(g), open: (o) => open(o), close: () => close(), redraw: () => redraw(), keepP, keepK, dress, klein: () => klein(),
+    app, esc, btn, num, I, IN, OUT, go: (s) => go(s), render: () => render(), start: (g) => start(g), open: (o) => open(o), close: () => close(), redraw: () => redraw(), keepP, keepK, keepL: () => keepL(), alleK, holeK, wegK, get KS() { return KS; }, dress, klein: () => klein(),
     get St() { return St; }, get P() { return P; }, get screen() { return screen; }, get X() { return X; },
     get K() { return K; }, set K(v) { K = v; }, get KG() { return KG; }, set KG(v) { KG = v; if (!v) kgame.set(null); }, get O() { return O; }, set O(v) { O = v; },
     change: (o, then) => change(o, then), ruleFields: (r) => ruleFields(r), matchFields: (m) => matchFields(m), seg: (...a) => seg(...a),

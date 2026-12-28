@@ -5,7 +5,7 @@
     let days = 0, sel = null, how = 'g', saved = null, thema = null, was = 'avg';
     const mark = Store.keep('sicherung');
     mark.get().then((v) => { if (v && Number.isFinite(v.value)) saved = v.value; });
-    const KEYS = ['spieler', 'rekorde', 'statistik', 'karriere', 'karrierespiel'];
+    const KEYS = ['spieler', 'rekorde', 'statistik', 'karriere', 'karrierespiel', 'karrieren'];
     const seg = (key, v, opts) => `<div class="n-pillen">${opts.map(([k, t]) => `<button data-a="${key}:${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
     const chev = '<svg class="n-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
     const pct = (v) => (v == null ? '–' : Math.round(v) + ' %');
@@ -123,12 +123,13 @@
       if (val('rekorde') && typeof val('rekorde') === 'object') out.rekorde = d.rekorde;
       if (S.ok(val('statistik'))) out.statistik = d.statistik;
       if (Karriere.ok(val('karriere'))) { out.karriere = d.karriere; if (val('karrierespiel') && Array.isArray(val('karrierespiel').visits)) out.karrierespiel = d.karrierespiel; }
+      if (val('karrieren') && Karrieren.lesen(val('karrieren')).l.length) out.karrieren = d.karrieren;
       return Object.keys(out).length ? { t: p.t, out } : null;
     }
     async function restore(file) {
       const c = file.size < 2e7 ? check(await file.text()) : null;
       if (!c) return X.open({ draw: () => `<div class="in">${X.X}<h2>Das ist keine Sicherung</h2><p>Wähl eine Datei, die du hier mit „Sichern“ erstellt hast. Es wurde nichts geändert.</p><button class="big" data-a="close">Fertig</button></div>` });
-      const o = c.out, k = o.karriere && o.karriere.value, items = [o.spieler && `${o.spieler.value.list.length} Spieler`, o.statistik && `${o.statistik.value.games.length} Spiele in der Statistik`, o.rekorde && Object.keys(o.rekorde.value).length > 0 && 'deine Rekorde', k && `die Karriere von ${k.name}`].filter(Boolean);
+      const o = c.out, ks = [o.karriere && o.karriere.value, ...(o.karrieren ? Karrieren.lesen(o.karrieren.value, o.karriere && o.karriere.value).l.map((e) => e.k) : [])].filter(Boolean), items = [o.spieler && `${o.spieler.value.list.length} Spieler`, o.statistik && `${o.statistik.value.games.length} Spiele in der Statistik`, o.rekorde && Object.keys(o.rekorde.value).length > 0 && 'deine Rekorde', ks.length === 1 ? `die Karriere „${Karrieren.titel(ks[0])}“` : ks.length > 1 && `${ks.length} Karrieren`].filter(Boolean);
       X.open({
         draw: () => `<div class="in">${X.X}<h2>Sicherung einspielen?</h2><p>Vom ${new Date(c.t || 0).toLocaleDateString('de-DE')}. Darin: ${esc(items.join(', ') || 'leere Listen')}.</p><p>Das ersetzt, was auf diesem Gerät gespeichert ist.</p><div class="pair"><button class="big line" data-a="close">Abbrechen</button><button class="big" data-a="ja">Ersetzen</button></div></div>`,
         act: ([a]) => {

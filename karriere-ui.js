@@ -8,7 +8,7 @@
     // Nach dem Spiel zählt der Spielstand mit dem neuen Ergebnis, auch wenn es noch nicht verbucht ist
     const K = () => (rep && ['end', 'kbericht'].includes(X.screen) ? rep.k : X.K);
     const chap = () => D.CHAPTERS[K().ch];
-    const ich = () => { const l = C.person(K(), 'ich').look; return l.v === 2 ? l : { ...F.neu(l), name: l.name, m: l.m }; };
+    const ich = (k = K()) => { const l = C.person(k, 'ich').look; return l.v === 2 ? l : { ...F.neu(l), name: l.name, m: l.m }; };
     const pic = (id) => B.face(C.person(K(), id).look);
     const skillBar = (w) => { const s = C.skill(w); return `<span class="skill"><i style="--w:${s}%"></i><b>${s}</b></span>`; };
     const nickOf = (p) => (p.nick ? `„${esc(p.nick)}“` : '');
@@ -23,18 +23,18 @@
     function known() { const t = Statistik.total(Statistik.since(X.St, 90, Date.now())); return t.darts >= 90 && t.avg ? Math.round(t.avg) : null; }
     function begin() {
       const k = known();
-      draft = { name: X.P.name || '', nick: '', look: { ...(K() ? F.neu({ ...K().look, ich: true }) : F.sauber({})), kleid: 'tshirt', kette: false }, m: 'start', level: 'normal', long: 'normal', out: 'double', form: k || 40, known: k };
+      draft = { titel: '', name: X.P.name || '', nick: '', look: { ...(K() ? F.neu({ ...K().look, ich: true }) : F.sauber({})), kleid: 'tshirt', kette: false }, m: 'start', level: 'normal', long: 'normal', out: 'double', form: k || 40, known: k };
       step = 1; X.go('kneu');
     }
     // Figur vor dem Bild des Ortes
-    const atelier = (look, x = '') => `<div class="k-atelier">${Orte.szene(K() && app.dataset.s !== 'kneu' ? Orte.ort(K().ev) : 'bar', !X.wide.matches)}<div class="buehne">${B.figur(look)}</div>${x}</div>`;
+    const atelier = (look, x = '') => `<div class="k-atelier">${Orte.szene(K() && X.screen !== 'kneu' && !(ed && ed.from === 'kneu') ? Orte.ort(K().ev) : 'bar', !X.wide.matches)}<div class="buehne">${B.figur(look)}</div>${x}</div>`;
     const oben2 = (a, titel, x = '') => `<header class="k-leiste">${btn(a, 'Zurück', I.back)}<h1>${titel}</h1>${x}</header>`;
     const wuerfel = `<button class="wuerfel" data-a="kwurf">${I.dice}Würfeln</button>`;
     function viewNew() {
       const d = draft;
       if (step === 1) return `<div class="scr page kneu k-neu eins" style="${farben('bar')}">${oben2('kback', 'Wer bist du?')}${atelier({ ...d.look, m: d.m, name: d.name }, wuerfel)}<div class="list">
         <button class="k-breit" data-a="kchar">Charakter selbst gestalten</button><p class="hinweis">Du fängst im grauen Standard-Shirt an. Coole Oberteile kaufst du dir später im Shop.</p>
-        <form id="kform" class="names"><label>Name<input id="kname" maxlength="14" autocomplete="off" autocapitalize="words" value="${esc(d.name)}" placeholder="Dein Name"></label><label>Spitzname, wenn du magst<input id="knick" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(d.nick)}" placeholder="Der Fuchs"></label></form></div><button class="k-los" form="kform">Weiter${I.right}</button></div>`;
+        <form id="kform" class="names"><label>Name der Karriere<input id="ktitel" maxlength="22" autocomplete="off" value="${esc(d.titel)}" placeholder="Mein Weg zur WM"></label><label>Dein Name<input id="kname" maxlength="14" autocomplete="off" autocapitalize="words" value="${esc(d.name)}" placeholder="Dein Name"></label><label>Spitzname, wenn du magst<input id="knick" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(d.nick)}" placeholder="Der Fuchs"></label></form></div><button class="k-los" form="kform">Weiter${I.right}</button></div>`;
       const lv = C.LEVELS, est = { kurz: '6 bis 10', normal: '12 bis 20', lang: '20 bis 30' }[d.long];
       return `<div class="scr page kneu k-neu" style="${farben('bar')}">${oben2('kback', 'Wie schwer soll es werden?')}<div class="list">
         <div class="levels">${Object.keys(lv).map((k) => `<button class="card ${d.level === k ? 'on' : ''}" data-a="klevel:${k}" aria-pressed="${d.level === k}"><b>${lv[k].n}</b><small>${lv[k].t}</small></button>`).join('')}</div>
@@ -43,6 +43,31 @@
         <section class="box"><h2>Womit endet ein Leg?</h2>${seg('kout', d.out, [['double', 'Double Out'], ['master', 'Master Out'], ['single', 'Single Out']])}<p class="sub">Gilt auch für deine Gegner. Single Out ist am leichtesten.</p></section>
         </div><button class="k-los" data-a="kstart">Karriere starten${I.right}</button></div>`;
     }
+
+    // ---------- Deine Karrieren: vier Plätze ----------
+    const karrieren = () => X.alleK().map((e) => e.k);
+    function wostand(k) { // kurze Zeile: wo und welche Runde
+      const t = turnier(k), E = D.EVENTS.find((e) => e.k === k.ev.k), wo = k.ev.k === 'wm' ? 'WM' : E ? E.ort : t.n;
+      return t.art === 'einzel' ? wo : `${wo}, ${t.art === 'liga' ? `Spieltag ${t.i + 1}` : t.r}`;
+    }
+    function viewKarrieren() {
+      const l = karrieren(), rest = Math.max(0, Karrieren.MAX - l.length);
+      return `<div class="scr kk-alle"><header>${btn('go:home', 'Zurück zum Start', I.back)}<h1>Deine Karrieren</h1></header><div class="kk-plaetze">${l.map((k, i) => `<div class="kk-platz" style="--c:${Orte.FARBE[Orte.ort(k.ev)].a}"><button class="kk-wahl" data-a="kwahl:${i}"><span class="kk-kreis">${B.figur(ich(k))}</span><span class="kk-wer"><b>${esc(Karrieren.titel(k))}</b><small>${esc(wostand(k))}</small></span></button><button class="kk-mehr" data-a="kmehr:${i}" aria-label="${esc(Karrieren.titel(k))} umbenennen oder löschen"></button></div>`).join('')}${`<button class="kk-platz kk-frei" data-a="kneue">${I.plus}<span>Neue Karriere</span></button>`.repeat(rest)}</div></div>`;
+    }
+    function openMehr(k) {
+      let weg = false;
+      X.open({
+        draw: () => (weg ? `<div class="in">${X.X}<h2>„${esc(Karrieren.titel(k))}“ löschen?</h2><p>Spielstand, Pokale und ${euro(k.money)} sind dann für immer weg. Deine Oberteile, Scheiben und Flights behältst du.</p><div class="pair"><button class="big" data-a="close">Behalten</button><button class="big line kk-weg" data-a="ja">Löschen</button></div></div>`
+          : `<form>${X.X}<h2>Karriere bearbeiten</h2><label class="kk-tl">Name der Karriere<input id="ktneu" maxlength="22" autocomplete="off" value="${esc(k.titel || '')}" placeholder="${esc(Karrieren.titel(k))}"></label><button class="big">Speichern</button><button type="button" class="big line kk-weg" data-a="weg">Karriere löschen</button></form>`),
+        act: ([a]) => {
+          if (a === 'weg') { weg = true; X.redraw(); }
+          if (a === 'ja') { X.wegK(k); rep = null; o1 = null; X.close(); if (karrieren().length) X.render(); else X.go('home'); }
+        },
+        submit: () => { k.titel = document.getElementById('ktneu').value.trim(); if (k === X.K) X.keepK(); else X.keepL(); X.close(); X.render(); },
+      });
+    }
+    const voll = () => X.open({ draw: () => `<div class="in">${X.X}<h2>Speicher voll</h2><p>Auf diesem Gerät ist kein Platz mehr. Es wurde nichts geändert.</p><button class="big" data-a="close">Fertig</button></div>` });
+    const anfang = () => { tab = 'heute'; sub = null; etg = null; fahrt = null; };
 
     // ---------- Einführung: drei Bilder, jederzeit zu überspringen ----------
     const steht = (wo, look) => `<div class="ki-fig ${wo}">${B.figur(look)}</div>`;
@@ -117,7 +142,7 @@
     // ---------- Heute ----------
     function heute() {
       const k = K(), m = C.match(k), t = turnier(k), run = X.KG && X.KG.visits.length > 0, p = platz(k);
-      return `<section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i>${btn('go:home', 'Zurück zum Start', I.back, 'k-zur')}${zahnrad()}${schild(t)}
+      return `<section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i>${btn('go:karrieren', 'Zurück zu deinen Karrieren', I.back, 'k-zur')}${zahnrad()}${schild(t)}
           <div class="k-paar"><button data-a="kchar" aria-label="Deinen Charakter ändern">${B.figur(ich())}</button><button data-a="kperson:${m.id}" aria-label="${esc(m.p.n)} ansehen">${B.figur(m.p.look)}</button></div></section>
         <p class="k-namen"><b>${esc(k.name)}</b> gegen <b>${vorname(m.p.n)}</b></p>
         ${leiste(t)}
@@ -440,14 +465,11 @@
       });
     }
     function openSetup() {
-      let sure = false;
       auf({
-        draw: () => { const k = K(); return sure ? `<div class="in">${X.X}<h2>Wirklich neu anfangen?</h2><p>Deine Karriere, Pokale und das Geld sind dann weg. Freigeschaltete Scheiben, Flights, Trikots und Teile für deinen Charakter behältst du.</p><div class="pair"><button class="big line" data-a="close">Abbrechen</button><button class="big" data-a="neu">Neu anfangen</button></div></div>`
-          : `<div class="in">${X.X}<h2>Karriere</h2><fieldset><legend>Schwierigkeit</legend>${seg('level', k.level, Object.entries(C.LEVELS).map(([a, b]) => [a, b.n]))}</fieldset><p class="sub">${C.LEVELS[k.level].t}</p><fieldset><legend>Länge der Spiele</legend>${seg('long', k.long, [['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']])}</fieldset><fieldset><legend>Ein Leg endet mit</legend>${seg('out', k.out, [['double', 'Double Out'], ['master', 'Master Out'], ['single', 'Single Out']])}</fieldset><p class="sub">Gilt ab dem nächsten Spiel.</p><button class="big line" data-a="char">Charakter ändern</button><button class="big line" data-a="frage">Neue Karriere</button><button class="big" data-a="close">Fertig</button></div>`; },
+        draw: () => { const k = K(); return `<div class="in">${X.X}<h2>Karriere</h2><fieldset><legend>Schwierigkeit</legend>${seg('level', k.level, Object.entries(C.LEVELS).map(([a, b]) => [a, b.n]))}</fieldset><p class="sub">${C.LEVELS[k.level].t}</p><fieldset><legend>Länge der Spiele</legend>${seg('long', k.long, [['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']])}</fieldset><fieldset><legend>Ein Leg endet mit</legend>${seg('out', k.out, [['double', 'Double Out'], ['master', 'Master Out'], ['single', 'Single Out']])}</fieldset><p class="sub">Gilt ab dem nächsten Spiel.</p><button class="big line" data-a="char">Charakter ändern</button><button class="big line" data-a="alle">Alle Karrieren</button><button class="big" data-a="close">Fertig</button></div>`; },
         act: ([a, v]) => {
           if (a === 'char') { X.close(); return editor('karriere'); }
-          if (a === 'frage') { sure = true; return X.redraw(); }
-          if (a === 'neu') { X.close(); return begin(); }
+          if (a === 'alle') { X.close(); return X.go('karrieren'); }
           if (['level', 'long', 'out'].includes(a)) { K()[a] = v; X.keepK(); X.redraw(); X.render(); }
         },
       });
@@ -459,7 +481,7 @@
     const unten = () => { const l = app.querySelector('.k-verlauf'); if (l) l.scrollTop = l.scrollHeight; };
     const oben = () => { const l = app.querySelector('.k-inhalt.n-auf,.k-inhalt .n-auf,.k-story'); if (l) l.scrollTop = 0; };
     function zurueck() {
-      if (!sub) { readNews(); return X.go('home'); }
+      if (!sub) { readNews(); return X.go('karrieren'); }
       const war = sub; sub = null; X.render();
       if (war.k === 'stock') zumStock(war.i);
     }
@@ -467,18 +489,21 @@
     app.addEventListener('submit', (e) => {
       if (e.target.id !== 'kform') return;
       e.preventDefault();
-      draft.name = document.getElementById('kname').value.trim() || 'Du'; draft.nick = document.getElementById('knick').value.trim(); step = 2; X.render();
+      draft.titel = document.getElementById('ktitel').value.trim(); draft.name = document.getElementById('kname').value.trim() || 'Du'; draft.nick = document.getElementById('knick').value.trim(); step = 2; X.render();
     });
-    app.addEventListener('input', (e) => { if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
+    app.addEventListener('input', (e) => { if (e.target.id === 'ktitel') draft.titel = e.target.value; if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
 
     return {
-      views: { kneu: viewNew, kintro: viewIntro, karriere, kvs: versus, kbericht: feier, kchar: viewChar, kpokal: viewCup },
+      views: { karrieren: viewKarrieren, kneu: viewNew, kintro: viewIntro, karriere, kvs: versus, kbericht: feier, kchar: viewChar, kpokal: viewCup },
       // Ergebnisbildschirm eines Karrierespiels, solange es noch nicht verbucht ist
       ende: (r) => { rechne(r); return nachher(false); },
       ortEnde: () => (rep ? rep.wo.o : null),
       actions: {
-        karriere: () => { if (!K()) return begin(); tab = 'heute'; sub = null; etg = null; fahrt = null; if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
-        kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(K() ? 'karriere' : 'home'); },
+        karriere: () => (karrieren().length ? X.go('karrieren') : begin()),
+        kwahl: (i) => { const e = X.alleK()[i]; if (!X.holeK(e.k, e.g)) return voll(); rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
+        kmehr: (i) => openMehr(karrieren()[i]),
+        kneue: () => { if (karrieren().length < Karrieren.MAX) begin(); },
+        kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(karrieren().length ? 'karrieren' : 'home'); },
         kzur: zurueck, kziel: openZiel, kgegner: openAlle, kpunkte: openPunkte, kganz: openBericht,
         kliste: () => { sub = { k: 'liste' }; X.render(); oben(); },
         ksub: (k) => { sub = { k }; X.render(); oben(); },
@@ -509,7 +534,7 @@
         },
         kpokal: (id) => { cupK = id; X.go('kpokal'); },
         klevel: (v) => { draft.level = v; X.render(); }, kform: (v) => { draft.form = Number(v); X.render(); }, klong: (v) => { draft.long = v; X.render(); }, kout: (v) => { draft.out = v; X.render(); },
-        kstart: () => { const { known: _, m, ...o } = draft; X.K = C.neu(o, K()); C.dressUp(X.K, draft.look, m); X.KG = null; X.P.name = X.P.name || (draft.name === 'Du' ? '' : draft.name); X.keepP(); X.keepK(); X.dress(); tab = 'heute'; sub = null; etg = null; fahrt = null; rep = null; intro = 0; X.go('kintro'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
+        kstart: () => { const { known: _, m, ...o } = draft; const l = karrieren(), s = Karrieren.schrank(l, X.KS), k = C.neu(o, { ...s, ach: {}, use: X.K ? X.K.use : null }); k.titel = o.titel; k.nr = Karrieren.nr(l); C.dressUp(k, draft.look, m); if (!X.holeK(k, null)) return voll(); o1 = null; X.P.name = X.P.name || (draft.name === 'Du' ? '' : draft.name); X.keepP(); X.keepK(); X.dress(); tab = 'heute'; sub = null; etg = null; fahrt = null; rep = null; intro = 0; X.go('kintro'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
         kintro: () => { if (intro < 2) { intro++; X.render(); } else X.go('karriere'); }, kintroende: () => X.go('karriere'),
         ktab: (t) => { readNews(); tab = t; sub = null; etg = null; fahrt = null; X.render(); if (t === 'karte') zumStock(C.etage(K())); else oben(); },
         kperson: openPerson, kbaum: openTree, ksetup: openSetup,
