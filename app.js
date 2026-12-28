@@ -46,7 +46,9 @@
     if (K) dress();
     if (['home', 'solo'].includes(screen)) render();
   });
-  const dress = () => { Disc.style(K ? K.use.board : 'klassik', K ? K.use.flight : 'weiss'); document.documentElement.style.setProperty('--ziel', Disc.ziel); }; // gewählte Scheibe und Flights gelten überall
+  let brett = ''; // Scheibe, die gerade gezeichnet wird. Hinter Tor 3 hängt eine eigene
+  const welche = () => (game && game.cfg && game.cfg.tor != null ? 'still' : K ? K.use.board : 'klassik');
+  const dress = () => { brett = welche(); Disc.style(brett, K ? K.use.flight : 'weiss'); document.documentElement.style.setProperty('--ziel', Disc.ziel); }; // gewählte Scheibe und Flights gelten überall
   const keepK = () => kstate.set(K);
   const keepL = (l = KL) => kliste.set({ l, s: KS });
   // Karriere wechseln, neu anlegen oder löschen. Erst wird die alte weggelegt, dann die andere geholt: bricht etwas ab, geht nichts verloren
@@ -222,6 +224,7 @@
 
   let shown = '';
   function render() {
+    if (brett && brett !== welche()) dress();
     const html = V[screen]();
     if (html === shown && app.dataset.s === screen) return; // sonst ginge ein Tippen verloren, das gerade läuft
     shown = html;
@@ -246,7 +249,7 @@
   const spielort = () => (game && game.mode === 'karriere' && K && game.cfg.karriere === K.mid ? KU.ort() : null);
   const leiste = document.querySelector('meta[name=theme-color]'), blau = leiste.content;
   function buehne() {
-    const o = screen === 'game' ? spielort() : null, f = o ? o.k : !K || screen === 'game' ? null : screen === 'kbericht' || (screen === 'end' && game && game.mode === 'karriere') ? KU.ortEnde() : ['karriere', 'kintro', 'kvs', 'kchar', 'kpokal'].includes(screen) ? Orte.ort(K.ev) : null;
+    const o = screen === 'game' ? spielort() : null, f = o ? o.k : !K || screen === 'game' ? null : KU.imTor() ? 'still' : screen === 'kbericht' || (screen === 'end' && game && game.mode === 'karriere') ? KU.ortEnde() : ['karriere', 'kintro', 'kvs', 'kchar', 'kpokal'].includes(screen) ? Orte.ort(K.ev) : null;
     Orte.zeig(o && o.k, klein());
     leiste.content = f ? Orte.FARBE[f].p2 : blau;
     if (o) Orte.passt(app.querySelector('.k-disc .board'));
@@ -1092,7 +1095,7 @@
 
   function openQuit() {
     if (online()) return OU.ask();
-    if (game.mode === 'karriere') return open({ draw: () => `<div class="in">${X}<h2>Spiel unterbrechen?</h2><p>Du kannst später genau hier weiterspielen. Gibst du auf, zählt es als Niederlage.</p><button class="big" data-a="home">Später weiterspielen</button><div class="pair"><button class="big line" data-a="kauf_gabe">Aufgeben</button><button class="big line" data-a="close">Weiterspielen</button></div></div>` });
+    if (game.mode === 'karriere') return open({ draw: () => `<div class="in">${X}<h2>Spiel unterbrechen?</h2><p>Du kannst später genau hier weiterspielen. Gibst du auf, ${game.cfg.tor != null ? 'ist dein Einsatz weg' : 'zählt es als Niederlage'}.</p><button class="big" data-a="home">Später weiterspielen</button><div class="pair"><button class="big line" data-a="kauf_gabe">Aufgeben</button><button class="big line" data-a="close">Weiterspielen</button></div></div>` });
     open({ draw: () => `<div class="in">${X}<h2>Spiel beenden?</h2><div class="pair"><button class="big line" data-a="close">Weiterspielen</button><button class="big" data-a="end">Beenden</button></div></div>` });
   }
 
@@ -1138,6 +1141,7 @@
     sound: () => { Voice.on = !Voice.on; draw(); },
     quit: () => { if (game.visits.length || darts().length || online()) openQuit(); else A.home(); },
     kauf_gabe: () => { close(); calm(); hush(); unstat(); game = null; KU.forfeit(); },
+    ktorende: (was) => { const g = game; calm(); hush(); game = null; KU.torBuch(Karriere.result(S, g.cfg, g.visits, Rules), was); },
     kfertig: () => { const g = game; calm(); hush(); game = null; KU.book(Karriere.result(S, g.cfg, g.visits, Rules)); },
     end: () => { close(); calm(); hush(); if (!game.visits.length) return A.home(); game.done = true; S = replay(game.cfg, game.visits); stat(); save(); S = replay(game.cfg, game.visits); go('end'); },
     home: () => { const t = drill(), k = game.mode === 'karriere'; close(); calm(); hush(); game = null; if (k) { if (KG && !KG.visits.length) ctx.KG = null; return go('karriere'); } running.set(null); go(t ? 'train' : 'home'); },

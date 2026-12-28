@@ -79,6 +79,10 @@ ${flamme(CX-130,800,1)}${flamme(CX-66,790,1.35)}${flamme(CX+6,794,1.2)}${flamme(
 ${fackel(490,520)}${fackel(1156,520)}
 ${V}${schwert(41)}${schwert(-41)}
 ${schatten(.5)}${ring(R-2,RR,'url(#hz)')}${ring(RR-8,RR,'#c79a3a')}${ring(RR-3,RR,'#7f5c1c')}${ring(R-2,R+8,'#c79a3a')}${N(24,i=>{const [x,y]=pt((R+RR)/2,i*15);return circ(x,y,6.5,'#b9b0a4')+circ(x-2,y-2,2.4,'#fff')})}`};
+// Hinter Tor 3: nur ein Lichtkegel
+ORT.still=()=>`<defs>${rg('sp',[[0,'#fff3dc',.2],[.5,'#fff3dc',.06],[1,'#fff3dc',0]])}${lg('sk',[[0,'#fff3dc',.13],[1,'#fff3dc',0]])}${lg('sr',[[0,'#d8d2c6'],[.5,'#3a3937'],[1,'#141414']])}</defs>
+${rect(-400,-400,2400,1800,'#050506')}${circ(CX,CY-20,640,'url(#sp)')}${P(`M${CX-30} -60L${CX-400} 780H${CX+400}L${CX+30} -60z`,'url(#sk)')}<ellipse cx="${CX}" cy="782" rx="330" ry="26" fill="#fff3dc" opacity=".05"/>
+${V}${schatten(.8)}${ring(R-2,R+6,'#0c0c0d')}${ring(R+6,R+7.5,'url(#sr)')}`;
 ORT.krone=()=>{const falten=(x,w,n,d)=>N(n,i=>P(`M${x+i*w} 0h${w}q${d*18} 380 ${d*4} 760h${-w}q${d*18}-380 ${-d*4}-760z`,i%2?'#a3152a':'#7d0d20')+P(`M${x+i*w+w*.3} 0h${w*.22}q${d*18} 380 ${d*4} 760h${-w*.22}q${d*18}-380 ${-d*4}-760z`,'#e0455a','opacity=".35"'));
 const luster=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${L('M0-190V-46','#e9b949',4)}${L('M0-46C-10-10-60-6-74-26M0-46C10-10 60-6 74-26M0-40C-4 0-36 2-42-16M0-40C4 0 36 2 42-16','#e9b949',5)}${P('M-10-52h20l6 40-16 26-16-26z','#e9b949')}${[-74,-42,0,42,74].map(a=>circ(a,a===0?-64:Math.abs(a)>50?-42:-32,18,'#ffe9a8','opacity=".35"')+P(`M${a} ${(a===0?-64:Math.abs(a)>50?-42:-32)-13}q8 12 0 18q-8-6 0-18z`,'#fff4cf')).join('')}${[-60,-30,0,30,60].map((a,i)=>P(`M${a} ${[0,8,18,8,0][i]}l5 10-5 12-5-12z`,'#dff1ff')).join('')}</g>`;
 return `<defs>${lg('g',[[0,'#fff0b8'],[.35,'#e9b949'],[.7,'#a86f1c'],[1,'#f6d27a']],1,1)}${rg('n',[[0,'#ffdf9a',.6],[.55,'#ffb85a',.18],[1,'#ff9a3a',0]])}${lg('bo',[[0,'#a8622f'],[1,'#5a2c14']])}</defs>${rect(0,-60,W,H+60,'#3b0a16')}
@@ -132,6 +136,7 @@ const volk=k=>`<svg class="bild volk" viewBox="0 0 ${W} 132" preserveAspectRatio
 
 // Farben: p Tafel, p2 Tafel dunkel, a und a2 Betonung, t Schrift darauf, s leise Schrift, z große Zahl, r Rundung, b Rand, bt Rand oben, x Schatten, i Muster
 const FARBE={
+ still:{p:'#0d0d0e',p2:'#050506',a:'#ece6da',a2:'#ddd5c6',t:'#0c0b0a',s:'#98938a',z:'#f4efe5',r:4,b:'0 solid #0000',x:'none'},
  bar:{p:'#26332d',p2:'#1b2521',a:'#f0b04a',a2:'#d98a24',t:'#2a1608',s:'#c3cfc4',z:'#fdf6e3',r:14,b:'10px solid #7a4a28',x:'inset 0 0 0 3px #4a2914,inset 0 0 60px #0004,0 10px 24px #0007'},
  liga:{p:'#174a34',p2:'#103726',a:'#ffd24a',a2:'#efb323',t:'#2b2205',s:'#bfe0cc',z:'#ffffff',r:22,b:'4px solid #e9e2c8',x:'0 8px 22px #0005'},
  quali:{p:'#25313b',p2:'#1a232b',a:'#ff9a35',a2:'#f57f12',t:'#2b1602',s:'#b9c7d1',z:'#ffffff',r:12,b:'0 solid #0000',bt:'12px solid #ff8b1f',x:'0 10px 26px #0006'},
@@ -177,7 +182,7 @@ function zeig(k,klein){
  mini=!!klein;lebt=gross&&!!LEBT[k];
  const [h,f]=teile(k,'o-');
  box.style.background=FARBE[k].p2;
- box.innerHTML=`<svg class="bild m"><defs><clipPath id="o-weg"><path d="M-1-400H${W+1}V1400H-1z"/></clipPath></defs><g id="o-hinten" clip-path="url(#o-weg)">${h}</g><g class="rand"></g></svg>${lebt?eigen(LEBT[k](),'om-'):''}<svg class="bild m">${f}</svg>${klein||!VOLK[k][5]?'':volk(k)}`;
+ box.innerHTML=`<svg class="bild m"><defs><clipPath id="o-weg"><path d="M-1-400H${W+1}V1400H-1z"/></clipPath></defs><g id="o-hinten" clip-path="url(#o-weg)">${h}</g><g class="rand"></g></svg>${lebt?eigen(LEBT[k](),'om-'):''}<svg class="bild m">${f}</svg>${klein||!VOLK[k]||!VOLK[k][5]?'':volk(k)}`;
 }
 // Zeichnung so schieben, dass der Rahmen genau um die Scheibe liegt
 function passt(el){
@@ -192,7 +197,7 @@ function passt(el){
  box.querySelector('.rand').innerHTML=(x<0?'<use href="#o-hinten" transform="translate(1 0) scale(-1 1)"/>':'')+(x+w/s>W?`<use href="#o-hinten" transform="translate(${2*W-1} 0) scale(-1 1)"/>`:'');
 }
 // Kurzer Jubel: Schnipsel in den Farben des Ortes, auf großen Geräten springt das Publikum
-function jubel(k,klein){const f=FARBE[k],z=rnd(77);return `<div class="schnipsel">${N(klein?22:40,i=>`<i style="left:${(z()*100).toFixed(1)}%;--d:${(z()*.5).toFixed(2)}s;--w:${(z()*160-80).toFixed(0)}px;--q:${(z()*900-450).toFixed(0)}deg;background:${[f.a,f.a2,'#ffffff',f.s,f.z][i%5]}"></i>`)}</div>${klein?'':volk(k)}`}
+function jubel(k,klein){if(!VOLK[k])return'';const f=FARBE[k],z=rnd(77);return `<div class="schnipsel">${N(klein?22:40,i=>`<i style="left:${(z()*100).toFixed(1)}%;--d:${(z()*.5).toFixed(2)}s;--w:${(z()*160-80).toFixed(0)}px;--q:${(z()*900-450).toFixed(0)}deg;background:${[f.a,f.a2,'#ffffff',f.s,f.z][i%5]}"></i>`)}</div>${klein?'':volk(k)}`}
 
 root.Orte={ORTE:Object.keys(ORT),FARBE,ort,stil,szene,foto,zeig,passt,jubel};
 if(typeof module!=='undefined')module.exports=root.Orte;

@@ -67,7 +67,7 @@
       });
     }
     const voll = () => X.open({ draw: () => `<div class="in">${X.X}<h2>Speicher voll</h2><p>Auf diesem Gerät ist kein Platz mehr. Es wurde nichts geändert.</p><button class="big" data-a="close">Fertig</button></div>` });
-    const anfang = () => { tab = 'heute'; sub = null; etg = null; fahrt = null; };
+    const anfang = () => { torWeg = 0; tab = 'heute'; sub = null; etg = null; fahrt = null; };
 
     // ---------- Einführung: drei Bilder, jederzeit zu überspringen ----------
     const steht = (wo, look) => `<div class="ki-fig ${wo}">${B.figur(look)}</div>`;
@@ -290,10 +290,19 @@
     }
 
     function karriere() {
+      if (imTor()) return torBild();
       const H = tab === 'karte' && sub ? C.haus(K())[sub.i] : null;
       const inhalt = tab === 'heute' ? (sub ? liste() : heute()) : tab === 'karte' ? (H && !X.wide.matches ? etage(H) : karte()) : { handy, shop, vitrine }[tab]();
       return `<div class="scr n-k k-${tab} ${sub ? 'k-sub' : ''} tx-${Orte.ort(K().ev)}" style="${farben()}">${nav()}<main class="k-in">${inhalt}</main></div>`;
     }
+
+    // ---------- Tor 3: geheime Spiele um Geld ----------
+    const TU = TorUI(X, ich);
+    let torEnde = false, torWeg = 0; // torEnde = Ergebnis steht gerade da, torWeg = verlorener Einsatz nach dem Aufgeben
+    const imTor = () => X.screen === 'karriere' && tab === 'heute' && !sub && (torWeg || Tor.an(X.K) || (Tor.ruft(X.K) && !(X.KG && X.KG.visits.length)));
+    const torBild = () => (torWeg ? TU.verloren(torWeg) : Tor.an(X.K) ? TU.wartet() : TU.einladung());
+    const torSpiel = () => { const g = X.KG && X.KG.visits.length ? X.KG : Tor.spiel(X.K); X.start(g.done ? { ...g, done: false } : g); };
+    function torAuf() { torEnde = false; torWeg = X.K.tor.e; Tor.weg(X.K); X.KG = null; X.keepK(); tab = 'heute'; sub = null; X.go('karriere'); }
 
     // ---------- Vor dem Spiel ----------
     function versus() {
@@ -496,8 +505,16 @@
     return {
       views: { karrieren: viewKarrieren, kneu: viewNew, kintro: viewIntro, karriere, kvs: versus, kbericht: feier, kchar: viewChar, kpokal: viewCup },
       // Ergebnisbildschirm eines Karrierespiels, solange es noch nicht verbucht ist
-      ende: (r) => { rechne(r); return nachher(false); },
-      ortEnde: () => (rep ? rep.wo.o : null),
+      ende: (r) => { torEnde = Tor.an(X.K); if (torEnde) { rep = null; return TU.ende(r); } rechne(r); return nachher(false); },
+      imTor,
+      // Entscheidung nach einem Spiel hinter Tor 3: weiter, geld oder weg
+      torBuch: (r, was) => {
+        torEnde = false; X.KG = null; tab = 'heute'; sub = null;
+        if (!r.won) Tor.weg(X.K); else if (was === 'weiter') Tor.weiter(X.K); else Tor.geld(X.K);
+        X.keepK();
+        if (Tor.an(X.K)) torSpiel(); else X.go('karriere');
+      },
+      ortEnde: () => (torEnde ? 'still' : rep ? rep.wo.o : null),
       actions: {
         karriere: () => (karrieren().length ? X.go('karrieren') : begin()),
         kwahl: (i) => { const e = X.alleK()[i]; if (!X.holeK(e.k, e.g)) return voll(); rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
@@ -538,6 +555,11 @@
         kintro: () => { if (intro < 2) { intro++; X.render(); } else X.go('karriere'); }, kintroende: () => X.go('karriere'),
         ktab: (t) => { readNews(); tab = t; sub = null; etg = null; fahrt = null; X.render(); if (t === 'karte') zumStock(C.etage(K())); else oben(); },
         kperson: openPerson, kbaum: openTree, ksetup: openSetup,
+        ktorja: () => { Tor.ja(X.K); X.KG = null; X.keepK(); torSpiel(); },
+        ktornein: () => { Tor.nein(X.K); X.keepK(); X.render(); },
+        ktorspiel: torSpiel,
+        ktorauf: () => auf({ stil: farben('still'), draw: () => `<div class="in">${X.X}<h2>Wirklich aufgeben?</h2><p>Dein Einsatz von ${euro(X.K.tor.e)} ist dann weg.</p><div class="pair"><button class="big line" data-a="ja">Aufgeben</button><button class="big" data-a="close">Bleiben</button></div></div>`, act: ([a]) => { if (a === 'ja') { X.close(); torAuf(); } } }),
+        ktorraus: () => { torWeg = 0; X.render(); },
         kvs: () => X.go('kvs'),
         kspiel: () => { const g = X.KG && X.KG.visits.length ? X.KG : C.game(K()); X.keepK(); X.start(g.done ? { ...g, done: false } : g); },
         kvertrag: (i) => { const r = C.sign(K(), Number(i)); X.keepK(); X.render(); if (r) auf({ draw: () => { const d = K().deals[K().deals.length - 1], s = D.SPONSORS[d.s]; return `<div class="in persona">${X.X}<div class="portrait">${B.logo(s.z, s.c)}</div><h2>${s.n} ist dabei</h2><p>${euro(r.hand)} sind auf deinem Konto. Ziel: ${C.goalText(d)}.</p><button class="big" data-a="close">Fertig</button></div>`; } }); },
@@ -554,7 +576,8 @@
       },
       // Was der Spielbildschirm vom laufenden Turnier wissen muss
       ort: () => {
-        const k = X.K, key = k.mid + k.name;
+        const k = X.K, tor = Tor.an(k), key = k.mid + k.name + (tor ? `/${k.tor.r}` : '');
+        if (tor && (!o1 || o1.key !== key)) o1 = { key, k: 'still', n: 'Tor 3', u: Tor.RUNDE[k.tor.r], ich: { bild: B.face(ich(k)), nick: '' }, er: { bild: TU.gestalt(true), nick: '' } };
         if (!o1 || o1.key !== key) {
           const m = C.match(k), t = turnier(k), who = (id) => { const p = C.person(k, id); return { bild: B.face(p.look), nick: nickOf(p) }; };
           o1 = { key, k: t.o, n: esc(t.n), u: esc(t.r), ich: who('ich'), er: who(m.id) };
@@ -562,7 +585,7 @@
         return o1;
       },
       book,
-      forfeit: () => { const wo = turnier(X.K); rep = { ...C.forfeit(X.K), k: X.K, wo, key: '' }; shown = -1; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); }, // erst das Ergebnis, dann die Feiern
+      forfeit: () => { if (Tor.an(X.K)) return torAuf(); const wo = turnier(X.K); rep = { ...C.forfeit(X.K), k: X.K, wo, key: '' }; shown = -1; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); }, // erst das Ergebnis, dann die Feiern
     };
   };
 })(self);

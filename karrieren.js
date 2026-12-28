@@ -1,6 +1,6 @@
 // Mehrere Karrieren: eine ist aktiv, die anderen liegen daneben. Oberteile, Scheiben, Flights und Teile gehören allen gemeinsam
 (function (root) {
-  const C = typeof module !== 'undefined' ? require('./karriere.js') : root.Karriere, ART = ['board', 'flight', 'shirt'], MAX = 4;
+  const C = typeof module !== 'undefined' ? require('./karriere.js') : root.Karriere, T = typeof module !== 'undefined' ? require('./tor.js') : root.Tor, ART = ['board', 'flight', 'shirt'], MAX = 4;
   const plus = (a, b) => [...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])])];
 
   // Was in irgendeiner Karriere freigeschaltet wurde, s = Schrank aus gelöschten Karrieren
@@ -16,7 +16,7 @@
     for (const k of list) { for (const a of ART) k.own[a] = plus(k.own[a], o.own[a]); k.teile = plus(k.teile, o.teile); }
     return o;
   }
-  const spiel = (g, k) => (g && Array.isArray(g.visits) && g.cfg && g.cfg.karriere === k.mid ? g : null);
+  const spiel = (g, k) => (g && Array.isArray(g.visits) && g.cfg && g.cfg.karriere === k.mid && T.passt(g.cfg, k) ? g : null);
   // Gespeichertes prüfen. aktiv steht nach einem Abbruch mitten im Wechsel eventuell doppelt da
   function lesen(v, aktiv) {
     const seeds = new Set(aktiv ? [aktiv.seed] : []), l = [];

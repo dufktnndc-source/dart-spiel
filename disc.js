@@ -11,6 +11,7 @@
     lava: { s1: '#43161f', s2: '#260b13', r1: '#ff5a3c', r2: '#a82c26', edge: '#18060b', hit: '#fff3e8', goal: '#ffd23f', goal2: '#86661a', num: '#f0a08f' },
     wald: { s1: '#1b4336', s2: '#0f2a22', r1: '#4fc98a', r2: '#2a7d57', edge: '#081a15', hit: '#ffffff', goal: '#ffb13d', goal2: '#7d5a24', num: '#8fcfb0' },
     nacht: { s1: '#2a1857', s2: '#150b33', r1: '#ff4fa3', r2: '#7a3df0', edge: '#0c0620', hit: '#ffffff', goal: '#3df0d0', goal2: '#1e7568', num: '#c39bff' },
+    still: { s1: '#101012', s2: '#bdb7ab', r1: '#8c1f1f', r2: '#454447', edge: '#070708', hit: '#ffffff', goal: '#f0c878', goal2: '#6b5630', num: '#a39e94', draht: '#26262a' }, // nur hinter Tor 3
     gold: { s1: '#1c2047', s2: '#0c0f2a', r1: '#ffc857', r2: '#b07e22', edge: '#070918', hit: '#ffffff', goal: '#ff7a5c', goal2: '#7d3a4d', num: '#ffd97a' },
   };
   // Flights: helle und dunkle Seite

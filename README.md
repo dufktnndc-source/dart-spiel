@@ -25,6 +25,7 @@ Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http
 - `link.js`: Verbindung zweier Geräte über WebRTC, vermittelt vom öffentlichen PeerJS-Dienst
 - `online.js`, `online-ui.js`: Online-Lobby. Wer sie erstellt, hält den Spielstand, alle anderen schicken ihre Aufnahmen dorthin
 - `karriere.js`: Ablauf der Karriere ohne Oberfläche; `karriere-daten.js`, `karriere-texte.js`: Gegner, Turniere, Laden, Nachrichten; `karriere-figur.js`: Figuren und Baukasten; `karriere-oberteile.js`: die Oberteile aus dem Shop und die Andenken; `karriere-pokale.js`: Pokale; `karriere-bild.js`: Bühnen, Konfetti, Logos; `karriere-ui.js`: Bildschirme. Alle Personen, Turniere und Firmen darin sind erfunden
+- `tor.js`, `tor-ui.js`: „Tor 3“, geheime Geldspiele neben dem Turnier, höchstens einmal pro Turnier; berührt Rangliste und Bilanz nicht
 - `orte.js`: die zehn Spielorte der Karriere (Bühne, Farben, Publikum)
 - `statistik.js`, `statistik-ui.js`: Entwicklung, Trefferkarte, Sicherung
 - `store.js`: Speichern im Browser
