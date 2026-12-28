@@ -20,7 +20,7 @@ Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http
 
 - `manifest.webmanifest`, `icons/`: Name und Symbol für den Home-Bildschirm
 - `index.html`, `style.css`, `app.js`: Bildschirme und Spielablauf
-- `disc.js`: gezeichnete Dartscheibe; `flights.js`: besondere Flights aus dem Shop; `rules.js`: Regeln; `train.js`: Trainingsspiele; `bot.js`: Bots; `voice.js`, `caller/`: Ansagen
+- `disc.js`: gezeichnete Dartscheibe; `flights.js`: alle Flights; `rules.js`: Regeln; `train.js`: Trainingsspiele; `bot.js`: Bots; `voice.js`, `caller/`: Ansagen
 - `camera.js`, `board.js`, `engine.js`, `worker.js`: Kamera, Geometrie der Scheibe, Modell
 - `link.js`: Verbindung zweier Geräte über WebRTC, vermittelt vom öffentlichen PeerJS-Dienst
 - `online.js`, `online-ui.js`: Online-Lobby. Wer sie erstellt, hält den Spielstand, alle anderen schicken ihre Aufnahmen dorthin

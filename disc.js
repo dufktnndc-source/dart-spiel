@@ -14,10 +14,10 @@
     still: { s1: '#101012', s2: '#bdb7ab', r1: '#8c1f1f', r2: '#454447', edge: '#070708', hit: '#ffffff', goal: '#f0c878', goal2: '#6b5630', num: '#a39e94', draht: '#26262a' }, // nur hinter Tor 3
     gold: { s1: '#1c2047', s2: '#0c0f2a', r1: '#ffc857', r2: '#b07e22', edge: '#070918', hit: '#ffffff', goal: '#ff7a5c', goal2: '#7d3a4d', num: '#ffd97a' },
   };
-  // Flights: helle und dunkle Seite
+  // Flights: Namen aus flights.js, nur die der Bots sind zwei einfache Farben, helle und dunkle Seite
   const FL = root.Flights || require('./flights.js');
-  const FLIGHTS = { weiss: ['#ffffff', '#b9c7ff'], mannis: ['#c9543f', '#efe2c0'], bot: ['#aab8f5', '#6f80cf'] };
-  let K = THEMES.klassik, F = FLIGHTS.weiss, plain = '';
+  const FLIGHTS = { bot: ['#aab8f5', '#6f80cf'] };
+  let K = THEMES.klassik, F = 'weiss', plain = '';
   const RINGS = [['I', 16.7, 97], ['T', 97, 108.5], ['O', 108.5, 159], ['D', 159, 170]];
   const P = (r, d) => { const a = (d * Math.PI) / 180; return [+(r * Math.sin(a)).toFixed(2), +(-r * Math.cos(a)).toFixed(2)]; };
   const arc = (r0, r1, a0, a1) => `M${P(r1, a0)}A${r1} ${r1} 0 0 1 ${P(r1, a1)}L${P(r0, a1)}A${r0} ${r0} 0 0 0 ${P(r0, a0)}Z`;
@@ -27,7 +27,7 @@
   const web = () => (K.draht ? `<g fill="none" stroke="${K.draht}">${WEB}</g>` : '');
   const paint = () => PATHS.map((p) => `<path d="${p.d}" fill="${p.k === 'I' || p.k === 'O' ? (p.even ? K.s1 : K.s2) : p.even ? K.r1 : K.r2}"/>`).join('');
   plain = paint();
-  function style(theme, flight) { K = THEMES[theme] || THEMES.klassik; F = FL.hat(flight) ? flight : FLIGHTS[flight] || FLIGHTS.weiss; plain = paint(); }
+  function style(theme, flight) { K = THEMES[theme] || THEMES.klassik; F = FL.hat(flight) ? flight : 'weiss'; plain = paint(); }
   // Dieselbe Scheibe kurz in anderen Farben zeichnen, zum Beispiel im Laden
   function as(theme, fn) { const k = K, p = plain; K = THEMES[theme] || THEMES.klassik; plain = paint(); const out = fn(); K = k; plain = p; return out; }
 
@@ -70,9 +70,8 @@
     return PATHS.map((p) => { const c = fill(name[p.k] + p.n); return c ? `<path d="${p.d}" fill="${c}"/>` : ''; }).join('') + ['25', 'Bull'].map((f, i) => { const c = fill(f); return c ? `<circle r="${i ? 7.4 : 16.7}" fill="${c}"/>` : ''; }).join('');
   }
 
-  // Drei Darts in der Triple 20, ganz nah. Weiße Flights wären auf dem hellen Feld kaum zu sehen, dann Koralle
-  const far = () => (F === FLIGHTS.weiss ? ['#ff7a5c', '#ffb3a1'] : F);
-  const max = () => `<svg class="board" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(590 1490) scale(10.4)">${plain}<path d="${PATHS.find((q) => q.n === 20 && q.k === 'T').d}" fill="#fff"/></g>${[[455, 412, 8], [590, 432, -3], [728, 408, -14]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) scale(5) rotate(${r})"><g class="dart"><path d="M2 5L10 62 22 60Z" fill="#000" opacity=".3" transform="rotate(-16)"/><path d="M0 0V20" stroke="#0b1550" stroke-width="1.8"/>${typeof F === 'string' ? FL.brett(F, '-max' + x) : `<path d="M-2.6 16h5.2l.8 24h-6.8z" fill="#8c9cf0"/><path d="M0 40V52" stroke="#8c9cf0" stroke-width="2.4"/><path d="M0 46L-11 55V72L0 66Z" fill="${far()[0]}"/><path d="M0 46L11 55V72L0 66Z" fill="${far()[1]}"/>`}</g></g>`).join('')}</svg>`;
+  // Drei Darts in der Triple 20, ganz nah
+  const max = () => `<svg class="board" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(590 1490) scale(10.4)">${plain}<path d="${PATHS.find((q) => q.n === 20 && q.k === 'T').d}" fill="#fff"/></g>${[[455, 412, 8], [590, 432, -3], [728, 408, -14]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) scale(5) rotate(${r})"><g class="dart"><path d="M2 5L10 62 22 60Z" fill="#000" opacity=".3" transform="rotate(-16)"/><path d="M0 0V20" stroke="#0b1550" stroke-width="1.8"/>${FL.brett(F, '-max' + x)}</g></g>`).join('')}</svg>`;
 
   root.Disc = { get ziel() { return K.goal; }, svg, spot, max, style, as, shade, THEMES, FLIGHTS };
   if (typeof module !== 'undefined') module.exports = root.Disc;
