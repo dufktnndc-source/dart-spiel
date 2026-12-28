@@ -133,7 +133,10 @@
         ['tulpen', 'Tulpenbomber', 'tulpe', 'aus Utrecht', 'bei den Tulpen Masters', 'Nach Utrecht'], ['schotte', 'Schottenkaro', 'hoch', 'aus Inverness', 'bei der Highland Classic', 'Nach Inverness'],
         ['frack', 'Samtfrack', 'krone', 'aus Wien', 'beim Großen Preis von Wien', 'Nach Wien'], ['fliesen', 'Fliesenhemd', 'iberia', 'aus Valencia', 'bei den Iberia Open', 'Nach Valencia'],
         ['pulli', 'Lichterpulli', 'lichter', 'aus Kopenhagen', 'beim Lichter-Pokal', 'Nach Kopenhagen'], ['einlauf', 'Einlaufjacke', 'wm', 'aus London', 'bei der Weltmeisterschaft', 'Nach der WM'],
-      ].map(([k, n, an, aus, bei, wie]) => ({ k, n, p: 0, nur: 'an', top: 1, an, aus, bei, wie })),
+      ].flatMap(([k, n, an, aus, bei, wie]) => { // sieg = goldene Version, nur für den Sieg an diesem Ort
+        const [fuer, gold] = { bar: ['deinen Sieg bei der Kneipenmeisterschaft', 'Werde Kneipenmeister'], liga: ['deine Meisterschaft in der Kreisliga', 'Werde Meister der Liga'], quali: ['deine Tourkarte', 'Hol dir die Tourkarte'], wm: ['deinen Sieg bei der Weltmeisterschaft', 'Werde Weltmeister'] }[an] || [`deinen Sieg ${bei}`, `Gewinn ${aus.replace('aus', 'in')}`];
+        return [{ k, n, p: 0, nur: 'an', top: 1, an, aus, bei, wie }, { k: `g_${k}`, n: `${n.replace(' von 1994', '')} in Gold`, p: 0, nur: 'sieg', top: 1, sieg: an, aus, fuer, wie: gold }];
+      }),
     ],
   };
 

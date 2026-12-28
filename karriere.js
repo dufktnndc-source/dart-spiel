@@ -102,7 +102,7 @@
       ch: 0, step: 0, season: 1, tries: 0, qp: 0, money: 0, total: 0, mid: 1, week: 1, ev: null, pts: {}, best: null, rank: null,
       num: { m: 0, w: 0, l: 0, streak: 0, top: 0, krimi: 0, c180: 0, pts: 0, darts: 0, high: 0, fin: 0, titles: 0, bestavg: 0 }, h2h: {}, flag: { tobi: 0 },
       news: [], used: [], mail: [], cups: [], ach: {}, deals: [], offers: [], goals: 0, one: null, teile: parts(old),
-      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['start'] }, use: { ...(old && old.use ? old.use : { board: 'klassik', flight: 'weiss' }), shirt: 'start' }, kl: 1, einfach: 1, an: 1,
+      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['start'] }, use: { ...(old && old.use ? old.use : { board: 'klassik', flight: 'weiss' }), shirt: 'start' }, kl: 1, einfach: 1, au: 1, an: 1,
     };
     if (!K.own.shirt.includes('start')) K.own.shirt.unshift('start');
     mail(K, 'start');
@@ -443,6 +443,14 @@
     for (const s of D.SHOP.shirt) if (s.an && (s.an in war ? war[s.an] : K.ch > 2 && tour(s.an)) && !K.own.shirt.includes(s.k)) K.own.shirt.push(s.k);
     return true;
   }
+  // Goldene Siegerversionen der schon gewonnenen Orte einmal nachreichen
+  function siegerstuecke(K) {
+    if (K.au) return false;
+    K.au = 1;
+    const war = { bar: K.ach.bar, liga: K.ach.ligaeins, quali: K.ch > 2, wm: K.ach.wm };
+    for (const s of D.SHOP.shirt) if (s.sieg && (war[s.sieg] || K.cups.some((c) => c.k === s.sieg)) && !K.own.shirt.includes(s.k)) K.own.shirt.push(s.k);
+    return true;
+  }
   const give = (K, cat, k, rep) => { if (!K.own[cat].includes(k)) { K.own[cat].push(k); rep.gift.push([cat, k]); } };
 
   // ---------- Nach dem Spiel ----------
@@ -512,7 +520,7 @@
       else if (ev.k === 'wm' && ev.cur.length === 4) mail(K, 'wmHalb');
       else if (ev.k === 'wm' && ev.cur.length === 2) { mail(K, 'wmFinale'); give(K, 'flight', 'mannis', rep); }
     }
-    A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().filter((k) => k !== 'start' && !(ware(k) || {}).an).length >= (K.einfach ? 12 : 13));
+    A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().filter((k) => k !== 'start' && !/^(an|sieg)$/.test((ware(k) || {}).nur)).length >= (K.einfach ? 12 : 13));
     if (rep.over) zimmer.r = ev.k === 'letzte' ? (rep.over.stage ? -1 : null) : ev.k === 'releg' ? 1 : rep.over.stage;
     // Letzte Einnahme für den Shop: Summe und, nach einem Turniersieg, die Stadt
     const lohn = rep.money.reduce((n, x) => n + x[1], 0);
@@ -544,6 +552,8 @@
     if (ev.type === 'liga' && won) { K.cups.unshift({ k: 'liga', n: 'Meister der Kreisliga', c: 'schale', d: when(K), g: '' }); rep.cup = 'schale'; }
     const souvenir = D.SHOP.shirt.find((s) => s.an === ev.k);
     if (souvenir) give(K, 'shirt', souvenir.k, rep);
+    const gold = () => { const g = D.SHOP.shirt.find((s) => s.sieg === ev.k); if (g) give(K, 'shirt', g.k, rep); };
+    if (won && ch !== 2) gold(); // in der Qualifikation zählt die Tourkarte
     K.week += 2;
     const say = (kind, x) => { rep.news = news(K, kind, { ...v, ...x }); };
 
@@ -566,7 +576,7 @@
       K.qp += 4 - stage;
       rep.over.pts = 4 - stage;
       A('tag', won);
-      if (won || K.qp >= 5) { say('karte'); A('karte', true); K.ch = 3; K.step = 0; rep.up = 3; startTour(K); mail(K, 'karte'); mail(K, 'tourStart'); } else { K.step++; mail(K, 'qualiWeg'); }
+      if (won || K.qp >= 5) { gold(); say('karte'); A('karte', true); K.ch = 3; K.step = 0; rep.up = 3; startTour(K); mail(K, 'karte'); mail(K, 'tourStart'); } else { K.step++; mail(K, 'qualiWeg'); }
     } else if (ev.k === 'letzte') {
       if (won) { K.wild = true; K.ev = null; } else { mail(K, 'wmZu'); skipWM(K, rep, say); }
     } else tourEnd(K, rep, v, say, stage);
@@ -652,6 +662,6 @@
   const ok = (K) => !!K && K.v === 1 && typeof K.name === 'string' && K.level in LEVELS && Number.isFinite(K.form) && Number.isInteger(K.ch) && K.ch >= 0 && K.ch < 5 && !!K.ev && Array.isArray(K.news) && Array.isArray(K.mail) && Array.isArray(K.cups) && !!K.num && !!K.own && !!K.use && !!K.pts && !!K.look
     && K.mail.every((m) => T.MAIL[m.id]) && K.cups.every((c) => typeof c.n === 'string');
 
-  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, oberteile, kleid, kleidung, andenken, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
+  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, oberteile, kleid, kleidung, andenken, siegerstuecke, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
   if (typeof module !== 'undefined') module.exports = root.Karriere;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -222,7 +222,7 @@
       const k = K();
       const kachel = (it) => { const has = k.own[c].includes(it.k), on = traegt(c, it.k); return `<button class="${on ? 'on' : ''} ${has ? '' : 'zu'} ${it.top ? 'top' : ''}" data-a="kware:${c}:${it.k}" ${on ? 'aria-pressed="true"' : ''} ${!has && it.nur ? 'disabled' : ''}><span>${WARE[c][2](it.k)}</span><b>${it.n}</b><small>${on ? (c === 'shirt' ? 'Hast du an' : 'In Benutzung') : has ? (c === 'shirt' ? 'Anziehen' : 'Benutzen') : it.nur ? it.wie : euro(it.p)}</small></button>`; };
       const alle = D.SHOP[c].filter((it) => it.p || it.nur || k.own[c].includes(it.k)), gruppe = (t, u, f) => `<h3>${t}<small>${u}</small></h3>${alle.filter(f).map(kachel).join('')}`;
-      return `<div class="k-waren k-w-${c} n-auf">${c === 'shirt' ? `${gruppe('Die große Show', 'Laut, auffällig, einmalig', (it) => it.top && !it.an)}${gruppe('Trikots', 'Mit deinem Namen auf der Brust', (it) => !it.top)}${gruppe('Andenken', 'Geschenkt, sobald du das Turnier gespielt hast', (it) => it.an)}<button class="k-breit" data-a="kchar">Charakter ändern</button>` : alle.map(kachel).join('')}</div>`;
+      return `<div class="k-waren k-w-${c} n-auf">${c === 'shirt' ? `${gruppe('Die große Show', 'Laut, auffällig, einmalig', (it) => it.top && !it.an && !it.sieg)}${gruppe('Trikots', 'Mit deinem Namen auf der Brust', (it) => !it.top)}${gruppe('Andenken', 'Geschenkt, sobald du das Turnier gespielt hast', (it) => it.an)}${gruppe('Siegerversionen', 'Nur für Siege, nicht zu kaufen', (it) => it.sieg)}<button class="k-breit" data-a="kchar">Charakter ändern</button>` : alle.map(kachel).join('')}</div>`;
     }
     function sponsoren() {
       const k = K(), firma = (o, inhalt, x = '') => { const s = D.SPONSORS[o.s]; return `<section class="k-firma ${x}"><h2>${B.logo(s.z, s.c)}<span>${s.n}<small>${s.was}</small></span></h2>${inhalt}</section>`; };
@@ -312,7 +312,7 @@
         <button class="k-zeile" data-a="kganz">Ganzer Spielbericht${mehr}</button><button class="k-los w" data-a="${fest ? 'kweiter' : 'kfertig'}"><span>Weiter</span>${pfeil}</button></div>`;
     }
     function openBericht() {
-      const k = rep.k, r = rep.r, m = rep.m, o = rep.over, st = (a, b, n) => `<tr><td>${a}</td><th scope="row">${n}</th><td>${b}</td></tr>`, neu = [...rep.ach.map((id) => [I.check, D.ACH[id][0], D.ACH[id][1]]), ...rep.gift.map(([c, id]) => { const it = D.SHOP[c].find((x) => x.k === id); return [I.plus, it.n, it.an ? `Andenken ${it.aus}` : `${{ board: 'Neue Scheibe', flight: 'Neue Flights', shirt: 'Neues Trikot' }[c]} im Shop`]; }), ...neueTeile().map((t) => [I.plus, t.n, 'Neu für deinen Charakter'])];
+      const k = rep.k, r = rep.r, m = rep.m, o = rep.over, st = (a, b, n) => `<tr><td>${a}</td><th scope="row">${n}</th><td>${b}</td></tr>`, neu = [...rep.ach.map((id) => [I.check, D.ACH[id][0], D.ACH[id][1]]), ...rep.gift.map(([c, id]) => { const it = D.SHOP[c].find((x) => x.k === id); return [I.plus, it.n, it.an ? `Andenken ${it.aus}` : it.sieg ? `Siegerversion ${it.aus}` : `${{ board: 'Neue Scheibe', flight: 'Neue Flights', shirt: 'Neues Trikot' }[c]} im Shop`]; }), ...neueTeile().map((t) => [I.plus, t.n, 'Neu für deinen Charakter'])];
       auf({ stil: farben(rep.wo.o), draw: () => `<div class="in k-ber">${X.X}<h2>${r.won ? 'Gewonnen' : 'Verloren'} gegen ${esc(m.p.n)}</h2>
         ${r.darts ? `<table><thead><tr><td>${esc(k.name)}</td><td></td><td>${vorname(m.p.n)}</td></tr></thead><tbody>${st(r.la, r.lb, 'Legs')}${st(num(r.avg), num(r.opp), 'Average')}${r.co ? st(r.co, r.oco, 'Doppel getroffen') : ''}${st(r.high, r.ohigh || '–', 'Höchste Aufnahme')}</tbody></table>` : '<p>Du hast aufgegeben. Das zählt als Niederlage.</p>'}
         ${o && o.pts ? `<section><h3>${o.k === 'quali' ? 'Punkte für die Tourkarte' : 'Punkte für die Weltrangliste'}</h3><p>${o.pts.toLocaleString('de-DE')} ${o.pts === 1 ? 'Punkt' : 'Punkte'} aus diesem Turnier${rep.rank ? `, du stehst jetzt auf Platz ${rep.rank[1]}` : ''}.</p></section>` : ''}
@@ -323,13 +323,14 @@
         ${rep.news ? blatt(rep.news) : ''}${k.last && o && o.type !== 'einzel' ? '<button class="big line" data-a="kbaum:last">Alle Ergebnisse</button>' : ''}<button class="big" data-a="close">Fertig</button></div>` });
     }
     // Gewonnenes Turnier und, einmal in der Karriere, Platz 1 der Welt
-    const andenken = () => { const g = rep.gift.map(([c, k]) => c === 'shirt' && D.SHOP.shirt.find((x) => x.k === k)).find((it) => it && it.an); return g || null; };
+    // [Oberteil, bekommt man beides?] Wer gewinnt, sieht nur die goldene Version, das Andenken gibt es dazu
+    const andenken = () => { const l = rep.gift.map(([c, k]) => c === 'shirt' && D.SHOP.shirt.find((x) => x.k === k)).filter((it) => it && (it.an || it.sieg)), it = l.find((x) => x.sieg) || l[0]; return it ? [it, l.length > 1] : null; };
     const feste = () => (rep ? [rep.cup && 'pokal', andenken() && 'andenken', rep.crown && 'krone'].filter(Boolean) : []);
     // Nach einem Turnier: das Oberteil vom Ort als Geschenk
     function geschenk() {
-      const it = andenken();
-      return `<div class="scr k-intro" style="${farben(it.an)}"><section class="ki-bild">${Orte.szene(it.an, !X.wide.matches)}${steht('ki-mitte', { ...ich(), kleid: it.k, kette: false })}</section>
-        <div class="ki-txt" role="status"><p class="ki-an">Andenken ${it.aus}</p><h1>${it.n}</h1><p>Geschenkt, weil du ${it.bei} dabei warst.</p></div>
+      const [it, beide] = andenken(), wo = it.an || it.sieg;
+      return `<div class="scr k-intro" style="${farben(wo)}"><section class="ki-bild">${Orte.szene(wo, !X.wide.matches)}${steht('ki-mitte', { ...ich(), kleid: it.k, kette: false })}</section>
+        <div class="ki-txt" role="status"><p class="ki-an">${it.sieg ? 'Siegerversion' : 'Andenken'} ${it.aus}</p><h1>${it.n}</h1><p>${it.sieg ? `Für ${it.fuer}.${beide ? ' Das normale Andenken bekommst du dazu.' : ''}` : `Geschenkt, weil du ${it.bei} dabei warst.`}</p></div>
         <div class="ki-zwei"><button class="k-los" data-a="kanziehen:${it.k}">Gleich anziehen</button><button class="k-los" data-a="kjubel">Später</button></div></div>`;
     }
     function feier() {

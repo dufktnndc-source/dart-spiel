@@ -35,7 +35,7 @@
   let St = Statistik.neu(), K = null, KG = null, O = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde
   stats.get().then((v) => { if (v && Statistik.ok(v.value)) St = v.value; });
   Promise.all([kstate.get(), kgame.get()]).then(([v, g]) => {
-    if (v && Karriere.ok(v.value)) { K = v.value; if ([Karriere.klassisch(K), Karriere.andenken(K)].some(Boolean)) keepK(); dress(); }
+    if (v && Karriere.ok(v.value)) { K = v.value; if ([Karriere.klassisch(K), Karriere.andenken(K), Karriere.siegerstuecke(K)].some(Boolean)) keepK(); dress(); }
     if (K && g && g.value && Array.isArray(g.value.visits) && g.value.cfg && g.value.cfg.karriere === K.mid) KG = g.value;
     if (['home', 'solo'].includes(screen)) render();
   });
