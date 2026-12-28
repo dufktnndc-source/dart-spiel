@@ -74,6 +74,9 @@
     const help = 1 - 0.06 * clamp(K.season - 1, 0, 5);
     return clamp(K.form * help * (K.level === 'leicht' ? LEI[0] + LEI[1] * t : NOR[0] + NOR[1] * t), 10, 105);
   }
+  // Bei der WM zählt vor allem die Runde: am Anfang leichte Gegner, dann jedes Mal ein Stück stärker. [Stärke, Anteil davon]
+  const WMSTUFE = [[62, 0.79], [68, 0.84], [75, 0.89], [83, 0.94], [92, 0.99], [101, 1.03]];
+  const wmLevel = (K, w, r) => level(K, 0.75 * WMSTUFE[r][0] + 0.25 * w) * WMSTUFE[r][1];
   const skill = (w) => clamp(Math.round(((w - 20) / 81) * 99), 5, 99); // Zahl von 5 bis 99 auf der Spielerkarte
 
   // Wie sicher der Gegner jetzt gerade wirft: Grundstärke, Eigenheit, Spielstand
@@ -99,7 +102,7 @@
       ch: 0, step: 0, season: 1, tries: 0, qp: 0, money: 0, total: 0, mid: 1, week: 1, ev: null, pts: {}, best: null, rank: null,
       num: { m: 0, w: 0, l: 0, streak: 0, top: 0, krimi: 0, c180: 0, pts: 0, darts: 0, high: 0, fin: 0, titles: 0, bestavg: 0 }, h2h: {}, flag: { tobi: 0 },
       news: [], used: [], mail: [], cups: [], ach: {}, deals: [], offers: [], goals: 0, one: null, teile: parts(old),
-      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['start'] }, use: { ...(old && old.use ? old.use : { board: 'klassik', flight: 'weiss' }), shirt: 'start' }, kl: 1, einfach: 1,
+      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['start'] }, use: { ...(old && old.use ? old.use : { board: 'klassik', flight: 'weiss' }), shirt: 'start' }, kl: 1, einfach: 1, an: 1,
     };
     if (!K.own.shirt.includes('start')) K.own.shirt.unshift('start');
     mail(K, 'start');
@@ -118,6 +121,13 @@
     let order = [0];
     while (order.length < ids.length) { const n = order.length * 2; order = order.flatMap((s) => [s, n - 1 - s]); }
     return order.map((i) => ids[i]);
+  }
+  // Auslosung der WM: erst kommt jemand vom Ende der Liste, die ganz Großen warten in den späten Runden
+  function wmLos(K, ids) {
+    const me = ids.indexOf(ICH), ende = shuffle(K, ids.filter((x) => x !== ICH).slice(-6))[0], rest = shuffle(K, ids.slice(16).filter((x) => x !== ICH && x !== ende)), out = ids.slice(0, 16);
+    const platz = me < 16 ? me : 20 + int(K, 4);
+    for (let i = 16; i < ids.length; i++) out[i] = i === platz ? ICH : i === ids.length - 1 - platz ? ende : rest.pop();
+    return out;
   }
   function ko(base, draw) { return { ...base, type: 'ko', n: draw.length, r: 0, cur: draw, rounds: [] }; }
 
@@ -151,7 +161,7 @@
     else ids = [...others.slice(0, 16), ...shuffle(K, others.slice(16)).slice(0, 15)];
     ids = tab.map((x) => x.id).filter((x) => x === ICH || ids.includes(x));
     // hinter den 16 Gesetzten wird gelost
-    return ko({ k: E.k, name: E.name, ort: E.ort, geld: E.geld, x: E.x, cup: E.cup, major: !!E.major || n === 64 }, seeded([...ids.slice(0, 16), ...shuffle(K, ids.slice(16))]));
+    return ko({ k: E.k, name: E.name, ort: E.ort, geld: E.geld, x: E.x, cup: E.cup, major: !!E.major || n === 64 }, seeded(E.k === 'wm' ? wmLos(K, ids) : [...ids.slice(0, 16), ...shuffle(K, ids.slice(16))]));
   }
 
   // ---------- Weltrangliste ----------
@@ -219,8 +229,8 @@
     if (ev.type === 'einzel') { id = ev.opp; label = { runde: 'Ein Spiel zum Warmwerden', releg: 'Alles oder nichts', letzte: 'Der Sieger fährt zur WM' }[ev.k]; }
     else if (ev.type === 'liga') { const m = ev.days[ev.r].find((x) => x.includes(ICH)); id = m[0] === ICH ? m[1] : m[0]; label = `Spieltag ${ev.r + 1} von 7`; }
     else { const i = ev.cur.indexOf(ICH); id = ev.cur[i ^ 1]; label = ROUNDS[ev.cur.length / 2]; }
-    const p = person(K, id), day = 0.96 + 0.08 * hash(`${K.seed}/${K.mid}`);
-    const a = clamp(level(K, p.w) * day * (ev.weak || 1), 9, 108), h = K.h2h[id] || [0, 0];
+    const p = person(K, id), tag = hash(`${K.seed}/${K.mid}`), wm = ev.k === 'wm';
+    const a = clamp(wm ? wmLevel(K, p.w, 6 - Math.log2(ev.cur.length)) * (0.985 + 0.03 * tag) : level(K, p.w) * (0.96 + 0.08 * tag) * (ev.weak || 1), 9, 108), h = K.h2h[id] || [0, 0];
     // grob geschätzte Dauer: Aufnahmen beider Seiten, dazu Werfen und Ziehen
     const visits = (x) => ((f.start === 301 ? 1.12 : 1) * f.start) / x, sure = f.legs * f.sets * 1.45, min = Math.round((sure * Math.min(visits(a), visits(K.form)) * 1.1 * (24 + 8)) / 60);
     const lines = p.vor || ['Mal sehen, was du kannst.', 'Schönes Spiel. Für mich, meine ich.', 'Ich hab von dir gehört. Glaube ich.', 'Möge das ruhigere Händchen gewinnen.', 'Ich bin bereit. Du auch?'];
@@ -401,8 +411,10 @@
   // Besondere Teile für die Figur: verdient bleibt verdient, auch in einer neuen Karriere
   const parts = (K) => (K ? D.TEILE.map((t) => t.k).filter((k) => (Array.isArray(K.teile) && K.teile.includes(k)) || K.ach[D.TEILE.find((t) => t.k === k).ach]) : []);
   // Oberteile, die man anziehen darf. Karrieren von früher (ohne einfach) behalten ihre freie Auswahl
+  const ware = (k) => D.SHOP.shirt.find((s) => s.k === k), kleid = (k) => (k === 'start' ? 'tshirt' : (ware(k) || {}).top ? k : 'trikot'); // Kleidung der Figur zu einer Ware
+  const kleidung = (K) => K.look.kleid || (K.look.x && K.look.x.kleid) || 'trikot'; // was die Figur gerade trägt, auch bei Figuren in der alten Kurzform
   const FREI = ['hoodie', 'leder', 'anzug', 'hawaii', 'held', 'astro'];
-  const oberteile = (K) => [...D.SHOP.shirt.filter((s) => K.own.shirt.includes(s.k)).map((s) => (s.k === 'start' ? ['tshirt', 'start'] : ['trikot', s.k])), ...(K.einfach ? [] : FREI.map((k) => [k, null])), ...(parts(K).includes('kleid:koenig') ? [['koenig', null]] : [])];
+  const oberteile = (K) => [...D.SHOP.shirt.filter((s) => K.own.shirt.includes(s.k)).map((s) => [kleid(s.k), s.k]), ...(K.einfach ? [] : FREI.map((k) => [k, null])), ...(parts(K).includes('kleid:koenig') ? [['koenig', null]] : [])];
   function dressUp(K, look, m) { K.look = look; if (K.own.shirt.includes(m)) K.use.shirt = m; }
   const refuse = (K) => { K.offers = []; };
   const goalText = (o) => GOAL[o.ziel](o.n);
@@ -414,13 +426,21 @@
     K.money -= it.p; K.own[cat].push(k); wear(K, cat, k);
     return true;
   }
-  const wear = (K, cat, k) => { if (!K.own[cat].includes(k)) return; K.use[cat] = k; if (cat === 'shirt' && K.look.kleid) K.look.kleid = k === 'start' ? 'tshirt' : 'trikot'; };
+  const wear = (K, cat, k) => { if (!K.own[cat].includes(k)) return; K.use[cat] = k; if (cat === 'shirt') { if (K.look.kleid) K.look.kleid = kleid(k); else if (kleid(k) !== kleidung(K)) K.look.x = { ...K.look.x, kleid: kleid(k) }; } };
   // Ältere Spielstände begannen mit der blauen Scheibe: einmal auf die klassische umstellen, die blaue bleibt im Besitz
   function klassisch(K) {
     if (K.kl) return false;
     K.kl = 1;
     if (!K.own.board.includes('klassik')) K.own.board.push('klassik');
     if (K.use.board === 'blau') K.use.board = 'klassik';
+    return true;
+  }
+  // Karrieren von früher: Andenken der schon gespielten Orte einmal nachreichen
+  function andenken(K) {
+    if (K.an) return false;
+    K.an = 1;
+    const tour = (k) => K.season > 1 || D.EVENTS.findIndex((e) => e.k === k) < K.step, war = { bar: K.ch > 0 || K.step > 2, liga: K.ch > 1 || (K.ch === 1 && K.step > 0), quali: K.ch > 2 || (K.ch === 2 && K.step > 0), wm: !!K.ach.wmdabei };
+    for (const s of D.SHOP.shirt) if (s.an && (s.an in war ? war[s.an] : K.ch > 2 && tour(s.an)) && !K.own.shirt.includes(s.k)) K.own.shirt.push(s.k);
     return true;
   }
   const give = (K, cat, k, rep) => { if (!K.own[cat].includes(k)) { K.own[cat].push(k); rep.gift.push([cat, k]); } };
@@ -492,7 +512,7 @@
       else if (ev.k === 'wm' && ev.cur.length === 4) mail(K, 'wmHalb');
       else if (ev.k === 'wm' && ev.cur.length === 2) { mail(K, 'wmFinale'); give(K, 'flight', 'mannis', rep); }
     }
-    A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().filter((k) => k !== 'start').length >= (K.einfach ? 12 : 13));
+    A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().filter((k) => k !== 'start' && !(ware(k) || {}).an).length >= (K.einfach ? 12 : 13));
     if (rep.over) zimmer.r = ev.k === 'letzte' ? (rep.over.stage ? -1 : null) : ev.k === 'releg' ? 1 : rep.over.stage;
     // Letzte Einnahme für den Shop: Summe und, nach einem Turniersieg, die Stadt
     const lohn = rep.money.reduce((n, x) => n + x[1], 0);
@@ -522,6 +542,8 @@
     else if (ev.type === 'liga' && stage < 3) pay('Ligaprämie', [500, 300, 150][stage]);
     if (won && ev.type === 'ko' && ev.cup && ev.k !== 'quali') { K.cups.unshift({ k: ev.k, n: ev.name, c: ev.cup, d: when(K), g: v.gegner, x: { id: rep.m.id, s: v.stand, avg: rep.r.avg, fin: rep.r.fin } }); K.num.titles++; rep.cup = ev.cup; }
     if (ev.type === 'liga' && won) { K.cups.unshift({ k: 'liga', n: 'Meister der Kreisliga', c: 'schale', d: when(K), g: '' }); rep.cup = 'schale'; }
+    const souvenir = D.SHOP.shirt.find((s) => s.an === ev.k);
+    if (souvenir) give(K, 'shirt', souvenir.k, rep);
     K.week += 2;
     const say = (kind, x) => { rep.news = news(K, kind, { ...v, ...x }); };
 
@@ -630,6 +652,6 @@
   const ok = (K) => !!K && K.v === 1 && typeof K.name === 'string' && K.level in LEVELS && Number.isFinite(K.form) && Number.isInteger(K.ch) && K.ch >= 0 && K.ch < 5 && !!K.ev && Array.isArray(K.news) && Array.isArray(K.mail) && Array.isArray(K.cups) && !!K.num && !!K.own && !!K.use && !!K.pts && !!K.look
     && K.mail.every((m) => T.MAIL[m.id]) && K.cups.every((c) => typeof c.n === 'string');
 
-  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, oberteile, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
+  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, oberteile, kleid, kleidung, andenken, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
   if (typeof module !== 'undefined') module.exports = root.Karriere;
 })(typeof self !== 'undefined' ? self : globalThis);

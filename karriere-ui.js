@@ -4,11 +4,11 @@
     const C = Karriere, D = KDaten, T = KTexte, B = KBild, F = KFigur, { esc, btn, num, I } = X, euro = C.euro;
     const app = X.app;
     // tab = Bereich, sub = Unterseite darin, etg = gewähltes Stockwerk, fahrt = Aufzug fährt von hier los
-    let tab = 'heute', sub = null, etg = null, fahrt = null, draft = null, step = 1, rep = null, shown = 0, ed = null, cupK = 'wm', o1 = null;
+    let tab = 'heute', sub = null, etg = null, fahrt = null, draft = null, step = 1, rep = null, shown = 0, ed = null, cupK = 'wm', o1 = null, intro = 0;
     // Nach dem Spiel zählt der Spielstand mit dem neuen Ergebnis, auch wenn es noch nicht verbucht ist
     const K = () => (rep && ['end', 'kbericht'].includes(X.screen) ? rep.k : X.K);
     const chap = () => D.CHAPTERS[K().ch];
-    const ich = () => C.person(K(), 'ich').look;
+    const ich = () => { const l = C.person(K(), 'ich').look; return l.v === 2 ? l : { ...F.neu(l), name: l.name, m: l.m }; };
     const pic = (id) => B.face(C.person(K(), id).look);
     const skillBar = (w) => { const s = C.skill(w); return `<span class="skill"><i style="--w:${s}%"></i><b>${s}</b></span>`; };
     const nickOf = (p) => (p.nick ? `„${esc(p.nick)}“` : '');
@@ -42,6 +42,22 @@
         <section class="box"><h2>Wie lang sind die Spiele?</h2>${seg('klong', d.long, [['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']])}<p class="sub">Meistens ${est} Minuten pro Spiel. Bis ganz nach oben sind es ungefähr 60 bis 70 Spiele.</p></section>
         <section class="box"><h2>Womit endet ein Leg?</h2>${seg('kout', d.out, [['double', 'Double Out'], ['master', 'Master Out'], ['single', 'Single Out']])}<p class="sub">Gilt auch für deine Gegner. Single Out ist am leichtesten.</p></section>
         </div><button class="k-los" data-a="kstart">Karriere starten${I.right}</button></div>`;
+    }
+
+    // ---------- Einführung: drei Bilder, jederzeit zu überspringen ----------
+    const steht = (wo, look) => `<div class="ki-fig ${wo}">${B.figur(look)}</div>`;
+    const DARTS = `<svg class="ki-darts" viewBox="0 0 60 120" aria-hidden="true">${[-16, 0, 16].map((a) => `<g transform="rotate(${a} 30 110)"><path d="M30 6v22" stroke="#e6ebff" stroke-width="2.4"/><rect x="26" y="28" width="8" height="34" rx="3" fill="#c98a2b"/><path d="M26 36h8M26 43h8M26 50h8" stroke="#7a4d10" stroke-width="1.6"/><path d="M30 62v20" stroke="#222" stroke-width="3"/><path d="M30 78l-10 10v18l10-8 10 8V88z" fill="#fff"/><path d="M30 78l10 10v18l-10-8z" fill="#c3cae6"/></g>`).join('')}</svg>`;
+    const WEG = [['bar', 'Kneipe', 'Hier fängst du an'], ['liga', 'Liga', 'Steig auf'], ['tulpe', 'Tour', 'Sechs Turniere'], ['wm', 'Weltmeister', 'Dein Ziel']];
+    function viewIntro() {
+      const klein = !X.wide.matches, manni = T.WHO.manni.look, kalle = C.person(K(), 'kalle');
+      const [bild, titel, text] = [
+        () => [`${Orte.szene('bar', klein)}<p class="ki-blase eins">„Na, auch mal werfen?“</p>${steht('ki-links', { ...ich(), kette: false })}${steht('ki-rechts', manni)}${DARTS}`, 'Alles beginnt in der Kneipe', 'Wirt Manni drückt dir drei Darts in die Hand.'],
+        () => [`<ol class="ki-weg">${WEG.map(([k, t, u], i) => `<li style="${Orte.stil(k)}">${Orte.szene(k, klein)}<div><b>${t}</b><small>${u}</small></div>${i ? '' : B.figur({ ...ich(), kette: false })}</li>`).join('')}</ol>`, 'Wirf dich nach oben', 'Du wirfst zu Hause auf deine echte Scheibe. Mit Siegen steigst du auf, bis zur WM.'],
+        () => [`${Orte.szene('bar', klein)}<p class="ki-blase drei">„Verlierer holt die Erdnüsse.“</p>${steht('ki-mitte', kalle.look)}`, 'Dein erster Gegner: Kalle', 'Er sitzt seit 22 Jahren auf demselben Hocker. Hol ihn da runter.'],
+      ][intro]();
+      return `<div class="scr k-intro b${intro + 1}" style="${farben('bar')}"><section class="ki-bild">${bild}${intro < 2 ? '<button class="ki-weiter" data-a="kintroende">Überspringen</button>' : ''}</section>
+        <div class="ki-txt"><div class="ki-punkte" role="img" aria-label="Bild ${intro + 1} von 3">${[0, 1, 2].map((i) => `<i class="${i <= intro ? 'an' : ''}"></i>`).join('')}</div><h1>${titel}</h1><p>${text}</p></div>
+        <button class="k-los" data-a="kintro"><span>${intro < 2 ? 'Weiter' : 'Los geht’s'}</span>${pfeil}</button></div>`;
     }
 
     // ---------- Wo bin ich? Schild, Rundenleiste, Leiste mit den fünf Bereichen ----------
@@ -199,12 +215,14 @@
     const contract = (o) => `<dl><div><dt>sofort</dt><dd>${euro(o.hand)}</dd></div><div><dt>${C.PER[o.per]}</dt><dd>${euro(o.je)}</dd></div><div><dt>Bonus für ${C.goalText(o)}</dt><dd>${euro(o.bonus)}</dd></div></dl>`;
     const over = (o) => (K().ch < 3 ? 'Läuft bis zum Ende dieses Turniers' : `Läuft noch ${o.left} ${o.left === 1 ? 'Turnier' : 'Turniere'}`);
     const flug = (k) => `<svg viewBox="0 0 60 60" aria-hidden="true" class="fl"><path d="M30 8L8 26v26l22-14z" fill="${Disc.FLIGHTS[k][0]}"/><path d="M30 8l22 18v26L30 38z" fill="${Disc.FLIGHTS[k][1]}"/></svg>`;
-    const hemd = (k) => B.figur({ ...ich(), kleid: k === 'start' ? 'tshirt' : 'trikot', kette: false, m: k }, { kleid: 1 });
-    const WARE = { board: ['Scheiben', 'Gelten in der ganzen App', (k) => Disc.as(k, () => Disc.svg({ nums: false, goal: ['D16'] }))], flight: ['Flights', 'So sehen deine Darts aus', flug], shirt: ['Trikots', 'Zeit für etwas Schöneres als Grau', hemd] };
-    const traegt = (c, k) => K().use[c] === k && (c !== 'shirt' || !K().look.kleid || K().look.kleid === (k === 'start' ? 'tshirt' : 'trikot'));
+    const hemd = (k) => B.figur({ ...ich(), kleid: C.kleid(k), kette: false, m: k }, { kleid: 1 });
+    const WARE = { board: ['Scheiben', 'Gelten in der ganzen App', (k) => Disc.as(k, () => Disc.svg({ nums: false, goal: ['D16'] }))], flight: ['Flights', 'So sehen deine Darts aus', flug], shirt: ['Oberteile', 'Zeit für etwas Schöneres als Grau', hemd] };
+    const traegt = (c, k) => K().use[c] === k && (c !== 'shirt' || C.kleidung(K()) === C.kleid(k));
     function regal(c) {
       const k = K();
-      return `<div class="k-waren k-w-${c} n-auf">${D.SHOP[c].filter((it) => it.p || it.nur || k.own[c].includes(it.k)).map((it) => { const has = k.own[c].includes(it.k), on = traegt(c, it.k); return `<button class="${on ? 'on' : ''} ${has ? '' : 'zu'}" data-a="kware:${c}:${it.k}" ${on ? 'aria-pressed="true"' : ''} ${!has && it.nur ? 'disabled' : ''}><span>${WARE[c][2](it.k)}</span><b>${it.n}</b><small>${on ? 'In Benutzung' : has ? 'Benutzen' : it.nur ? it.wie : euro(it.p)}</small></button>`; }).join('')}${c === 'shirt' ? '<button class="k-breit" data-a="kchar">Charakter ändern</button>' : ''}</div>`;
+      const kachel = (it) => { const has = k.own[c].includes(it.k), on = traegt(c, it.k); return `<button class="${on ? 'on' : ''} ${has ? '' : 'zu'} ${it.top ? 'top' : ''}" data-a="kware:${c}:${it.k}" ${on ? 'aria-pressed="true"' : ''} ${!has && it.nur ? 'disabled' : ''}><span>${WARE[c][2](it.k)}</span><b>${it.n}</b><small>${on ? (c === 'shirt' ? 'Hast du an' : 'In Benutzung') : has ? (c === 'shirt' ? 'Anziehen' : 'Benutzen') : it.nur ? it.wie : euro(it.p)}</small></button>`; };
+      const alle = D.SHOP[c].filter((it) => it.p || it.nur || k.own[c].includes(it.k)), gruppe = (t, u, f) => `<h3>${t}<small>${u}</small></h3>${alle.filter(f).map(kachel).join('')}`;
+      return `<div class="k-waren k-w-${c} n-auf">${c === 'shirt' ? `${gruppe('Die große Show', 'Laut, auffällig, einmalig', (it) => it.top && !it.an)}${gruppe('Trikots', 'Mit deinem Namen auf der Brust', (it) => !it.top)}${gruppe('Andenken', 'Geschenkt, sobald du das Turnier gespielt hast', (it) => it.an)}<button class="k-breit" data-a="kchar">Charakter ändern</button>` : alle.map(kachel).join('')}</div>`;
     }
     function sponsoren() {
       const k = K(), firma = (o, inhalt, x = '') => { const s = D.SPONSORS[o.s]; return `<section class="k-firma ${x}"><h2>${B.logo(s.z, s.c)}<span>${s.n}<small>${s.was}</small></span></h2>${inhalt}</section>`; };
@@ -216,7 +234,7 @@
       const konto = `<section class="k-konto"><p>Auf dem Konto</p><strong style="--n:${euro(k.money).length}">${euro(k.money)}</strong><p>${L ? `${euro(L.n)} ${L.in ? `für den Sieg in ${esc(L.in)}` : 'aus dem letzten Spiel'}` : k.total ? `${euro(k.total)} insgesamt verdient` : 'Noch nichts verdient'}</p>${wide ? `<div>${B.figur(ich())}</div>` : ''}</section>`;
       const logos = [...k.offers, ...k.deals].slice(0, 2).map((o) => B.logo(D.SPONSORS[o.s].z, D.SPONSORS[o.s].c)).join(''), kachel = (a, bild, t, u) => `<button data-a="ksub:${a}"><span class="k-kb ${a}">${bild}</span><b>${t}</b><small>${u}</small>${mehr}</button>`;
       const kacheln = `<div class="k-kacheln">${kachel('sponsor', logos || '<i></i>', 'Sponsoren', k.offers.length ? `${k.offers.length} ${k.offers.length === 1 ? 'Angebot' : 'Angebote'}` : k.deals.length ? `${k.deals.length} ${k.deals.length === 1 ? 'Vertrag' : 'Verträge'}` : k.ch < 1 ? 'Ab der Liga' : 'Bald neue Angebote')}${Object.keys(WARE).map((c) => kachel(c, WARE[c][2](k.use[c]), WARE[c][0], c === 'shirt' && !traegt('shirt', k.use.shirt) ? 'Eigene Kleidung' : name(c))).join('')}</div>`;
-      const titel = s === 'sponsor' ? ['Sponsoren', k.deals.length ? `${k.deals.length} ${k.deals.length === 1 ? 'Vertrag' : 'Verträge'}` : 'Noch kein Vertrag'] : s === 'shirt' && k.look.kleid !== 'tshirt' ? ['Trikots', 'Farben änderst du bei deinem Charakter'] : s ? WARE[s] : null, seite = s === 'sponsor' ? sponsoren() : s ? regal(s) : '';
+      const titel = s === 'sponsor' ? ['Sponsoren', k.deals.length ? `${k.deals.length} ${k.deals.length === 1 ? 'Vertrag' : 'Verträge'}` : 'Noch kein Vertrag'] : s === 'shirt' && C.kleidung(k) === 'trikot' ? ['Oberteile', 'Farben änderst du bei deinem Charakter'] : s ? WARE[s] : null, seite = s === 'sponsor' ? sponsoren() : s ? regal(s) : '';
       if (wide) return `${kopf(s ? titel[0] : 'Shop', s ? titel[1] : `${esc(t.n)}, ${esc(t.r)}`)}<div class="k-inhalt k-laden">${konto}${s ? seite : kacheln}</div>`;
       return s ? `${kopf(titel[0], `${euro(k.money)} auf dem Konto`)}<div class="k-inhalt k-laden">${seite}</div>` : `${kopf('Shop', `${esc(t.n)}, ${esc(t.r)}`)}<div class="k-inhalt k-laden">${konto}${kacheln}</div>`;
     }
@@ -273,7 +291,7 @@
       const k = JSON.parse(JSON.stringify(X.K)), wo = turnier(k);
       rep = { ...C.finish(k, r), k, wo, key }; shown = 0;
     }
-    const aus = (o) => (o.stage < 5 ? `Aus im ${STUFE[o.stage]}` : `Aus in der ${STUFE[o.stage]}`);
+    const aus = (o) => (o.stage < 5 ? `Aus im ${STUFE[o.stage]}` : 'Ausgeschieden');
     function wie() { // Zeile auf dem Schild und im farbigen Streifen
       const r = rep.r, o = rep.over, t = rep.wo, kurz = t.art === 'liga' ? `Spieltag ${t.i + 1}` : t.r;
       if (!o) return [`${kurz} ${t.art === 'liga' && !r.won ? 'vorbei' : 'geschafft'}`, `Jetzt ${t.art === 'liga' ? `Spieltag ${t.i + 2}` : turnier(rep.k).r}`];
@@ -294,7 +312,7 @@
         <button class="k-zeile" data-a="kganz">Ganzer Spielbericht${mehr}</button><button class="k-los w" data-a="${fest ? 'kweiter' : 'kfertig'}"><span>Weiter</span>${pfeil}</button></div>`;
     }
     function openBericht() {
-      const k = rep.k, r = rep.r, m = rep.m, o = rep.over, st = (a, b, n) => `<tr><td>${a}</td><th scope="row">${n}</th><td>${b}</td></tr>`, neu = [...rep.ach.map((id) => [I.check, D.ACH[id][0], D.ACH[id][1]]), ...rep.gift.map(([c, id]) => [I.plus, D.SHOP[c].find((x) => x.k === id).n, `${{ board: 'Neue Scheibe', flight: 'Neue Flights', shirt: 'Neues Trikot' }[c]} im Shop`]), ...neueTeile().map((t) => [I.plus, t.n, 'Neu für deinen Charakter'])];
+      const k = rep.k, r = rep.r, m = rep.m, o = rep.over, st = (a, b, n) => `<tr><td>${a}</td><th scope="row">${n}</th><td>${b}</td></tr>`, neu = [...rep.ach.map((id) => [I.check, D.ACH[id][0], D.ACH[id][1]]), ...rep.gift.map(([c, id]) => { const it = D.SHOP[c].find((x) => x.k === id); return [I.plus, it.n, it.an ? `Andenken ${it.aus}` : `${{ board: 'Neue Scheibe', flight: 'Neue Flights', shirt: 'Neues Trikot' }[c]} im Shop`]; }), ...neueTeile().map((t) => [I.plus, t.n, 'Neu für deinen Charakter'])];
       auf({ stil: farben(rep.wo.o), draw: () => `<div class="in k-ber">${X.X}<h2>${r.won ? 'Gewonnen' : 'Verloren'} gegen ${esc(m.p.n)}</h2>
         ${r.darts ? `<table><thead><tr><td>${esc(k.name)}</td><td></td><td>${vorname(m.p.n)}</td></tr></thead><tbody>${st(r.la, r.lb, 'Legs')}${st(num(r.avg), num(r.opp), 'Average')}${r.co ? st(r.co, r.oco, 'Doppel getroffen') : ''}${st(r.high, r.ohigh || '–', 'Höchste Aufnahme')}</tbody></table>` : '<p>Du hast aufgegeben. Das zählt als Niederlage.</p>'}
         ${o && o.pts ? `<section><h3>${o.k === 'quali' ? 'Punkte für die Tourkarte' : 'Punkte für die Weltrangliste'}</h3><p>${o.pts.toLocaleString('de-DE')} ${o.pts === 1 ? 'Punkt' : 'Punkte'} aus diesem Turnier${rep.rank ? `, du stehst jetzt auf Platz ${rep.rank[1]}` : ''}.</p></section>` : ''}
@@ -305,15 +323,25 @@
         ${rep.news ? blatt(rep.news) : ''}${k.last && o && o.type !== 'einzel' ? '<button class="big line" data-a="kbaum:last">Alle Ergebnisse</button>' : ''}<button class="big" data-a="close">Fertig</button></div>` });
     }
     // Gewonnenes Turnier und, einmal in der Karriere, Platz 1 der Welt
-    const feste = () => (rep ? [rep.cup && 'pokal', rep.crown && 'krone'].filter(Boolean) : []);
+    const andenken = () => { const g = rep.gift.map(([c, k]) => c === 'shirt' && D.SHOP.shirt.find((x) => x.k === k)).find((it) => it && it.an); return g || null; };
+    const feste = () => (rep ? [rep.cup && 'pokal', andenken() && 'andenken', rep.crown && 'krone'].filter(Boolean) : []);
+    // Nach einem Turnier: das Oberteil vom Ort als Geschenk
+    function geschenk() {
+      const it = andenken();
+      return `<div class="scr k-intro" style="${farben(it.an)}"><section class="ki-bild">${Orte.szene(it.an, !X.wide.matches)}${steht('ki-mitte', { ...ich(), kleid: it.k, kette: false })}</section>
+        <div class="ki-txt" role="status"><p class="ki-an">Andenken ${it.aus}</p><h1>${it.n}</h1><p>Geschenkt, weil du ${it.bei} dabei warst.</p></div>
+        <div class="ki-zwei"><button class="k-los" data-a="kanziehen:${it.k}">Gleich anziehen</button><button class="k-los" data-a="kjubel">Später</button></div></div>`;
+    }
     function feier() {
       const k = rep.k, o = rep.over, m = rep.m, party = feste()[shown], name = o && (o.type === 'liga' ? 'Meister der Kreisliga' : esc(o.name));
       if (party === 'pokal') return `<div class="scr krone sieg k-ehre" style="${farben(rep.wo.o)}">${B.konfetti()}<div class="oben"><p>${esc(m.ev.name)}, ${esc(m.label)}</p><h1>${o.type === 'liga' ? 'Meister!' : 'Gewonnen!'}</h1></div><div class="jubel">${B.figur(ich(), { jubel: 1 })}</div><div class="unten"><div class="preis">${B.cup(o.k)}<div><h2>${name}</h2><p class="sub">Dieser Pokal steht jetzt in deiner Vitrine.</p></div></div><button class="k-los w" data-a="kjubel"><span>Weiter</span>${pfeil}</button></div></div>`;
+      if (party === 'andenken') return geschenk();
       if (party === 'krone') return `<div class="scr krone k-ehre" style="${farben('wm')}"><div class="k-buehne">${Orte.szene('wm', !X.wide.matches)}<i class="k-saum"></i></div>${B.konfetti()}<div class="jubel">${B.figur({ ...ich(), hut: 'krone' }, { jubel: 1 })}</div><h1>Nummer 1<br>der Welt</h1><p>${esc(k.name)}, nach ${k.one.m} Spielen von der Kneipe bis ganz nach oben.</p><button class="k-los w" data-a="kjubel"><span>Weiter</span>${pfeil}</button></div>`;
       return nachher(true);
     }
     // Weiter nach dem Spiel: neues Stockwerk heißt erst einmal Aufzug fahren
     function weiter() { const h = rep && rep.hoch; tab = h ? 'karte' : 'heute'; sub = null; etg = null; fahrt = h ? h[0] : null; X.go('karriere'); if (h) zumStock(h[0], h[1]); }
+    function naechstesFest() { shown++; if (shown < feste().length) X.render(); else weiter(); }
     // Dart-Haus so rollen, dass das eigene Stockwerk in der Mitte liegt
     function zumStock(von, nach) {
       const box = app.querySelector('.k-haus');
@@ -357,9 +385,9 @@
         gesicht: () => (a === 'mensch' ? tiles('Augen', 'auge', k1, { x: bare }) + tiles('Größe der Augen', 'blick', k1, { names: true, x: bare }) : '') + (a === 'zombie' ? '' : colors('Augenfarbe', 'af', P.af)) + (a === 'mensch' ? tiles('Augenbrauen', 'braue', k1, { x: bare }) : '') + (face ? tiles('Nase', 'nase', k1, { x: { ...bare, bart: '' } }) : '') + (a === 'mensch' ? tiles('Mund', 'mund', k1, { x: { ...bare, bart: '' } }) : '') + (face ? tiles('Falten', 'falten', k1, { names: true, x: { ...bare, haar: l.haar === 'pony' ? 'kurz' : l.haar } }) : '') + (face ? tiles('Besonderes', 'extra', k1, { x: bare, names: true }) : '')
           + (a === 'mensch' ? '' : note('Mehr Auswahl fürs Gesicht gibt es für Menschen.')),
         kleidung: () => { const teile = K() && ed.from !== 'kneu' ? C.oberteile(K()) : [['tshirt', 'start'], ...(K() && C.parts(K()).includes('kleid:koenig') ? [['koenig', null]] : [])], hemd = D.SHOP.shirt, an = ([kl, m]) => l.kleid === kl && (kl !== 'trikot' || ed.m === m);
-          return `<h2>Deine Oberteile</h2><div class="kacheln breit">${teile.map((t) => `<button type="button" data-a="kanzug:${t[0]}:${t[1] || ''}" aria-pressed="${an(t)}"><span>${B.figur(model({ kleid: t[0], m: t[1] || ed.m, kette: false }), { kleid: 1 })}</span><small>${t[0] === 'trikot' ? hemd.find((s) => s.k === t[1]).n : F.NAMEN.kleid[t[0]]}</small></button>`).join('')}</div>
+          return `<h2>Deine Oberteile</h2><div class="kacheln breit">${teile.map((t) => `<button type="button" data-a="kanzug:${t[0]}:${t[1] || ''}" aria-pressed="${an(t)}"><span>${B.figur(model({ kleid: t[0], m: t[1] || ed.m, kette: false }), { kleid: 1 })}</span><small>${t[1] ? hemd.find((s) => s.k === t[1]).n : F.NAMEN.kleid[t[0]]}</small></button>`).join('')}</div>
           <div class="k-tipp"><p><b>${l.kleid === 'tshirt' ? 'Ganz schön grau, oder?' : 'Lust auf etwas Neues?'}</b>${ed.from === 'kneu' ? 'Mit deinem Preisgeld kaufst du dir im Shop coole Oberteile.' : 'Coole Oberteile gibt es im Shop.'}</p>${ed.from === 'kneu' ? '' : '<button type="button" data-a="kzumshop">Zum Shop</button>'}</div>`
-          + (l.kleid === 'tshirt' ? '' : colors('Farbe', 'kf', P.kf)) + (['trikot', 'hoodie', 'anzug', 'held'].includes(l.kleid) ? colors('Zweite Farbe', 'kd', P.kd, 'Passend') : '')
+          + (l.kleid === 'tshirt' || hemd.some((s) => s.top && s.k === l.kleid) ? '' : colors('Farbe', 'kf', P.kf)) + (['trikot', 'hoodie', 'anzug', 'held'].includes(l.kleid) ? colors('Zweite Farbe', 'kd', P.kd, 'Passend') : '')
           + `<h2>Schmuck</h2><div class="kacheln breit">${[false, true].map((v) => { const no = v && locked('kette', true); return `<button type="button" class="${no ? 'zu' : ''}" data-a="${no ? 'kzu' : 'kteil'}:kette:${v ? 1 : ''}" aria-pressed="${l.kette === v}"><span>${B.figur(model({ kette: v }), { kleid: 1 })}${no ? `<i>${I.lock}</i>` : ''}</span><small>${no ? no.wie : v ? 'Goldkette' : 'Keiner'}</small></button>`; }).join('')}</div>`; },
         extras: () => tiles('Wesen', 'art', k1, { names: true, x: bare }) + tiles('Hüte', 'hut', k1, { names: true }) + (['kappe', 'muetze', 'cowboy', 'zylinder', 'kopfhoerer'].includes(l.hut) || (l.brille === 'maske' && a === 'mensch') ? colors(l.hut ? 'Farbe vom Hut' : 'Farbe der Maske', 'hutf', P.hutf) : '')
           + tiles('Brillen und Masken', 'brille', k1, { names: true, x: { hut: '' }, list: Object.keys(F.NAMEN.brille).filter((v) => v !== 'maske' || a === 'mensch') }),
@@ -443,7 +471,7 @@
     app.addEventListener('input', (e) => { if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
 
     return {
-      views: { kneu: viewNew, karriere, kvs: versus, kbericht: feier, kchar: viewChar, kpokal: viewCup },
+      views: { kneu: viewNew, kintro: viewIntro, karriere, kvs: versus, kbericht: feier, kchar: viewChar, kpokal: viewCup },
       // Ergebnisbildschirm eines Karrierespiels, solange es noch nicht verbucht ist
       ende: (r) => { rechne(r); return nachher(false); },
       ortEnde: () => (rep ? rep.wo.o : null),
@@ -480,7 +508,8 @@
         },
         kpokal: (id) => { cupK = id; X.go('kpokal'); },
         klevel: (v) => { draft.level = v; X.render(); }, kform: (v) => { draft.form = Number(v); X.render(); }, klong: (v) => { draft.long = v; X.render(); }, kout: (v) => { draft.out = v; X.render(); },
-        kstart: () => { const { known: _, m, ...o } = draft; X.K = C.neu(o, K()); C.dressUp(X.K, draft.look, m); X.KG = null; X.P.name = X.P.name || (draft.name === 'Du' ? '' : draft.name); X.keepP(); X.keepK(); X.dress(); tab = 'heute'; sub = null; etg = null; fahrt = null; rep = null; X.go('karriere'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
+        kstart: () => { const { known: _, m, ...o } = draft; X.K = C.neu(o, K()); C.dressUp(X.K, draft.look, m); X.KG = null; X.P.name = X.P.name || (draft.name === 'Du' ? '' : draft.name); X.keepP(); X.keepK(); X.dress(); tab = 'heute'; sub = null; etg = null; fahrt = null; rep = null; intro = 0; X.go('kintro'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
+        kintro: () => { if (intro < 2) { intro++; X.render(); } else X.go('karriere'); }, kintroende: () => X.go('karriere'),
         ktab: (t) => { readNews(); tab = t; sub = null; etg = null; fahrt = null; X.render(); if (t === 'karte') zumStock(C.etage(K())); else oben(); },
         kperson: openPerson, kbaum: openTree, ksetup: openSetup,
         kvs: () => X.go('kvs'),
@@ -493,8 +522,9 @@
           const ok = K().money >= it.p;
           auf({ draw: () => `<div class="in">${X.X}<h2>${it.n}</h2><p>${ok ? `Für ${euro(it.p)} freischalten? Danach bleiben ${euro(K().money - it.p)}.` : `Das kostet ${euro(it.p)}. Dir fehlen noch ${euro(it.p - K().money)}.`}</p>${ok ? '<div class="pair"><button class="big line" data-a="close">Abbrechen</button><button class="big" data-a="kauf">Freischalten</button></div>' : '<button class="big" data-a="close">Fertig</button>'}</div>`, act: ([a]) => { if (a === 'kauf') { C.buy(K(), c, k); X.keepK(); X.dress(); X.close(); X.render(); } } });
         },
-        kjubel: () => { shown++; if (shown < feste().length) X.render(); else weiter(); },
-        kweiter: weiter,
+        kjubel: naechstesFest,
+        kweiter: () => { if (shown < 0 && feste().length) { shown = 0; X.render(); } else weiter(); },
+        kanziehen: (k) => { C.wear(K(), 'shirt', k); X.keepK(); X.dress(); naechstesFest(); },
       },
       // Was der Spielbildschirm vom laufenden Turnier wissen muss
       ort: () => {
@@ -506,7 +536,7 @@
         return o1;
       },
       book,
-      forfeit: () => { const wo = turnier(X.K); rep = { ...C.forfeit(X.K), k: X.K, wo, key: '' }; shown = 0; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); },
+      forfeit: () => { const wo = turnier(X.K); rep = { ...C.forfeit(X.K), k: X.K, wo, key: '' }; shown = -1; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); }, // erst das Ergebnis, dann die Feiern
     };
   };
 })(self);

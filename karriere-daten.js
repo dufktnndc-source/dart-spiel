@@ -125,6 +125,15 @@
     shirt: [
       { k: 'start', n: 'Standard', p: 0 }, { k: 'glatt', n: 'Schlicht', p: 40 }, { k: 'streifen', n: 'Streifen', p: 80 }, { k: 'karo', n: 'Karo', p: 250 }, { k: 'punkte', n: 'Punkte', p: 700 },
       { k: 'zack', n: 'Zickzack', p: 3000 }, { k: 'blitz', n: 'Blitz', p: 10000 }, { k: 'falt', n: 'Kristall', p: 30000 }, { k: 'krone', n: 'Krone', p: 0, nur: 'eins', wie: 'Werde Nummer 1 der Welt' },
+      // top = eigenes Oberteil statt Trikot (karriere-oberteile.js), an = Andenken: geschenkt, sobald das Turnier an diesem Ort vorbei ist
+      { k: 'feuer', n: 'Feuer', p: 80, top: 1 }, { k: 'neon', n: 'Neon', p: 400, top: 1 }, { k: 'comic', n: 'Comic', p: 1500, top: 1 }, { k: 'weltall', n: 'Weltall', p: 4000, top: 1 },
+      { k: 'leopard', n: 'Leopardenmantel', p: 10000, top: 1 }, { k: 'disco', n: 'Discokugel', p: 25000, top: 1 }, { k: 'drache', n: 'Drachenhaut', p: 50000, top: 1 }, { k: 'goldkoenig', n: 'Goldkönig', p: 100000, top: 1 },
+      ...[['kneipe', 'Kneipenhemd', 'bar', 'aus der Kneipe', 'bei der Kneipenmeisterschaft', 'Nach der Kneipenmeisterschaft'], ['manni', 'Mannis Jacke von 1994', 'liga', 'aus der Kreisliga', 'in der Kreisliga', 'Nach der Kreisliga'],
+        ['polo', 'Tour-Polo', 'quali', 'aus der Qualifikation', 'bei der Qualifikation', 'Nach der Qualifikation'], ['nerz', 'Friesennerz', 'nebel', 'aus Hamburg', 'bei den Nebelhorn Open', 'Nach Hamburg'],
+        ['tulpen', 'Tulpenbomber', 'tulpe', 'aus Utrecht', 'bei den Tulpen Masters', 'Nach Utrecht'], ['schotte', 'Schottenkaro', 'hoch', 'aus Inverness', 'bei der Highland Classic', 'Nach Inverness'],
+        ['frack', 'Samtfrack', 'krone', 'aus Wien', 'beim Großen Preis von Wien', 'Nach Wien'], ['fliesen', 'Fliesenhemd', 'iberia', 'aus Valencia', 'bei den Iberia Open', 'Nach Valencia'],
+        ['pulli', 'Lichterpulli', 'lichter', 'aus Kopenhagen', 'beim Lichter-Pokal', 'Nach Kopenhagen'], ['einlauf', 'Einlaufjacke', 'wm', 'aus London', 'bei der Weltmeisterschaft', 'Nach der WM'],
+      ].map(([k, n, an, aus, bei, wie]) => ({ k, n, p: 0, nur: 'an', top: 1, an, aus, bei, wie })),
     ],
   };
 

@@ -35,7 +35,7 @@
   let St = Statistik.neu(), K = null, KG = null, O = null; // Statistik, Karriere, angefangenes Karrierespiel, Online-Runde
   stats.get().then((v) => { if (v && Statistik.ok(v.value)) St = v.value; });
   Promise.all([kstate.get(), kgame.get()]).then(([v, g]) => {
-    if (v && Karriere.ok(v.value)) { K = v.value; if (Karriere.klassisch(K)) keepK(); dress(); }
+    if (v && Karriere.ok(v.value)) { K = v.value; if ([Karriere.klassisch(K), Karriere.andenken(K)].some(Boolean)) keepK(); dress(); }
     if (K && g && g.value && Array.isArray(g.value.visits) && g.value.cfg && g.value.cfg.karriere === K.mid) KG = g.value;
     if (['home', 'solo'].includes(screen)) render();
   });
@@ -220,7 +220,7 @@
   const spielort = () => (game && game.mode === 'karriere' && K && game.cfg.karriere === K.mid ? KU.ort() : null);
   const leiste = document.querySelector('meta[name=theme-color]'), blau = leiste.content;
   function buehne() {
-    const o = screen === 'game' ? spielort() : null, f = o ? o.k : !K || screen === 'game' ? null : screen === 'kbericht' || (screen === 'end' && game && game.mode === 'karriere') ? KU.ortEnde() : ['karriere', 'kvs', 'kchar', 'kpokal'].includes(screen) ? Orte.ort(K.ev) : null;
+    const o = screen === 'game' ? spielort() : null, f = o ? o.k : !K || screen === 'game' ? null : screen === 'kbericht' || (screen === 'end' && game && game.mode === 'karriere') ? KU.ortEnde() : ['karriere', 'kintro', 'kvs', 'kchar', 'kpokal'].includes(screen) ? Orte.ort(K.ev) : null;
     Orte.zeig(o && o.k, klein());
     leiste.content = f ? Orte.FARBE[f].p2 : blau;
     if (o) Orte.passt(app.querySelector('.k-disc .board'));
@@ -767,10 +767,10 @@
     const melde = bad || (stuck ? 'Zieh zuerst die Darts' : pull ? 'Darts ziehen' : ''), summe = list.length && !v.bust && !v.win ? v.sum : null;
     return `<div class="scr k-spiel" style="${Orte.stil(o.k)}"><div class="k-pille ${melde ? 'hey' : ''}" role="status"><b>${melde || o.n}</b><small>${!melde ? o.u : pull && !bad && !stuck ? `Dann wirft ${esc(next.name)}` : o.n}</small></div><div class="k-icons">${knoepfe(bad)}</div>
       <div class="k-disc">${Disc.svg({ darts: spots(list), goal: way, fit: 'xMidYMid meet' })}<div class="flash" hidden></div></div><i class="k-grund"></i>
-      <div class="k-dran"><button class="k-wer" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !away() ? '' : 'disabled'}><span class="k-kf">${wer(i).bild}</span><span><b>${esc(me().name)}${pips(p)}</b><small>Average ${num(p.avg)}</small></span></button><div class="k-re">${canUndo() ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}${summe == null ? '' : `<em class="k-summe ${summe >= 100 ? 'ton' : ''}">−${summe}</em>`}</div>
+      <div class="k-dran"><button class="k-wer" data-a="visit:${p.last ? p.last.i : -1}" ${p.last && !away() ? '' : 'disabled'}><span class="k-kf">${wer(i).bild}</span><span><b><span class="k-nm">${esc(me().name)}</span>${pips(p)}</b><small>Average ${num(p.avg)}</small></span></button><div class="k-re">${canUndo() ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}${summe == null ? '' : `<em class="k-summe ${summe >= 100 ? 'ton' : ''}">−${summe}</em>`}</div>
         <div class="n-num">${zahl(big, word)}</div><div class="k-zul">${past(p, me())}</div></div>
       <div class="n-darts ${away() ? 'away' : ''}">${wurf(list, way, 'Finish')}</div>${weiter(list)}
-      <button class="k-gegner" data-a="visit:${q.last && mineAt(c.players[j]) ? q.last.i : -1}"><span class="k-kf">${wer(j).bild}</span><span><b>${esc(c.players[j].name)}${pips(q)}</b><small>Average ${num(q.avg)}${q.last ? `<i>, zuletzt ${q.last.bust ? 0 : q.last.sum}</i>` : ''}</small></span><strong>${q.rest}</strong></button></div>`;
+      <button class="k-gegner" data-a="visit:${q.last && mineAt(c.players[j]) ? q.last.i : -1}"><span class="k-kf">${wer(j).bild}</span><span><b><span class="k-nm">${esc(c.players[j].name)}</span>${pips(q)}</b><small>Average ${num(q.avg)}${q.last ? `<i>, zuletzt ${q.last.bust ? 0 : q.last.sum}</i>` : ''}</small></span><strong>${q.rest}</strong></button></div>`;
   }
 
   function gameView() {
