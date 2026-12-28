@@ -239,7 +239,7 @@
     // ---------- Shop ----------
     const contract = (o) => `<dl><div><dt>sofort</dt><dd>${euro(o.hand)}</dd></div><div><dt>${C.PER[o.per]}</dt><dd>${euro(o.je)}</dd></div><div><dt>Bonus für ${C.goalText(o)}</dt><dd>${euro(o.bonus)}</dd></div></dl>`;
     const over = (o) => (K().ch < 3 ? 'Läuft bis zum Ende dieses Turniers' : `Läuft noch ${o.left} ${o.left === 1 ? 'Turnier' : 'Turniere'}`);
-    const flug = (k) => `<svg viewBox="0 0 60 60" aria-hidden="true" class="fl"><path d="M30 8L8 26v26l22-14z" fill="${Disc.FLIGHTS[k][0]}"/><path d="M30 8l22 18v26L30 38z" fill="${Disc.FLIGHTS[k][1]}"/></svg>`;
+    const flug = (k) => Flights.hat(k) ? Flights.gross(k) : `<svg viewBox="0 0 60 60" aria-hidden="true" class="fl"><path d="M30 8L8 26v26l22-14z" fill="${Disc.FLIGHTS[k][0]}"/><path d="M30 8l22 18v26L30 38z" fill="${Disc.FLIGHTS[k][1]}"/></svg>`;
     const hemd = (k) => B.figur({ ...ich(), kleid: C.kleid(k), kette: false, m: k }, { kleid: 1 });
     const WARE = { board: ['Scheiben', 'Gelten in der ganzen App', (k) => Disc.as(k, () => Disc.svg({ nums: false, goal: ['D16'] }))], flight: ['Flights', 'So sehen deine Darts aus', flug], shirt: ['Oberteile', 'Zeit für etwas Schöneres als Grau', hemd] };
     const traegt = (c, k) => K().use[c] === k && (c !== 'shirt' || C.kleidung(K()) === C.kleid(k));

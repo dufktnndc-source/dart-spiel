@@ -119,8 +119,8 @@
       { k: 'nacht', n: 'Neonnacht', p: 40000 }, { k: 'gold', n: 'Weltmeister', p: 0, nur: 'wm', wie: 'Gewinn die Weltmeisterschaft' },
     ],
     flight: [
-      { k: 'weiss', n: 'Weiß', p: 0 }, { k: 'koralle', n: 'Koralle', p: 60 }, { k: 'minze', n: 'Minze', p: 200 }, { k: 'sonne', n: 'Sonne', p: 600 },
-      { k: 'beere', n: 'Beere', p: 2500 }, { k: 'karo', n: 'Zielflagge', p: 8000 }, { k: 'mannis', n: 'Mannis alte Flights', p: 0, nur: 'manni', wie: 'Teil der Geschichte' }, { k: 'gold', n: 'Gold', p: 100000 },
+      { k: 'weiss', n: 'Weiß', p: 0 }, { k: 'koralle', n: 'Glut', p: 60 }, { k: 'minze', n: 'Mako', p: 200 }, { k: 'sonne', n: 'Neon', p: 600 },
+      { k: 'beere', n: 'Orbit', p: 2500 }, { k: 'karo', n: 'Drachenhaut', p: 8000 }, { k: 'mannis', n: 'Mannis alte Flights', p: 0, nur: 'manni', wie: 'Teil der Geschichte' }, { k: 'gold', n: 'Phönix', p: 100000 },
     ],
     shirt: [
       { k: 'start', n: 'Standard', p: 0 }, { k: 'glatt', n: 'Schlicht', p: 40 }, { k: 'streifen', n: 'Streifen', p: 80 }, { k: 'karo', n: 'Karo', p: 250 }, { k: 'punkte', n: 'Punkte', p: 700 },
