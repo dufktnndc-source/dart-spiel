@@ -13,7 +13,6 @@
     const skillBar = (w) => { const s = C.skill(w); return `<span class="skill"><i style="--w:${s}%"></i><b>${s}</b></span>`; };
     const nickOf = (p) => (p.nick ? `„${esc(p.nick)}“` : '');
     const vorname = (n) => esc(String(n).split(' ')[0]);
-    const legsText = (f) => (f.sets > 1 ? `${f.sets} Sätze zu je ${f.legs} Legs` : f.legs === 1 ? 'Ein Leg entscheidet' : `Wer zuerst ${f.legs} Legs hat`);
     const seg = (key, v, opts, x = '') => `<div class="seg ${x}">${opts.map(([k, t]) => `<button type="button" data-a="${key}:${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
     const farben = (k) => Orte.stil(k || (K() ? Orte.ort(K().ev) : 'bar'));
     const auf = (o) => X.open({ stil: farben(), ...o }); // Fenster in den Farben des Ortes
@@ -140,20 +139,22 @@
     }
 
     // ---------- Heute ----------
+    const ST = StoryUI(X, { K, turnier, platz, ich, vorname, farben, pfeil });
     function heute() {
       const k = K(), m = C.match(k), t = turnier(k), run = X.KG && X.KG.visits.length > 0, p = platz(k);
       const paar = `<div class="k-paar"><button data-a="kchar" aria-label="Deinen Charakter ändern">${B.figur(ich())}</button><button data-a="kperson:${m.id}" aria-label="${esc(m.p.n)} ansehen">${B.figur(m.p.look)}</button></div>`;
       if (X.wide.matches) return plakat(k, m, t, run, p, paar);
       return `<section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i>${btn('go:karrieren', 'Zurück zu deinen Karrieren', I.back, 'k-zur')}${zahnrad()}${schild(t)}${paar}</section>
-        <p class="k-namen"><b>${esc(k.name)}</b> gegen <b>${vorname(m.p.n)}</b></p>
+        <p class="k-namen">${ST.satz()}</p>
         ${leiste(t)}
-        <div class="k-tun"><button class="k-los" data-a="kvs"><span>${run ? 'Weiterspielen' : 'Zum Spiel'}<small>gegen ${esc(m.p.n)}</small></span>${pfeil}</button>${feld('kziel', 'Dein Ziel', ziel(k))}${feld('kliste', p[0], p[1])}</div>`;
+        <div class="k-tun"><button class="k-los" data-a="kvs"><span>${run ? 'Weiterspielen' : 'Zum Spiel'}<small>gegen ${esc(m.p.n)}</small></span>${pfeil}</button>${feld('kverlauf', 'Turnierverlauf', wo(t))}${feld('kliste', p[0], p[1])}</div>`;
     }
+    const wo = (t) => (t.art === 'einzel' ? 'Ein Spiel' : t.art === 'liga' ? `${t.i} von ${t.l.length} gespielt` : `Runde ${t.i + 1} von ${t.l.length}`);
     // Quer: Turnier als Plakat über den ganzen Bildschirm, darunter drei Knöpfe
     function plakat(k, m, t, run, p, paar) {
-      const n = t.l.length, wo = t.art === 'einzel' ? 'Ein Spiel' : t.art === 'liga' ? `${t.i} von ${n} gespielt` : `Runde ${t.i + 1} von ${n}`;
-      return `<section class="k-buehne">${Orte.szene(t.o, false)}<i class="k-saum"></i>${zahnrad()}<header class="k-titel" style="--n:${t.n.length};--rl:${t.r.length}"><small>${esc(t.u)}</small><h1><b>${esc(t.n)}</b> <span>${esc(t.r)}</span></h1></header>${paar}</section>
-        <div class="k-drei"><button data-a="kverlauf"><span><b>Turnierverlauf</b><small>${wo}</small></span>${t.art === 'ko' ? astwerk(n, t.i) : ''}</button><button class="k-los" data-a="kvs"><span>${run ? 'Weiterspielen' : 'Nächstes Spiel'}<small>gegen ${esc(m.p.n)}</small></span>${pfeil}</button><button data-a="kliste"><span><b>Standings</b><small>${p[0]}<br>${p[1]}</small></span>${TREPPE}</button></div>`;
+      const n = t.l.length;
+      return `<section class="k-buehne">${Orte.szene(t.o, false)}<i class="k-saum"></i>${zahnrad()}<header class="k-titel" style="--n:${t.n.length};--rl:${t.r.length}"><small>${esc(t.u)}</small><h1><b>${esc(t.n)}</b> <span>${esc(t.r)}</span></h1><p>${ST.satz()}</p></header>${paar}</section>
+        <div class="k-drei"><button data-a="kverlauf"><span><b>Turnierverlauf</b><small>${wo(t)}</small></span>${t.art === 'ko' ? astwerk(n, t.i) : ''}</button><button class="k-los" data-a="kvs"><span>${run ? 'Weiterspielen' : 'Nächstes Spiel'}<small>gegen ${esc(m.p.n)}</small></span>${pfeil}</button><button data-a="kliste"><span><b>Standings</b><small>${p[0]}<br>${p[1]}</small></span>${TREPPE}</button></div>`;
     }
     // Kleiner Turnierbaum: höchstens vier Runden, dein Weg ist farbig
     function astwerk(n, i) {
@@ -166,36 +167,14 @@
       return `<svg class="k-ast" viewBox="0 0 84 68" aria-hidden="true"><path d="${grau}" stroke="#fff" stroke-width="2" opacity=".35"/><path d="${gold}" stroke="var(--a)" stroke-width="3.500"/>${p}</svg>`;
     }
     const TREPPE = `<svg class="k-ast" viewBox="0 0 92 68" aria-hidden="true">${[[1, 42, 2, .75], [32, 63, 1, 1], [63, 30, 3, .5]].map(([a, h, z, o]) => `<rect x="${a}" y="${68 - h}" width="28" height="${h}" rx="4" fill="${z === 1 ? 'var(--a)' : '#fff'}" opacity="${o}"/><text x="${a + 14}" y="${84 - h}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--p2)">${z}</text>`).join('')}</svg>`;
-    // Turnierverlauf: oben dein Ziel, darunter Turnierbaum, Spieltage oder dein Weg
-    const zielZeile = () => `<p class="k-zielz"><small>Dein Ziel</small><b>${esc(ziel(K()))}</b></p>`;
-    function openVerlauf() {
-      const k = K(), ev = k.ev;
-      if (ev.type === 'ko') return openTree(false, zielZeile());
-      const t = turnier(k);
-      auf({ draw: () => `<div class="in">${X.X}<h2>${esc(t.n)}</h2>${zielZeile()}${ev.type === 'liga' ? `<ol class="k-tage">${ev.days.map((d, i) => {
-        const [a, b] = d.find((g) => g.includes('ich')), geg = a === 'ich' ? b : a, g = i < ev.r && ev.rounds[i].find((z) => z.a === 'ich' || z.b === 'ich');
-        const s = g && (g.a === 'ich' ? [g.sa, g.sb] : [g.sb, g.sa]), sieg = g && (C.winner(g) ? g.a : g.b) === 'ich';
-        return `<li class="${g ? (sieg ? 'ok' : 'aus') : i === ev.r ? 'nun' : ''}"><i>${i + 1}</i><span>${esc(C.person(k, geg).n)}</span><b>${g ? `${s[0]}:${s[1]} ${sieg ? 'Sieg' : 'verloren'}` : i === ev.r ? 'heute' : 'offen'}</b></li>`; }).join('')}</ol>` : `<p>${esc(t.r)}</p>${way()}`}<button class="big" data-a="close">Fertig</button></div>` });
-    }
     const openZiel = () => auf({ draw: () => `<div class="in">${X.X}<h2>Dein Ziel</h2><p>${esc(aim())}.</p>${way()}<button class="big" data-a="close">Fertig</button></div>` });
 
-    // ---------- Listen: Stammgäste, Tabelle, Tourkarte, Weltrangliste ----------
+    // ---------- Tourkarte: Punkte und Gegner der Qualifikation. Die Ranglisten stehen in story-ui.js ----------
     const stand = (id) => { const h = K().h2h[id]; return C.match(K()).id === id ? '<em class="k-an">heute</em>' : `<em>${h ? `${h[0]}:${h[1]}` : 'offen'}</em>`; };
-    const zeile = (id, i, wert, x = '') => { const p = C.person(K(), id), ich = id === 'ich'; return `<button class="k-rz ${ich ? 'ich' : ''} ${x}" data-a="${ich ? 'kchar' : `kperson:${id}`}"><b>${i}</b><span class="k-kf">${B.face(p.look)}</span><span>${esc(p.n)}</span>${wert}</button>`; };
     const alle = (ids) => `<div class="k-alle">${ids.map((id) => { const p = C.person(K(), id), h = K().h2h[id]; return `<button data-a="kperson:${id}"><span class="k-kf">${B.face(p.look)}</span><b>${esc(p.n)}</b><small>${h ? `Bilanz ${h[0]}:${h[1]}` : nickOf(p) || esc(p.nat)}</small></button>`; }).join('')}</div>`;
     function liste() {
       const k = K(), t = turnier(k), wo = `${esc(t.n)}, ${esc(t.r)}`;
-      if (k.ch === 0) return `${kopf('Die Bar', wo)}<div class="k-inhalt n-auf k-tresen"><section class="k-kreide"><h2>Stammgäste<small>Du gegen sie</small></h2>${D.BAR.map((id) => { const p = C.person(k, id); return `<button data-a="kperson:${id}"><span class="k-kf">${B.face(p.look)}</span><span>${esc(p.n)}</span>${stand(id)}</button>`; }).join('')}</section></div><div class="k-felder">${feld('kziel', 'Dein Weg', `${k.ch + 1} von 5`)}${feld('kziel', 'Dein Ziel', ziel(k))}</div>`;
-      if (k.ch === 1) {
-        const l = tisch(k), tab8 = C.standings(k, l && l.rounds.length ? { ids: l.ids, rounds: l.rounds } : { ids: ['ich', ...D.LIGA], rounds: [] });
-        return `${kopf('Tabelle', wo)}<div class="k-inhalt n-auf k-tab8">${tab8.map((x, i) => zeile(x.id, i + 1, `<small>${x.la}:${x.lb}</small><em>${x.p}</em>`, i === 1 ? 'cut' : '')).join('')}</div>${leiste(t)}<div class="k-felder">${feld('kziel', 'Dein Ziel', ziel(k))}${feld('kgegner', 'Gegner', 'Alle sieben')}</div>`;
-      }
-      if (k.ch === 2) return `${kopf('Tourkarte', wo)}<div class="k-inhalt n-auf k-karte5"><section class="k-fuenf"><p><b>${Math.min(5, k.qp)}</b> von 5 Punkten</p><div role="img" aria-label="${Math.min(5, k.qp)} von 5 Punkten">${Array.from({ length: 5 }, (_, i) => `<i class="${i < k.qp ? 'on' : ''}"></i>`).join('')}</div><p class="k-leise">Jeder Sieg bringt einen Punkt, und die Punkte bleiben stehen. Ein Tagessieg reicht auch.</p></section><section class="k-reihe">${[...new Set([...D.QUALI, ...(k.ev.cur || []).filter((id) => id !== 'ich')])].map((id) => { const p = C.person(k, id); return `<button class="k-rz" data-a="kperson:${id}"><b></b><span class="k-kf">${B.face(p.look)}</span><span>${esc(p.n)}</span>${stand(id)}</button>`; }).join('')}</section></div>${leiste(t)}<div class="k-felder">${feld('kziel', 'Dein Ziel', ziel(k))}${feld('kbaum', 'Turnierbaum', esc(t.r))}</div>`;
-      const l = C.table(k), my = l.findIndex((x) => x.id === 'ich'), idx = [...new Set([3, 4, 5, 6, 7, 8, 9, ...[-2, -1, 0, 1, 2].map((d) => my + d)])].filter((i) => i >= 3 && i < l.length).sort((a, b) => a - b), kurz = (n) => { const w = n.split(' '); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(' ')}` : n; };
-      let vor = 2;
-      const rows = idx.map((i) => { const luecke = i - vor > 1 ? '<p class="k-luecke" aria-hidden="true">···</p>' : ''; vor = i; return luecke + zeile(l[i].id, i + 1, `<em>${l[i].p.toLocaleString('de-DE')}</em>`); }).join('');
-      const sockel = [1, 0, 2].map((i) => { const p = C.person(k, l[i].id), me = l[i].id === 'ich'; return `<button class="k-so so${i + 1} ${me ? 'ich' : ''}" data-a="${me ? 'kchar' : `kperson:${l[i].id}`}"><span>${B.figur(p.look)}</span><i><strong>${i + 1}</strong><b>${esc(me ? p.n : kurz(p.n))}</b><small>${l[i].p.toLocaleString('de-DE')}</small></i></button>`; }).join('');
-      return `${kopf('Weltrangliste', wo)}<div class="k-inhalt n-auf k-welt3"><div class="k-podest">${sockel}</div><div class="k-reihe">${rows}</div></div><div class="k-felder">${feld('kpunkte', 'Deine Punkte', l[my].p.toLocaleString('de-DE'))}${feld('kgegner', 'Die Großen', 'der Tour')}</div>`;
+      return `${kopf('Tourkarte', wo)}<div class="k-inhalt n-auf k-karte5"><section class="k-fuenf"><p><b>${Math.min(5, k.qp)}</b> von 5 Punkten</p><div role="img" aria-label="${Math.min(5, k.qp)} von 5 Punkten">${Array.from({ length: 5 }, (_, i) => `<i class="${i < k.qp ? 'on' : ''}"></i>`).join('')}</div><p class="k-leise">Jeder Sieg bringt einen Punkt, und die Punkte bleiben stehen. Ein Tagessieg reicht auch.</p></section><section class="k-reihe">${[...new Set([...D.QUALI, ...(k.ev.cur || []).filter((id) => id !== 'ich')])].map((id) => { const p = C.person(k, id); return `<button class="k-rz" data-a="kperson:${id}"><b></b><span class="k-kf">${B.face(p.look)}</span><span>${esc(p.n)}</span>${stand(id)}</button>`; }).join('')}</section></div>${leiste(t)}<div class="k-felder">${feld('kziel', 'Dein Ziel', ziel(k))}${feld('kbaum', 'Turnierbaum', esc(t.r))}</div>`;
     }
     const openAlle = () => { const k = K(), [n, ids] = k.ch === 0 ? ['Stammgäste', D.BAR] : k.ch === 1 ? ['Deine Gegner', D.LIGA] : k.ch === 2 ? ['Deine Gegner', D.QUALI] : ['Die Großen der Tour', D.TOUR]; auf({ draw: () => `<div class="in">${X.X}<h2>${n}</h2>${alle(ids)}<button class="big" data-a="close">Fertig</button></div>` }); };
     const openPunkte = () => auf({ draw: () => { const p = K().pts.ich, max = Math.max(1, ...p); return `<div class="in">${X.X}<h2>Deine Punkte</h2><p>Jedes Turnier zählt ein Jahr lang. Danach ersetzt das neue Ergebnis das alte.</p><div class="k-balken">${D.EVENTS.map((E, i) => `<div><span>${T.ORT[E.k].n}</span><i style="--w:${Math.round((100 * p[i]) / max)}%"></i><b>${p[i].toLocaleString('de-DE')}</b></div>`).join('')}</div><button class="big" data-a="close">Fertig</button></div>`; } });
@@ -333,16 +312,6 @@
     const torSpiel = () => { const g = X.KG && X.KG.visits.length ? X.KG : Tor.spiel(X.K); X.start(g.done ? { ...g, done: false } : g); };
     function torAuf() { torEnde = false; torWeg = X.K.tor.e; Tor.weg(X.K); X.KG = null; X.keepK(); tab = 'heute'; sub = null; X.go('karriere'); }
 
-    // ---------- Vor dem Spiel ----------
-    function versus() {
-      const k = K(), m = C.match(k), t = turnier(k), p = m.p, run = X.KG && X.KG.visits.length > 0, kopfb = (l, n) => `${B.face(l)}<b style="--n:${Math.max(6, n.length)}">${esc(n)}</b>`;
-      return `<div class="scr k-vor" style="${farben(t.o)}"><section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i></section>${btn('go:karriere', 'Zurück', I.back, 'k-zur')}${schild(t)}
-        <div class="k-koepfe"><button class="ich" data-a="kchar" aria-label="${esc(k.name)}, Charakter ändern">${kopfb(ich(), k.name)}</button><strong aria-label="gegen">VS</strong><button data-a="kperson:${m.id}" aria-label="${esc(p.n)} ansehen">${kopfb(p.look, p.n)}</button></div>
-        ${leiste(t)}
-        <section class="k-text"><blockquote>${esc(m.line)}</blockquote><p class="k-werte"><span>Stärke <b>${C.skill(p.w)}</b></span> <span>Direkter Vergleich <b>${m.h[0] + m.h[1] ? `${m.h[0]}:${m.h[1]}` : 'noch keiner'}</b></span></p>
-          <p>${legsText(m.f)}, ${m.f.start}, ${{ double: 'Double Out', master: 'Master Out', single: 'Single Out' }[k.out]}. ${run ? 'Das Spiel läuft schon.' : m.first ? `${vorname(p.n)} beginnt.` : 'Du beginnst.'}</p></section>
-        <button class="k-los" data-a="kspiel"><span>${run ? 'Weiterspielen' : 'An die Scheibe'}</span>${pfeil}</button></div>`;
-    }
     const rankOr = (id) => (K().ch >= 3 && K().pts[id] ? 'Platz ' + C.rankOf(K(), id) : esc(C.person(K(), id).nat));
 
     // ---------- Nach dem Spiel ----------
@@ -351,8 +320,8 @@
     function rechne(r) {
       const key = `${X.K.mid}/${JSON.stringify(r)}`;
       if (rep && rep.key === key) return;
-      const k = JSON.parse(JSON.stringify(X.K)), wo = turnier(k);
-      rep = { ...C.finish(k, r), k, wo, key }; shown = 0;
+      const k = JSON.parse(JSON.stringify(X.K)), wo = turnier(k), saison = k.season;
+      rep = { ...C.finish(k, r), k, wo, key, saison }; shown = 0;
     }
     const aus = (o) => (o.stage < 5 ? `Aus im ${STUFE[o.stage]}` : 'Ausgeschieden');
     function wie() { // Zeile auf dem Schild und im farbigen Streifen
@@ -365,15 +334,7 @@
       if (o.k === 'quali' && rep.up) return [r.won ? 'Tagessieg' : `${t.r} verloren`, 'Tourkarte geholt'];
       return o.won ? ['Gewonnen', o.k === 'wm' ? 'Weltmeister!' : o.k === 'bar' ? 'Kneipenmeister!' : 'Turnier gewonnen'] : [`${t.r} verloren`, rep.up === 1 ? 'Du bist in der Liga' : aus(o)];
     }
-    function nachher(fest) {
-      const k = rep.k, r = rep.r, m = rep.m, t = rep.wo, o = rep.over, [auf1, band] = wie(), satz = m.f.sets > 1 ? `${r.sa}:${r.sb}` : `${r.la}:${r.lb}`, geld = rep.money.reduce((n, x) => n + x[1], 0), p = rep.up ? ['Neues Kapitel', D.CHAPTERS[rep.up].name] : platz(k), hoch = rep.rank && rep.rank[1] !== rep.rank[0] ? rep.rank[0] - rep.rank[1] : 0;
-      const i = t.art === 'liga' || r.won ? t.i + 1 : t.i;
-      return `<div class="scr k-nach ${r.won ? 'gut' : ''}" style="${farben(t.o)}"><section class="k-buehne">${Orte.szene(t.o, !X.wide.matches)}<i class="k-saum"></i></section>${fest ? '' : btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'k-zur')}${schild(t, auf1)}
-        <div class="k-held">${B.figur(ich(), r.won ? { jubel: 1 } : { ernst: 1 })}</div>
-        <p class="k-band" role="status"><b>${band}</b> <span>${satz} ${r.won ? 'gewonnen' : 'verloren'}</span></p>${leiste(t, { i, aus: !r.won && t.art !== 'liga', last: !!o })}
-        <dl class="k-werte2"><div><dt>${p[0]}</dt><dd>${p[1]}${hoch ? `<em class="${hoch > 0 ? 'hoch' : ''}" aria-label="${Math.abs(hoch)} ${hoch > 0 ? 'nach oben' : 'nach unten'}">${hoch > 0 ? I.up : I.down}${Math.abs(hoch)}</em>` : ''}</dd></div><div><dt>Verdient</dt><dd>${euro(geld)}</dd></div></dl>
-        <button class="k-zeile" data-a="kganz">Ganzer Spielbericht${mehr}</button><button class="k-los w" data-a="${fest ? 'kweiter' : 'kfertig'}"><span>Weiter</span>${pfeil}</button></div>`;
-    }
+    const nachher = (fest) => ST.nachher(rep, fest, wie()[1]);
     function openBericht() {
       const k = rep.k, r = rep.r, m = rep.m, o = rep.over, st = (a, b, n) => `<tr><td>${a}</td><th scope="row">${n}</th><td>${b}</td></tr>`, neu = [...rep.ach.map((id) => [I.check, D.ACH[id][0], D.ACH[id][1]]), ...rep.gift.map(([c, id]) => { const it = D.SHOP[c].find((x) => x.k === id); return [I.plus, it.n, it.an ? `Andenken ${it.aus}` : it.sieg ? `Siegerversion ${it.aus}` : `${{ board: 'Neue Scheibe', flight: 'Neue Flights', shirt: 'Neues Trikot' }[c]} im Shop`]; }), ...neueTeile().map((t) => [I.plus, t.n, 'Neu für deinen Charakter'])];
       auf({ stil: farben(rep.wo.o), draw: () => `<div class="in k-ber">${X.X}<h2>${r.won ? 'Gewonnen' : 'Verloren'} gegen ${esc(m.p.n)}</h2>
@@ -487,7 +448,7 @@
       auf({ draw: () => `<div class="in persona">${X.X}<div class="portrait">${B.face(p.look)}</div><h2>${esc(p.n)}</h2><p class="sub">${[nickOf(p), p.nat, rankOr(id).startsWith('Platz') ? rankOr(id) : ''].filter(Boolean).join(', ')}</p>${p.bio ? `<p>${esc(p.bio)}</p>` : ''}<div class="facts2"><div><small>Stärke</small>${skillBar(p.w)}</div><div><small>Direkter Vergleich</small><b>${h ? `${h[0]}:${h[1]}` : 'Noch kein Spiel'}</b></div></div><ul><li class="plus">${t.plus}</li><li class="minus">${t.minus}</li></ul><button class="big" data-a="close">Fertig</button></div>` });
     }
     const tafel8 = (ev) => `<table class="tab"><thead><tr><th></th><th>Name</th><th>Sp.</th><th>Legs</th><th>Pkt.</th></tr></thead><tbody>${C.standings(K(), { ids: ev.ids, rounds: ev.rounds }).map((x, i) => `<tr class="${x.id === 'ich' ? 'ich' : ''} ${i === 1 ? 'cut' : ''}"><td>${i + 1}</td><td>${esc(C.person(K(), x.id).n)}</td><td>${x.sp}</td><td>${x.la}:${x.lb}</td><td><b>${x.p}</b></td></tr>`).join('')}</tbody></table><p class="sub">Die ersten zwei steigen direkt auf.</p>`;
-    function openTree(last, oben = '') {
+    function openTree(last) {
       const k = K(), ev = last ? k.last : k.ev;
       if (!ev || ev.type === 'einzel') return;
       if (ev.type === 'liga') return auf({ draw: () => `<div class="in">${X.X}<h2>Kreisliga Nord</h2>${ev.rounds.length ? tafel8(ev) : '<p>Die Tabelle beginnt nach dem ersten Spieltag.</p>'}<button class="big" data-a="close">Fertig</button></div>` });
@@ -497,7 +458,7 @@
       auf({
         draw: () => {
           const ms = at < ev.rounds.length ? ev.rounds[at] : Array.from({ length: ev.cur.length / 2 }, (_, i) => ({ a: ev.cur[2 * i], b: ev.cur[2 * i + 1] }));
-          return `<div class="in">${X.X}<h2>${esc(ev.name)}</h2>${oben}<div class="seg runden">${Array.from({ length: n }, (_, i) => `<button data-a="runde:${i}" aria-pressed="${i === at}">${name(i)}</button>`).join('')}</div><div class="baum">${ms.map((g) => { const done = g.sa != null, aw = done && C.winner(g); return `<div class="${g.a === 'ich' || g.b === 'ich' ? 'ich' : ''}"><span class="${done && !aw ? 'raus' : ''}">${esc(N(g.a))}</span><b>${done ? `${g.sa}:${g.sb}` : 'gegen'}</b><span class="${done && aw ? 'raus' : ''}">${esc(N(g.b))}</span></div>`; }).join('')}</div><button class="big" data-a="close">Fertig</button></div>`;
+          return `<div class="in">${X.X}<h2>${esc(ev.name)}</h2><div class="seg runden">${Array.from({ length: n }, (_, i) => `<button data-a="runde:${i}" aria-pressed="${i === at}">${name(i)}</button>`).join('')}</div><div class="baum">${ms.map((g) => { const done = g.sa != null, aw = done && C.winner(g); return `<div class="${g.a === 'ich' || g.b === 'ich' ? 'ich' : ''}"><span class="${done && !aw ? 'raus' : ''}">${esc(N(g.a))}</span><b>${done ? `${g.sa}:${g.sb}` : 'gegen'}</b><span class="${done && aw ? 'raus' : ''}">${esc(N(g.b))}</span></div>`; }).join('')}</div><button class="big" data-a="close">Fertig</button></div>`;
         },
         act: ([a, i]) => { if (a === 'runde') { at = Number(i); X.redraw(); } },
       });
@@ -532,7 +493,7 @@
     app.addEventListener('input', (e) => { if (e.target.id === 'ktitel') draft.titel = e.target.value; if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
 
     return {
-      views: { karrieren: viewKarrieren, kneu: viewNew, kintro: viewIntro, karriere, kvs: versus, kbericht: feier, kchar: viewChar, kpokal: viewCup },
+      views: { karrieren: viewKarrieren, kneu: viewNew, kintro: viewIntro, karriere, kstory: ST.viewStory, kvs: ST.versus, kverlauf: ST.verlauf, kstand: ST.rang, kbericht: feier, kchar: viewChar, kpokal: viewCup },
       // Ergebnisbildschirm eines Karrierespiels, solange es noch nicht verbucht ist
       ende: (r) => { torEnde = Tor.an(X.K); if (torEnde) { rep = null; return TU.ende(r); } rechne(r); return nachher(false); },
       imTor,
@@ -550,14 +511,14 @@
         kmehr: (i) => openMehr(karrieren()[i]),
         kneue: () => { if (karrieren().length < Karrieren.MAX) begin(); },
         kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(karrieren().length ? 'karrieren' : 'home'); },
-        kzur: zurueck, kziel: openZiel, kverlauf: openVerlauf, kgegner: openAlle, kpunkte: openPunkte, kganz: openBericht,
-        kliste: () => { sub = { k: 'liste' }; X.render(); oben(); },
+        kzur: zurueck, kziel: openZiel, kverlauf: () => X.go('kverlauf'), kspiele: () => openTree(false), kgegner: openAlle, kpunkte: openPunkte, kganz: openBericht,
+        kliste: () => { if (K().ch !== 2) return X.go('kstand'); sub = { k: 'liste' }; X.render(); oben(); },
         ksub: (k) => { sub = { k }; X.render(); oben(); },
         kstock: (i) => { fahrt = null; if (X.wide.matches) { etg = Number(i); X.render(); const l = app.querySelector('.k-story'); if (l) l.scrollTop = 0; } else { sub = { k: 'stock', i: Number(i) }; X.render(); oben(); } },
         kblatt: () => { sub = X.wide.matches ? null : { k: 'zeitung' }; X.render(); oben(); },
         kchat: (...w) => { const id = w.join(':'); sub = { k: 'chat', w: id }; X.render(); unten(); C.gelesen(K(), id); X.keepK(); },
         kschreib: (art, id, i) => { if (art === 'm') C.answer(K(), id, Number(i)); else C.antworte(K(), Number(id), Number(i)); if (sub && sub.w) C.gelesen(K(), sub.w); X.keepK(); X.render(); unten(); },
-        kchar: () => editor(['kneu', 'kvs'].includes(app.dataset.s) ? app.dataset.s : 'karriere'),
+        kchar: () => editor(['kneu', 'kvs', 'kstand'].includes(app.dataset.s) ? app.dataset.s : 'karriere'),
         ketab: (t) => { ed.tab = t; X.render(); app.querySelector('.teile').scrollTop = 0; },
         kteil: (k, v) => change(() => {
           const l = { ...ed.look };
@@ -583,13 +544,15 @@
         kstart: () => { const { known: _, m, ...o } = draft; const l = karrieren(), s = Karrieren.schrank(l, X.KS), k = C.neu(o, { ...s, ach: {}, use: X.K ? X.K.use : null }); k.titel = o.titel; k.nr = Karrieren.nr(l); C.dressUp(k, draft.look, m); if (!X.holeK(k, null)) return voll(); o1 = null; X.P.name = X.P.name || (draft.name === 'Du' ? '' : draft.name); X.keepP(); X.keepK(); X.dress(); tab = 'heute'; sub = null; etg = null; fahrt = null; rep = null; intro = 0; X.go('kintro'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
         kintro: () => { if (intro < 2) { intro++; X.render(); } else X.go('karriere'); }, kintroende: () => X.go('karriere'),
         ktab: (t) => { readNews(); tab = t; sub = null; etg = null; fahrt = null; X.render(); if (t === 'karte') zumStock(C.etage(K())); else oben(); },
-        kperson: openPerson, kbaum: openTree, ksetup: openSetup,
+        kperson: openPerson, kbaum: (last) => (last || X.screen !== 'karriere' ? openTree(last) : X.go('kverlauf')), ksetup: openSetup,
         ktorja: () => { Tor.ja(X.K); X.KG = null; X.keepK(); torSpiel(); },
         ktornein: () => { Tor.nein(X.K); X.keepK(); X.render(); },
         ktorspiel: torSpiel,
         ktorauf: () => auf({ stil: farben('still'), draw: () => `<div class="in">${X.X}<h2>Wirklich aufgeben?</h2><p>Dein Einsatz von ${euro(X.K.tor.e)} ist dann weg.</p><div class="pair"><button class="big line" data-a="ja">Aufgeben</button><button class="big" data-a="close">Bleiben</button></div></div>`, act: ([a]) => { if (a === 'ja') { X.close(); torAuf(); } } }),
         ktorraus: () => { torWeg = 0; X.render(); },
-        kvs: () => X.go('kvs'),
+        // Vor einem neuen Turnier kommt einmal die Story
+        kvs: () => X.go(ST.neu() && !(X.KG && X.KG.visits.length) ? 'kstory' : 'kvs'),
+        kgelesen: () => { K().gelesen = ST.marke(K()); X.keepK(); X.go('kvs'); },
         kspiel: () => { const g = X.KG && X.KG.visits.length ? X.KG : C.game(K()); X.keepK(); X.start(g.done ? { ...g, done: false } : g); },
         kvertrag: (i) => { const r = C.sign(K(), Number(i)); X.keepK(); X.render(); if (r) auf({ draw: () => { const d = K().deals[K().deals.length - 1], s = D.SPONSORS[d.s]; return `<div class="in persona">${X.X}<div class="portrait">${B.logo(s.z, s.c)}</div><h2>${s.n} ist dabei</h2><p>${euro(r.hand)} sind auf deinem Konto. Ziel: ${C.goalText(d)}.</p><button class="big" data-a="close">Fertig</button></div>`; } }); },
         kabsage: () => { C.refuse(K()); X.keepK(); X.render(); },
@@ -614,7 +577,7 @@
         return o1;
       },
       book,
-      forfeit: () => { if (Tor.an(X.K)) return torAuf(); const wo = turnier(X.K); rep = { ...C.forfeit(X.K), k: X.K, wo, key: '' }; shown = -1; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); }, // erst das Ergebnis, dann die Feiern
+      forfeit: () => { if (Tor.an(X.K)) return torAuf(); const wo = turnier(X.K), saison = X.K.season; rep = { ...C.forfeit(X.K), k: X.K, wo, key: '', saison }; shown = -1; X.KG = null; X.keepK(); X.dress(); X.go('kbericht'); }, // erst das Ergebnis, dann die Feiern
     };
   };
 })(self);

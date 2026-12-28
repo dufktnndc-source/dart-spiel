@@ -249,7 +249,7 @@
   const spielort = () => (game && game.mode === 'karriere' && K && game.cfg.karriere === K.mid ? KU.ort() : null);
   const leiste = document.querySelector('meta[name=theme-color]'), blau = leiste.content;
   function buehne() {
-    const o = screen === 'game' ? spielort() : null, f = o ? o.k : !K || screen === 'game' ? null : KU.imTor() ? 'still' : screen === 'kbericht' || (screen === 'end' && game && game.mode === 'karriere') ? KU.ortEnde() : ['karriere', 'kintro', 'kvs', 'kchar', 'kpokal'].includes(screen) ? Orte.ort(K.ev) : null;
+    const o = screen === 'game' ? spielort() : null, f = o ? o.k : !K || screen === 'game' ? null : KU.imTor() ? 'still' : screen === 'kbericht' || (screen === 'end' && game && game.mode === 'karriere') ? KU.ortEnde() : ['karriere', 'kintro', 'kstory', 'kvs', 'kverlauf', 'kstand', 'kchar', 'kpokal'].includes(screen) ? Orte.ort(K.ev) : null;
     Orte.zeig(o && o.k, klein());
     leiste.content = f ? Orte.FARBE[f].p2 : blau;
     if (o) Orte.passt(app.querySelector('.k-disc .board'));
