@@ -15,7 +15,7 @@
     const vorname = (n) => esc(String(n).split(' ')[0]);
     const legsText = (f) => (f.sets > 1 ? `${f.sets} Sätze zu je ${f.legs} Legs` : f.legs === 1 ? 'Ein Leg entscheidet' : `Wer zuerst ${f.legs} Legs hat`);
     const seg = (key, v, opts, x = '') => `<div class="seg ${x}">${opts.map(([k, t]) => `<button type="button" data-a="${key}:${k}" aria-pressed="${String(k) === String(v)}">${t}</button>`).join('')}</div>`;
-    const farben = (k) => Orte.stil(k || Orte.ort(K().ev));
+    const farben = (k) => Orte.stil(k || (K() ? Orte.ort(K().ev) : 'bar'));
     const auf = (o) => X.open({ stil: farben(), ...o }); // Fenster in den Farben des Ortes
     const pfeil = I.next, mehr = `<span class="k-pf" aria-hidden="true">${I.right}</span>`;
 
@@ -23,21 +23,25 @@
     function known() { const t = Statistik.total(Statistik.since(X.St, 90, Date.now())); return t.darts >= 90 && t.avg ? Math.round(t.avg) : null; }
     function begin() {
       const k = known();
-      draft = { name: X.P.name || '', nick: '', look: K() ? F.neu({ ...K().look, ich: true }) : F.sauber({}), m: K() ? K().use.shirt : 'glatt', level: 'normal', long: 'normal', out: 'double', form: k || 40, known: k };
+      draft = { name: X.P.name || '', nick: '', look: { ...(K() ? F.neu({ ...K().look, ich: true }) : F.sauber({})), kleid: 'tshirt', kette: false }, m: 'start', level: 'normal', long: 'normal', out: 'double', form: k || 40, known: k };
       step = 1; X.go('kneu');
     }
+    // Figur vor dem Bild des Ortes
+    const atelier = (look, x = '') => `<div class="k-atelier">${Orte.szene(K() && app.dataset.s !== 'kneu' ? Orte.ort(K().ev) : 'bar', !X.wide.matches)}<div class="buehne">${B.figur(look)}</div>${x}</div>`;
+    const oben2 = (a, titel, x = '') => `<header class="k-leiste">${btn(a, 'Zurück', I.back)}<h1>${titel}</h1>${x}</header>`;
+    const wuerfel = `<button class="wuerfel" data-a="kwurf">${I.dice}Würfeln</button>`;
     function viewNew() {
       const d = draft;
-      if (step === 1) return `<div class="scr page kneu"><header>${btn('kback', 'Zurück', I.back)}<h1 class="t3">Wer bist du?</h1></header><div class="list">
-        <div class="wer"><div class="buehne">${B.figur({ ...d.look, m: d.m, name: d.name })}</div><div class="pair"><button class="big line" data-a="kwurf">${I.dice}Würfeln</button><button class="big" data-a="kchar">Selbst gestalten</button></div></div>
-        <form id="kform" class="names"><label>Name<input id="kname" maxlength="14" autocomplete="off" autocapitalize="words" value="${esc(d.name)}" placeholder="Dein Name"></label><label>Spitzname, wenn du magst<input id="knick" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(d.nick)}" placeholder="Der Fuchs"></label><button class="big">Weiter</button></form></div></div>`;
+      if (step === 1) return `<div class="scr page kneu k-neu eins" style="${farben('bar')}">${oben2('kback', 'Wer bist du?')}${atelier({ ...d.look, m: d.m, name: d.name }, wuerfel)}<div class="list">
+        <button class="k-breit" data-a="kchar">Charakter selbst gestalten</button><p class="hinweis">Du fängst im grauen Standard-Shirt an. Coole Oberteile kaufst du dir später im Shop.</p>
+        <form id="kform" class="names"><label>Name<input id="kname" maxlength="14" autocomplete="off" autocapitalize="words" value="${esc(d.name)}" placeholder="Dein Name"></label><label>Spitzname, wenn du magst<input id="knick" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(d.nick)}" placeholder="Der Fuchs"></label></form></div><button class="k-los" form="kform">Weiter${I.right}</button></div>`;
       const lv = C.LEVELS, est = { kurz: '6 bis 10', normal: '12 bis 20', lang: '20 bis 30' }[d.long];
-      return `<div class="scr page kneu"><header>${btn('kback', 'Zurück', I.back)}<h1 class="t3">Wie schwer soll es werden?</h1></header><div class="list">
+      return `<div class="scr page kneu k-neu" style="${farben('bar')}">${oben2('kback', 'Wie schwer soll es werden?')}<div class="list">
         <div class="levels">${Object.keys(lv).map((k) => `<button class="card ${d.level === k ? 'on' : ''}" data-a="klevel:${k}" aria-pressed="${d.level === k}"><b>${lv[k].n}</b><small>${lv[k].t}</small></button>`).join('')}</div>
         ${['leicht', 'normal'].includes(d.level) ? `<section class="box"><h2>Wie gut wirfst du?</h2><p class="sub">${d.known ? `Laut deiner Statistik liegt dein Average bei ${d.known}.` : 'Nur grob, das Spiel lernt dich schnell kennen.'} Das ist der Schnitt mit drei Darts.</p>${seg('kform', d.form, [...new Set([...(d.known ? [d.known] : []), 20, 30, 40, 50, 65])].sort((a, b) => a - b).map((v) => [v, v === d.known ? `${v}, wie zuletzt` : v]), 'wrap')}</section>` : `<section class="box"><p class="sub">${d.level === 'profi' ? 'Achtung: Schon in der Qualifikation brauchst du einen Average um 65, an der Spitze um 100.' : 'Für die Spitze brauchst du einen Average um 65 bis 70.'} Du kannst die Schwierigkeit später ändern.</p></section>`}
         <section class="box"><h2>Wie lang sind die Spiele?</h2>${seg('klong', d.long, [['kurz', 'Kurz'], ['normal', 'Normal'], ['lang', 'Lang']])}<p class="sub">Meistens ${est} Minuten pro Spiel. Bis ganz nach oben sind es ungefähr 60 bis 70 Spiele.</p></section>
         <section class="box"><h2>Womit endet ein Leg?</h2>${seg('kout', d.out, [['double', 'Double Out'], ['master', 'Master Out'], ['single', 'Single Out']])}<p class="sub">Gilt auch für deine Gegner. Single Out ist am leichtesten.</p></section>
-        <button class="big wide" data-a="kstart">Karriere starten</button></div></div>`;
+        </div><button class="k-los" data-a="kstart">Karriere starten${I.right}</button></div>`;
     }
 
     // ---------- Wo bin ich? Schild, Rundenleiste, Leiste mit den fünf Bereichen ----------
@@ -195,12 +199,12 @@
     const contract = (o) => `<dl><div><dt>sofort</dt><dd>${euro(o.hand)}</dd></div><div><dt>${C.PER[o.per]}</dt><dd>${euro(o.je)}</dd></div><div><dt>Bonus für ${C.goalText(o)}</dt><dd>${euro(o.bonus)}</dd></div></dl>`;
     const over = (o) => (K().ch < 3 ? 'Läuft bis zum Ende dieses Turniers' : `Läuft noch ${o.left} ${o.left === 1 ? 'Turnier' : 'Turniere'}`);
     const flug = (k) => `<svg viewBox="0 0 60 60" aria-hidden="true" class="fl"><path d="M30 8L8 26v26l22-14z" fill="${Disc.FLIGHTS[k][0]}"/><path d="M30 8l22 18v26L30 38z" fill="${Disc.FLIGHTS[k][1]}"/></svg>`;
-    const hemd = (k) => B.figur({ ...ich(), kleid: 'trikot', kette: false, m: k }, { kleid: 1 });
-    const WARE = { board: ['Scheiben', 'Gelten in der ganzen App', (k) => Disc.as(k, () => Disc.svg({ nums: false, goal: ['D16'] }))], flight: ['Flights', 'So sehen deine Darts aus', flug], shirt: ['Trikots', 'Farben änderst du bei deinem Charakter', hemd] };
-    const traegt = (c, k) => K().use[c] === k && (c !== 'shirt' || !K().look.kleid || K().look.kleid === 'trikot');
+    const hemd = (k) => B.figur({ ...ich(), kleid: k === 'start' ? 'tshirt' : 'trikot', kette: false, m: k }, { kleid: 1 });
+    const WARE = { board: ['Scheiben', 'Gelten in der ganzen App', (k) => Disc.as(k, () => Disc.svg({ nums: false, goal: ['D16'] }))], flight: ['Flights', 'So sehen deine Darts aus', flug], shirt: ['Trikots', 'Zeit für etwas Schöneres als Grau', hemd] };
+    const traegt = (c, k) => K().use[c] === k && (c !== 'shirt' || !K().look.kleid || K().look.kleid === (k === 'start' ? 'tshirt' : 'trikot'));
     function regal(c) {
       const k = K();
-      return `<div class="k-waren k-w-${c} n-auf">${D.SHOP[c].map((it) => { const has = k.own[c].includes(it.k), on = traegt(c, it.k); return `<button class="${on ? 'on' : ''} ${has ? '' : 'zu'}" data-a="kware:${c}:${it.k}" ${on ? 'aria-pressed="true"' : ''} ${!has && it.nur ? 'disabled' : ''}><span>${WARE[c][2](it.k)}</span><b>${it.n}</b><small>${on ? 'In Benutzung' : has ? 'Benutzen' : it.nur ? it.wie : euro(it.p)}</small></button>`; }).join('')}${c === 'shirt' ? '<button class="k-breit" data-a="kchar">Charakter ändern</button>' : ''}</div>`;
+      return `<div class="k-waren k-w-${c} n-auf">${D.SHOP[c].filter((it) => it.p || it.nur || k.own[c].includes(it.k)).map((it) => { const has = k.own[c].includes(it.k), on = traegt(c, it.k); return `<button class="${on ? 'on' : ''} ${has ? '' : 'zu'}" data-a="kware:${c}:${it.k}" ${on ? 'aria-pressed="true"' : ''} ${!has && it.nur ? 'disabled' : ''}><span>${WARE[c][2](it.k)}</span><b>${it.n}</b><small>${on ? 'In Benutzung' : has ? 'Benutzen' : it.nur ? it.wie : euro(it.p)}</small></button>`; }).join('')}${c === 'shirt' ? '<button class="k-breit" data-a="kchar">Charakter ändern</button>' : ''}</div>`;
     }
     function sponsoren() {
       const k = K(), firma = (o, inhalt, x = '') => { const s = D.SPONSORS[o.s]; return `<section class="k-firma ${x}"><h2>${B.logo(s.z, s.c)}<span>${s.n}<small>${s.was}</small></span></h2>${inhalt}</section>`; };
@@ -212,7 +216,7 @@
       const konto = `<section class="k-konto"><p>Auf dem Konto</p><strong style="--n:${euro(k.money).length}">${euro(k.money)}</strong><p>${L ? `${euro(L.n)} ${L.in ? `für den Sieg in ${esc(L.in)}` : 'aus dem letzten Spiel'}` : k.total ? `${euro(k.total)} insgesamt verdient` : 'Noch nichts verdient'}</p>${wide ? `<div>${B.figur(ich())}</div>` : ''}</section>`;
       const logos = [...k.offers, ...k.deals].slice(0, 2).map((o) => B.logo(D.SPONSORS[o.s].z, D.SPONSORS[o.s].c)).join(''), kachel = (a, bild, t, u) => `<button data-a="ksub:${a}"><span class="k-kb ${a}">${bild}</span><b>${t}</b><small>${u}</small>${mehr}</button>`;
       const kacheln = `<div class="k-kacheln">${kachel('sponsor', logos || '<i></i>', 'Sponsoren', k.offers.length ? `${k.offers.length} ${k.offers.length === 1 ? 'Angebot' : 'Angebote'}` : k.deals.length ? `${k.deals.length} ${k.deals.length === 1 ? 'Vertrag' : 'Verträge'}` : k.ch < 1 ? 'Ab der Liga' : 'Bald neue Angebote')}${Object.keys(WARE).map((c) => kachel(c, WARE[c][2](k.use[c]), WARE[c][0], c === 'shirt' && !traegt('shirt', k.use.shirt) ? 'Eigene Kleidung' : name(c))).join('')}</div>`;
-      const titel = s === 'sponsor' ? ['Sponsoren', k.deals.length ? `${k.deals.length} ${k.deals.length === 1 ? 'Vertrag' : 'Verträge'}` : 'Noch kein Vertrag'] : s ? WARE[s] : null, seite = s === 'sponsor' ? sponsoren() : s ? regal(s) : '';
+      const titel = s === 'sponsor' ? ['Sponsoren', k.deals.length ? `${k.deals.length} ${k.deals.length === 1 ? 'Vertrag' : 'Verträge'}` : 'Noch kein Vertrag'] : s === 'shirt' && k.look.kleid !== 'tshirt' ? ['Trikots', 'Farben änderst du bei deinem Charakter'] : s ? WARE[s] : null, seite = s === 'sponsor' ? sponsoren() : s ? regal(s) : '';
       if (wide) return `${kopf(s ? titel[0] : 'Shop', s ? titel[1] : `${esc(t.n)}, ${esc(t.r)}`)}<div class="k-inhalt k-laden">${konto}${s ? seite : kacheln}</div>`;
       return s ? `${kopf(titel[0], `${euro(k.money)} auf dem Konto`)}<div class="k-inhalt k-laden">${seite}</div>` : `${kopf('Shop', `${esc(t.n)}, ${esc(t.r)}`)}<div class="k-inhalt k-laden">${konto}${kacheln}</div>`;
     }
@@ -320,13 +324,13 @@
     }
 
     // ---------- Baukasten für den eigenen Charakter ----------
-    const ETABS = [['kopf', 'Kopf'], ['haare', 'Haare'], ['gesicht', 'Gesicht'], ['kleidung', 'Kleidung'], ['extras', 'Extras']];
+    const ETABS = [['koerper', 'Körper'], ['kopf', 'Kopf'], ['haare', 'Haare'], ['gesicht', 'Gesicht'], ['extras', 'Extras'], ['kleidung', 'Outfit']];
     const locked = (key, v) => { const t = D.TEILE.find((x) => x.k === `${key}:${v === true ? 1 : v}`); return t && !C.parts(K()).includes(t.k) ? t : null; };
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const now = () => ({ look: ed.look, m: ed.m });
     function editor(from) {
       const k = K(), l = from === 'kneu' ? draft : { look: F.neu({ ...k.look, ich: true }), m: k.use.shirt };
-      ed = { from, look: F.sauber(l.look), m: l.m, tab: 'kopf', undo: [], memo: {}, n: 0, name: from === 'kneu' ? draft.name : k.name };
+      ed = { from, look: F.sauber(l.look), m: l.m, tab: 'koerper', undo: [], memo: {}, n: 0, name: from === 'kneu' ? draft.name : k.name };
       ed.start = now(); X.go('kchar');
     }
     const model = (x = {}) => ({ ...ed.look, m: ed.m, name: ed.name, ...x });
@@ -343,23 +347,27 @@
     }
     const skin = (a) => { const [haut, af, hf] = F.WESEN[a], old = ed.memo[a]; return a === ed.look.art ? {} : old || { haut, af, ...(hf ? { hf } : {}), ...(['roboter', 'skelett'].includes(a) ? { haar: 'glatze', bart: '' } : {}) }; };
     function panel() {
-      const l = ed.look, a = l.art, P = F.FARBEN, face = ['mensch', 'zombie'].includes(a), k1 = { kopf: 1 }, bare = { hut: '', brille: '' }, note = (t) => `<p class="hinweis">${t}</p>`, own = K() ? D.SHOP.shirt.filter((s) => K().own.shirt.includes(s.k)) : [];
+      const l = ed.look, a = l.art, P = F.FARBEN, face = ['mensch', 'zombie'].includes(a), k1 = { kopf: 1 }, bare = { hut: '', brille: '' }, note = (t) => `<p class="hinweis">${t}</p>`;
       return {
-        kopf: () => (face ? tiles('Kopfform', 'kopf', k1, { x: { ...bare, bart: '' } }) : '') + colors({ roboter: 'Metall', katze: 'Fell', skelett: 'Knochen' }[a] || 'Haut', 'haut', P.haut[a]) + (a === 'katze' ? colors('Streifen im Fell', 'hf', ['#c96a1f', ...P.hf]) : '') + (a === 'mensch' ? '' : note(`Du bist gerade ${{ roboter: 'ein Roboter', alien: 'ein Alien', zombie: 'ein Zombie', katze: 'eine Katze', skelett: 'ein Skelett' }[a]}. Unter „Extras“ kannst du das ändern.`)),
+        koerper: () => tiles('Körperbau', 'bau', {}, { names: true, x: { hut: '', gr: 'normal' } }) + tiles('Größe', 'gr', {}, { names: true, x: { hut: '' } }) + (face ? tiles('Hals', 'hals', {}, { names: true, x: { hut: '', bart: '', gr: 'normal' } }) : '')
+          + colors({ roboter: 'Metall', katze: 'Fell', skelett: 'Knochen' }[a] || 'Haut', 'haut', P.haut[a]) + (a === 'katze' ? colors('Streifen im Fell', 'hf', ['#c96a1f', ...P.hf]) : '') + (a === 'mensch' ? '' : note(`Du bist gerade ${{ roboter: 'ein Roboter', alien: 'ein Alien', zombie: 'ein Zombie', katze: 'eine Katze', skelett: 'ein Skelett' }[a]}. Unter „Extras“ kannst du das ändern.`)),
+        kopf: () => (face ? tiles('Kopfform', 'kopf', k1, { names: true, x: { ...bare, bart: '' } }) : '') + tiles('Breite', 'breit', k1, { names: true, x: { ...bare, bart: '' } }) + (face ? tiles('Ohren', 'ohren', k1, { names: true, x: { ...bare, haar: ['lang', 'locken', 'afro', 'pony', 'dreads'].includes(l.haar) ? 'kurz' : l.haar } }) + tiles('Kinn', 'kinn', k1, { names: true, x: { ...bare, bart: '' } }) : ''),
         haare: () => (['alien', 'katze'].includes(a) ? note(`${a === 'alien' ? 'Aliens haben keine Haare' : 'Katzen haben Fell statt Frisuren'}. Unter „Extras“ kannst du ein anderes Wesen wählen.`)
           : tiles('Frisur', 'haar', k1, { x: bare }) + colors('Haarfarbe', 'hf', P.hf) + colors('Strähnen', 'hs', P.hs, 'Keine') + (a === 'mensch' ? tiles('Bart', 'bart', k1, { x: bare }) : '')),
-        gesicht: () => (a === 'mensch' ? tiles('Augen', 'auge', k1, { x: bare }) : '') + (a === 'zombie' ? '' : colors('Augenfarbe', 'af', P.af)) + (a === 'mensch' ? tiles('Augenbrauen', 'braue', k1, { x: bare }) : '') + (face ? tiles('Nase', 'nase', k1, { x: { ...bare, bart: '' } }) : '') + (a === 'mensch' ? tiles('Mund', 'mund', k1, { x: { ...bare, bart: '' } }) : '') + (face ? tiles('Besonderes', 'extra', k1, { x: bare, names: true }) : '')
+        gesicht: () => (a === 'mensch' ? tiles('Augen', 'auge', k1, { x: bare }) + tiles('Größe der Augen', 'blick', k1, { names: true, x: bare }) : '') + (a === 'zombie' ? '' : colors('Augenfarbe', 'af', P.af)) + (a === 'mensch' ? tiles('Augenbrauen', 'braue', k1, { x: bare }) : '') + (face ? tiles('Nase', 'nase', k1, { x: { ...bare, bart: '' } }) : '') + (a === 'mensch' ? tiles('Mund', 'mund', k1, { x: { ...bare, bart: '' } }) : '') + (face ? tiles('Falten', 'falten', k1, { names: true, x: { ...bare, haar: l.haar === 'pony' ? 'kurz' : l.haar } }) : '') + (face ? tiles('Besonderes', 'extra', k1, { x: bare, names: true }) : '')
           + (a === 'mensch' ? '' : note('Mehr Auswahl fürs Gesicht gibt es für Menschen.')),
-        kleidung: () => tiles('Kleidung', 'kleid', { kleid: 1 }, { names: true, x: { kette: false } }) + (own.length > 1 && l.kleid === 'trikot' ? `<h2>Muster auf dem Trikot</h2><div class="kacheln breit">${own.map((s) => `<button type="button" data-a="kmuster:${s.k}" aria-pressed="${ed.m === s.k}"><span>${B.figur(model({ m: s.k, kette: false }), { kleid: 1 })}</span><small>${s.n}</small></button>`).join('')}</div>` : '')
-          + colors('Farbe', 'kf', P.kf) + (['trikot', 'hoodie', 'anzug', 'held'].includes(l.kleid) ? colors('Zweite Farbe', 'kd', P.kd, 'Passend') : '')
-          + `<h2>Schmuck</h2><div class="kacheln breit">${[false, true].map((v) => { const no = v && locked('kette', true); return `<button type="button" class="${no ? 'zu' : ''}" data-a="${no ? 'kzu' : 'kteil'}:kette:${v ? 1 : ''}" aria-pressed="${l.kette === v}"><span>${B.figur(model({ kette: v }), { kleid: 1 })}${no ? `<i>${I.lock}</i>` : ''}</span><small>${no ? no.wie : v ? 'Goldkette' : 'Keiner'}</small></button>`; }).join('')}</div>`,
+        kleidung: () => { const teile = K() && ed.from !== 'kneu' ? C.oberteile(K()) : [['tshirt', 'start'], ...(K() && C.parts(K()).includes('kleid:koenig') ? [['koenig', null]] : [])], hemd = D.SHOP.shirt, an = ([kl, m]) => l.kleid === kl && (kl !== 'trikot' || ed.m === m);
+          return `<h2>Deine Oberteile</h2><div class="kacheln breit">${teile.map((t) => `<button type="button" data-a="kanzug:${t[0]}:${t[1] || ''}" aria-pressed="${an(t)}"><span>${B.figur(model({ kleid: t[0], m: t[1] || ed.m, kette: false }), { kleid: 1 })}</span><small>${t[0] === 'trikot' ? hemd.find((s) => s.k === t[1]).n : F.NAMEN.kleid[t[0]]}</small></button>`).join('')}</div>
+          <div class="k-tipp"><p><b>${l.kleid === 'tshirt' ? 'Ganz schön grau, oder?' : 'Lust auf etwas Neues?'}</b>${ed.from === 'kneu' ? 'Mit deinem Preisgeld kaufst du dir im Shop coole Oberteile.' : 'Coole Oberteile gibt es im Shop.'}</p>${ed.from === 'kneu' ? '' : '<button type="button" data-a="kzumshop">Zum Shop</button>'}</div>`
+          + (l.kleid === 'tshirt' ? '' : colors('Farbe', 'kf', P.kf)) + (['trikot', 'hoodie', 'anzug', 'held'].includes(l.kleid) ? colors('Zweite Farbe', 'kd', P.kd, 'Passend') : '')
+          + `<h2>Schmuck</h2><div class="kacheln breit">${[false, true].map((v) => { const no = v && locked('kette', true); return `<button type="button" class="${no ? 'zu' : ''}" data-a="${no ? 'kzu' : 'kteil'}:kette:${v ? 1 : ''}" aria-pressed="${l.kette === v}"><span>${B.figur(model({ kette: v }), { kleid: 1 })}${no ? `<i>${I.lock}</i>` : ''}</span><small>${no ? no.wie : v ? 'Goldkette' : 'Keiner'}</small></button>`; }).join('')}</div>`; },
         extras: () => tiles('Wesen', 'art', k1, { names: true, x: bare }) + tiles('Hüte', 'hut', k1, { names: true }) + (['kappe', 'muetze', 'cowboy', 'zylinder', 'kopfhoerer'].includes(l.hut) || (l.brille === 'maske' && a === 'mensch') ? colors(l.hut ? 'Farbe vom Hut' : 'Farbe der Maske', 'hutf', P.hutf) : '')
           + tiles('Brillen und Masken', 'brille', k1, { names: true, x: { hut: '' }, list: Object.keys(F.NAMEN.brille).filter((v) => v !== 'maske' || a === 'mensch') }),
       }[ed.tab]();
     }
-    const viewChar = () => `<div class="scr kchar" data-n="${ed.n}"><header>${btn('kraus', 'Zurück', I.back)}<h1 class="t3">Dein Charakter</h1><button class="ib" data-a="kzurueck" aria-label="Letzte Änderung zurücknehmen" ${ed.undo.length ? '' : 'disabled'}>${I.undo}</button></header>
-      <div class="buehne">${B.figur(model())}</div><button class="wuerfel" data-a="kwurf">${I.dice}Würfeln</button>
-      <div class="etabs" role="group" aria-label="Bereiche">${ETABS.map(([k, t]) => `<button data-a="ketab:${k}" aria-pressed="${k === ed.tab}">${t}</button>`).join('')}</div><div class="list teile">${panel()}</div><button class="big fertig" data-a="kfertigchar">Fertig</button></div>`;
+    const viewChar = () => `<div class="scr kchar k-neu" data-n="${ed.n}" style="${farben(ed.from === 'kneu' ? 'bar' : '')}">${oben2('kraus', 'Dein Charakter', `<button class="ib" data-a="kzurueck" aria-label="Letzte Änderung zurücknehmen" ${ed.undo.length ? '' : 'disabled'}>${I.undo}</button>`)}
+      ${atelier(model(), wuerfel)}
+      <div class="etabs" role="group" aria-label="Bereiche">${ETABS.map(([k, t]) => `<button data-a="ketab:${k}" aria-pressed="${k === ed.tab}">${t}</button>`).join('')}</div><div class="list teile">${panel()}</div><button class="k-los" data-a="kfertigchar">Fertig${I.check}</button></div>`;
     const change = (f) => { ed.undo.push(now()); if (ed.undo.length > 60) ed.undo.shift(); f(); X.render(); };
     const done = () => { if (ed.from === 'kneu') { draft.look = ed.look; draft.m = ed.m; } else { C.dressUp(K(), ed.look, ed.m); X.keepK(); } const to = ed.from; ed = null; X.go(to); };
     // Freie Farbe: beim Ziehen nur die Figur neu zeichnen, sonst schließt sich das Farbfeld
@@ -459,15 +467,16 @@
           ed.look = F.sauber(l);
         }),
         kfarbe: (k, c) => change(() => { ed.look = F.sauber({ ...ed.look, [k]: c || null }); }),
-        kmuster: (m) => change(() => { ed.m = m; }),
-        kzu: (k, v) => { const t = locked(k, k === 'kette' ? true : v); X.open({ draw: () => `<div class="in">${X.X}<h2>${t.n}</h2><p>Das Teil verdienst du dir in der Karriere: ${t.wie}. Danach gehört es dir für immer.</p><button class="big" data-a="close">Alles klar</button></div>` }); },
-        kwurf: () => { const neu = F.zufall((k, v) => !!locked(k, v)); if (ed) return change(() => { ed.look = neu; ed.memo = {}; }); draft.look = neu; X.render(); },
+        kanzug: (k, m) => change(() => { ed.look = F.sauber({ ...ed.look, kleid: k }); if (m) ed.m = m; }),
+        kzumshop: () => { const hin = () => { tab = 'shop'; sub = { k: 'shirt' }; etg = null; fahrt = null; X.go('karriere'); }; if (same(ed.start, now())) { ed = null; return hin(); } done(); hin(); },
+        kzu: (k, v) => { const t = locked(k, k === 'kette' ? true : v); auf({ draw: () => `<div class="in">${X.X}<h2>${t.n}</h2><p>Das Teil verdienst du dir in der Karriere: ${t.wie}. Danach gehört es dir für immer.</p><button class="big" data-a="close">Alles klar</button></div>` }); },
+        kwurf: () => { const alt = ed ? ed.look : draft.look, neu = { ...F.zufall((k, v) => !!locked(k, v)), kleid: alt.kleid, kf: alt.kf, kd: alt.kd, kette: alt.kette }; if (ed) return change(() => { ed.look = neu; ed.memo = {}; }); draft.look = neu; X.render(); },
         kzurueck: () => { const u = ed.undo.pop(); if (u) { ed.look = u.look; ed.m = u.m; X.render(); } },
         kfertigchar: () => done(),
         kraus: () => {
           const out = () => { const to = ed.from; ed = null; X.go(to); };
           if (same(ed.start, now())) return out();
-          X.open({ draw: () => `<div class="in">${X.X}<h2>Änderungen behalten?</h2><p>Du hast deinen Charakter verändert.</p><div class="pair"><button class="big line" data-a="weg">Verwerfen</button><button class="big" data-a="ja">Behalten</button></div></div>`, act: ([a]) => { if (a === 'weg') { X.close(); out(); } if (a === 'ja') { X.close(); done(); } } });
+          auf({ draw: () => `<div class="in">${X.X}<h2>Änderungen behalten?</h2><p>Du hast deinen Charakter verändert.</p><div class="pair"><button class="big line" data-a="weg">Verwerfen</button><button class="big" data-a="ja">Behalten</button></div></div>`, act: ([a]) => { if (a === 'weg') { X.close(); out(); } if (a === 'ja') { X.close(); done(); } } });
         },
         kpokal: (id) => { cupK = id; X.go('kpokal'); },
         klevel: (v) => { draft.level = v; X.render(); }, kform: (v) => { draft.form = Number(v); X.render(); }, klong: (v) => { draft.long = v; X.render(); }, kout: (v) => { draft.out = v; X.render(); },

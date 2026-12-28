@@ -123,7 +123,7 @@
       { k: 'beere', n: 'Beere', p: 2500 }, { k: 'karo', n: 'Zielflagge', p: 8000 }, { k: 'mannis', n: 'Mannis alte Flights', p: 0, nur: 'manni', wie: 'Teil der Geschichte' }, { k: 'gold', n: 'Gold', p: 100000 },
     ],
     shirt: [
-      { k: 'glatt', n: 'Schlicht', p: 0 }, { k: 'streifen', n: 'Streifen', p: 80 }, { k: 'karo', n: 'Karo', p: 250 }, { k: 'punkte', n: 'Punkte', p: 700 },
+      { k: 'start', n: 'Standard', p: 0 }, { k: 'glatt', n: 'Schlicht', p: 40 }, { k: 'streifen', n: 'Streifen', p: 80 }, { k: 'karo', n: 'Karo', p: 250 }, { k: 'punkte', n: 'Punkte', p: 700 },
       { k: 'zack', n: 'Zickzack', p: 3000 }, { k: 'blitz', n: 'Blitz', p: 10000 }, { k: 'falt', n: 'Kristall', p: 30000 }, { k: 'krone', n: 'Krone', p: 0, nur: 'eins', wie: 'Werde Nummer 1 der Welt' },
     ],
   };

@@ -99,8 +99,9 @@
       ch: 0, step: 0, season: 1, tries: 0, qp: 0, money: 0, total: 0, mid: 1, week: 1, ev: null, pts: {}, best: null, rank: null,
       num: { m: 0, w: 0, l: 0, streak: 0, top: 0, krimi: 0, c180: 0, pts: 0, darts: 0, high: 0, fin: 0, titles: 0, bestavg: 0 }, h2h: {}, flag: { tobi: 0 },
       news: [], used: [], mail: [], cups: [], ach: {}, deals: [], offers: [], goals: 0, one: null, teile: parts(old),
-      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['glatt'] }, use: old && old.use ? { ...old.use } : { board: 'klassik', flight: 'weiss', shirt: 'glatt' }, kl: 1,
+      own: old && old.own ? old.own : { board: ['klassik'], flight: ['weiss'], shirt: ['start'] }, use: { ...(old && old.use ? old.use : { board: 'klassik', flight: 'weiss' }), shirt: 'start' }, kl: 1, einfach: 1,
     };
+    if (!K.own.shirt.includes('start')) K.own.shirt.unshift('start');
     mail(K, 'start');
     chat(K, 'stamm', 'an', 0, { o: 'bar' });
     K.ev = event(K);
@@ -399,6 +400,9 @@
   }
   // Besondere Teile für die Figur: verdient bleibt verdient, auch in einer neuen Karriere
   const parts = (K) => (K ? D.TEILE.map((t) => t.k).filter((k) => (Array.isArray(K.teile) && K.teile.includes(k)) || K.ach[D.TEILE.find((t) => t.k === k).ach]) : []);
+  // Oberteile, die man anziehen darf. Karrieren von früher (ohne einfach) behalten ihre freie Auswahl
+  const FREI = ['hoodie', 'leder', 'anzug', 'hawaii', 'held', 'astro'];
+  const oberteile = (K) => [...D.SHOP.shirt.filter((s) => K.own.shirt.includes(s.k)).map((s) => (s.k === 'start' ? ['tshirt', 'start'] : ['trikot', s.k])), ...(K.einfach ? [] : FREI.map((k) => [k, null])), ...(parts(K).includes('kleid:koenig') ? [['koenig', null]] : [])];
   function dressUp(K, look, m) { K.look = look; if (K.own.shirt.includes(m)) K.use.shirt = m; }
   const refuse = (K) => { K.offers = []; };
   const goalText = (o) => GOAL[o.ziel](o.n);
@@ -410,7 +414,7 @@
     K.money -= it.p; K.own[cat].push(k); wear(K, cat, k);
     return true;
   }
-  const wear = (K, cat, k) => { if (!K.own[cat].includes(k)) return; K.use[cat] = k; if (cat === 'shirt' && K.look.kleid) K.look.kleid = 'trikot'; };
+  const wear = (K, cat, k) => { if (!K.own[cat].includes(k)) return; K.use[cat] = k; if (cat === 'shirt' && K.look.kleid) K.look.kleid = k === 'start' ? 'tshirt' : 'trikot'; };
   // Ältere Spielstände begannen mit der blauen Scheibe: einmal auf die klassische umstellen, die blaue bleibt im Besitz
   function klassisch(K) {
     if (K.kl) return false;
@@ -488,7 +492,7 @@
       else if (ev.k === 'wm' && ev.cur.length === 4) mail(K, 'wmHalb');
       else if (ev.k === 'wm' && ev.cur.length === 2) { mail(K, 'wmFinale'); give(K, 'flight', 'mannis', rep); }
     }
-    A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().length >= 13);
+    A('reich', K.total >= 100000); A('schrank', Object.values(K.own).flat().filter((k) => k !== 'start').length >= (K.einfach ? 12 : 13));
     if (rep.over) zimmer.r = ev.k === 'letzte' ? (rep.over.stage ? -1 : null) : ev.k === 'releg' ? 1 : rep.over.stage;
     // Letzte Einnahme für den Shop: Summe und, nach einem Turniersieg, die Stadt
     const lohn = rep.money.reduce((n, x) => n + x[1], 0);
@@ -626,6 +630,6 @@
   const ok = (K) => !!K && K.v === 1 && typeof K.name === 'string' && K.level in LEVELS && Number.isFinite(K.form) && Number.isInteger(K.ch) && K.ch >= 0 && K.ch < 5 && !!K.ev && Array.isArray(K.news) && Array.isArray(K.mail) && Array.isArray(K.cups) && !!K.num && !!K.own && !!K.use && !!K.pts && !!K.look
     && K.mail.every((m) => T.MAIL[m.id]) && K.cups.every((c) => typeof c.n === 'string');
 
-  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
+  root.Karriere = { ETAGEN, etage, haus, gespraeche, gelesen, antworte, klassisch, ICH, LEVELS, ROUNDS, PER, STYLE, neu, person, skill, level, arm, match, game, result, finish, forfeit, standings, table, rankOf, sign, refuse, goalText, parts, dressUp, oberteile, buy, wear, answer, seen, euro, ok, format, winner: (m) => (m.w == null ? m.sa > m.sb : m.w) };
   if (typeof module !== 'undefined') module.exports = root.Karriere;
 })(typeof self !== 'undefined' ? self : globalThis);
