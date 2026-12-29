@@ -167,12 +167,12 @@
       ${flaeche('free', '#0a1036', 'brett', Disc.svg({ nums: wide.matches, darts: BRETT }), 'Einfach werfen', 'Mit Ansager').replace('n-fl', 'n-fl eins')}${flaeche('go:train', '#1c2a80', 'kreis', Bilder.spiel('bob'), 'Trainieren', 'Vier Spiele mit Rekord')}
       <section class="n-bot"><button class="n-wer" data-a="go:bots"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[w])}</span><span class="n-na"><small>Gegen einen Bot</small><b>${b.name}</b></span><span class="n-av"><small>Average</small><b>${spanne}</b><small>${b.wort}</small></span></button>
         <div class="n-pf2">${btn('bot:-1', 'Schwächerer Bot', I.left, '', w ? '' : 'disabled')}${btn('bot:1', 'Stärkerer Bot', I.right, '', w < Bot.BOTS.length - 1 ? '' : 'disabled')}</div>
-        <div class="n-chips">${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
+        <div class="n-chips"><button class="n-regler" data-a="rules:solo" aria-label="Spielregeln ändern">${I.gear}</button>${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
         <button class="n-wahl w" data-a="startbot">Spiel starten${I.next}</button></section></div>`;
     },
 
     // Alle acht Bots: hochkant als Liste, quer als Treppe
-    bots: () => `<div class="scr n-bots">${Bilder.licht()}<header class="n-zeile frei">${btn('go:solo', 'Zurück', I.back)}<h1>Gegen wen?</h1></header><div class="n-treppe">${Bot.BOTS.map((b, i) => `<button data-a="wahl:${i}" ${i === P.solo.wer ? 'aria-current="true"' : ''} style="--i:${i};--f:${['#0a1036', '#141d5c', '#1c2a80', '#24349a', '#2f46c0', '#3f5bea', '#5b7cff', '#ffd23f'][i]}${i > 5 ? ';--c:#070c2b' : ''}"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[i])}</span><span><b>${b.name}</b><small>${b.wort}</small></span><strong>${b.lo} bis ${b.hi}</strong></button>`).join('')}</div></div>`,
+    bots: () => { const sieg = Bot.BOTS.map((b, i) => Statistik.besiegt(St, i)), zahl = sieg.filter(Boolean).length; return `<div class="scr n-bots">${Bilder.licht()}<header class="n-zeile frei">${btn('go:solo', 'Zurück', I.back)}<h1>Gegen wen?</h1><span class="n-siege">${zahl ? `<i>${I.check}</i>` : ''}${zahl} von ${Bot.BOTS.length} besiegt</span></header><div class="n-treppe">${Bot.BOTS.map((b, i) => `<button data-a="wahl:${i}" ${i === P.solo.wer ? 'aria-current="true"' : ''} style="--i:${i};--f:${['#0a1036', '#141d5c', '#1c2a80', '#24349a', '#2f46c0', '#3f5bea', '#5b7cff', '#ffd23f'][i]}${i > 5 ? ';--c:#070c2b' : ''}"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[i])}</span><span><b>${b.name}</b><small>${b.wort}</small></span><strong>${b.lo} bis ${b.hi}</strong>${sieg[i] ? `<span class="n-ok">${I.check}<span class="vh">besiegt</span></span>` : ''}</button>`).join('')}</div></div>`; },
 
     train: () => `<div class="scr n-menu n-tr" style="--n:4">${Bilder.licht()}<header class="n-zeile">${btn('go:solo', 'Zurück', I.back)}<h1>Trainieren</h1></header>
       ${Object.entries(Train.KINDS).map(([k, t], i) => { const best = R[Train.key({ kind: k, v: P.train[k] })]; return flaeche(`drill:${k}`, ['#0a1036', '#18226c', '#24349a', '#5b7cff'][i], 'kreis', Bilder.spiel(k), zwei(t.name), best == null ? t.short : `Rekord <b>${amount(k, best)}</b>`).replace('<small>Rekord', '<small class="rk">Rekord'); }).join('')}</div>`,
@@ -182,7 +182,7 @@
       const n = P.list.length;
       return `<div class="scr n-fr ${n > 5 ? 'eng' : ''}">${Bilder.licht()}<header class="n-zeile frei">${btn('go:home', 'Zurück', I.back)}<h1>Mit Freunden</h1></header>${OU.tabs('hier')}
       <div class="n-auf">${P.list.map((p, i) => platz(p, i, i / (Math.max(n, 4) - 1), `data-a="player:${i}"`, `${p.start}<em>, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</em>`)).join('')}${n < 10 ? `<button class="n-pl neu" data-a="add">${I.plus}<span>Spieler<em> hinzufügen</em></span></button>` : ''}</div>
-      <footer class="n-sohle"><button data-a="rules:match">${P.match.sets > 1 ? `<span>${sets(P.match.sets)},</span> ` : ''}<span>${legs(P.match.legs)}</span></button><button class="n-wahl w" data-a="startfriends" ${n < 2 ? 'disabled' : ''}>Spiel starten${I.next}</button></footer></div>`;
+      <footer class="n-sohle"><button data-a="rules:match">${I.gear}<span class="n-lgs">${P.match.sets > 1 ? `<span>${sets(P.match.sets)},</span> ` : ''}<span>${legs(P.match.legs)}</span></span></button><button class="n-wahl w" data-a="startfriends" ${n < 2 ? 'disabled' : ''}>Spiel starten${I.next}</button></footer></div>`;
     },
 
     code: () => `<div class="scr n-verb ein">${btn('go:role', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('tab')}</div>
@@ -932,8 +932,8 @@
   moment.addEventListener('click', hush);
 
   // Ergebnis ohne Gegner: Pokal oder Scheibe auf der weißen Säule, daneben die Werte
-  const einzel = ({ titel, name, wert, einheit, werte, pokal, fest }) => `<div class="scr n-erg">${game.done && S.winner !== null ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back') : ''}${Bilder.licht(wide.matches ? 27 : 50)}${fest ? SCHNIPSEL : ''}
-      <h1>${titel}<small>${name}</small></h1><div class="n-saeule">${pokal ? Bilder.pokal() : Disc.svg({ darts: final && final.p ? [{ ...final, k: 'e' }] : [], nums: false })}<div><strong data-l="${String(wert).length}">${String(wert).replace('-', '−')}</strong><span>${einheit}</span></div></div>
+  const einzel = ({ titel, name, wert, einheit, werte, pokal, fest, nah }) => `<div class="scr n-erg">${game.done && S.winner !== null ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back') : ''}${Bilder.licht(wide.matches ? 27 : 50)}${fest ? SCHNIPSEL : ''}
+      <h1>${titel}<small>${name}</small>${nah ? `<span class="n-nah">${nah}</span>` : ''}</h1><div class="n-saeule">${pokal ? Bilder.pokal() : Disc.svg({ darts: final && final.p ? [{ ...final, k: 'e' }] : [], nums: false })}<div><strong data-l="${String(wert).length}">${String(wert).replace('-', '−')}</strong><span>${einheit}</span></div></div>
       <section class="n-werte"><dl>${werte.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><footer class="n-knopf"><button data-a="rematch">Nochmal spielen</button><button data-a="home">Fertig</button></footer></section></div>`;
   function drillEnd() {
     const p = S.players[0], d = drill(), k = d.kind, t = Train.KINDS[k], all = S.winner !== null, best = R[Train.key(d)], unter0 = k === 'bob' && p.total < 0;
@@ -942,7 +942,8 @@
     const werte = { uhr: [['Trefferquote', share(p.hits, p.darts)], rekord, ['Treffer', `${Math.min(21, p.at)} von 21`]], bob: [['Doppelquote', share(p.hits, p.darts)], rekord, ['Gekommen bis', Train.target(d, Math.max(0, p.at - 1))]],
       finish: [['Checkout-Quote', p.tries ? share(p.hits, p.tries) : '–'], rekord, ['Geworfen', amount('uhr', p.darts)]], score: [['Average', num(p.avg)], rekord, ['Höchste Aufnahme', p.high]] }[k];
     const n = k === 'uhr' ? p.darts : p.total;
-    return einzel({ titel: game.beat ? 'Neuer Rekord' : !all ? 'Beendet' : unter0 ? 'Unter null' : 'Geschafft', name: t.name + (t.opts ? ', ' + t.opts.find(([v]) => v === d.v)[1] : ''), wert: n, einheit: k === 'finish' ? 'von 10' : amount(k, n).split(' ')[1], werte, pokal: all && !unter0, fest: !!game.beat });
+    const fehlt = all && !unter0 && !game.beat ? Train.knapp(k, n, best) : 0, wort = { uhr: ['Dart', 'Darts'], finish: ['Checkout', 'Checkouts'] }[k] || ['Punkt', 'Punkte'];
+    return einzel({ nah: fehlt ? `Nur ${fehlt} ${wort[fehlt > 1 ? 1 : 0]} am Rekord vorbei` : '', titel: game.beat ? 'Neuer Rekord' : !all ? 'Beendet' : unter0 ? 'Unter null' : 'Geschafft', name: t.name + (t.opts ? ', ' + t.opts.find(([v]) => v === d.v)[1] : ''), wert: n, einheit: k === 'finish' ? 'von 10' : amount(k, n).split(' ')[1], werte, pokal: all && !unter0, fest: !!game.beat });
   }
 
   function ergebnis({ order, foot, w, on, note }) {

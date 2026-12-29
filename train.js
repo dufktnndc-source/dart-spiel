@@ -18,6 +18,13 @@
   const key = (d) => d.kind + (d.v ? '-' + d.v : '');
   const better = (kind, a, b) => b == null || (KINDS[kind].less ? a < b : a > b);
 
+  // Knapp am Rekord vorbei: wie viel fehlt, wenn es höchstens rund ein Zehntel ist. Sonst 0
+  function knapp(kind, n, best) {
+    if (best == null || !(best > 0) || !(n > 0)) return 0;
+    const fehlt = KINDS[kind].less ? n - best : best - n;
+    return fehlt > 0 && fehlt <= Math.max(1, Math.round(best / 10)) ? fehlt : 0;
+  }
+
   // Zehn verschiedene Zahlen, die sich mit drei Darts beenden lassen
   function tasks(v) {
     const [lo, hi] = RANGE[v], all = [], out = [];
@@ -112,6 +119,6 @@
     return f === 'Bull' ? (d.v === 'all' ? 'the bull' : 'bullseye') : spoken(f);
   }
 
-  root.Train = { KINDS, ok, key, better, make, target, lit, visit, replay, change, result, said, call };
+  root.Train = { knapp, KINDS, ok, key, better, make, target, lit, visit, replay, change, result, said, call };
   if (typeof module !== 'undefined') module.exports = root.Train;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -38,7 +38,7 @@
       return `<div class="scr n-fr n-lob">${Bilder.licht()}<header class="n-zeile frei">${btn('oask', 'Lobby verlassen', I.back)}<h1>Lobby</h1></header>
         <section class="n-karte"><p role="status">${oben}</p><b aria-label="Code ${[...r.code].join(' ')}">${O.host && !O.net.up ? '··· ···' : spaced(r.code)}</b><button data-a="oshare" aria-label="Freunde einladen">${I.share}</button></section>
         <div class="n-auf">${plaetze.join('')}</div>
-        <section class="n-dazu"><div class="n-chips">${rules(r.rules).map((t) => (O.host ? `<button data-a="orules">${t}</button>` : `<span>${t}</span>`)).join('')}</div>
+        <section class="n-dazu"><div class="n-chips">${O.host ? `<button class="n-regler" data-a="orules" aria-label="Spielregeln ändern">${I.gear}</button>` : ''}${rules(r.rules).map((t) => (O.host ? `<button data-a="orules">${t}</button>` : `<span>${t}</span>`)).join('')}</div>
           <button class="schalter" data-a="olive" role="switch" aria-checked="${X.P.live}"><span>Meine Scheibe live zeigen<small>Nur die Scheibe, nicht den Raum, ohne Ton.</small></span><i></i></button></section>
         ${O.host ? `<button class="n-wahl" data-a="ostart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Warte auf Mitspieler' : 'Spiel starten'}${I.next}</button>` : `<p class="n-wahl warte" role="status">${esc(hostName)} startet das Spiel</p>`}</div>`;
     }

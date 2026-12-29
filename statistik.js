@@ -44,6 +44,8 @@
       if (v.win) { leg = 0; in9 = 0; }
     });
     o.w = S.winner === i ? 1 : 0;
+    const bot = o.w && o.k === 'bot' && cfg.players.map((p) => p.bot && p.bot.wer).find(Number.isInteger);
+    if (Number.isInteger(bot)) o.b = bot; // diesen Bot hast du geschlagen
     if (S.winner === null && !free) o.x = 1; // abgebrochen
     return { o, d, m: month(t) };
   }
@@ -55,8 +57,11 @@
     m.a = m.a.map((v, i) => Math.round((v + sign * x.d.a[i]) * 10) / 10);
     for (const k in x.d.d) { const q = m.d[k] || (m.d[k] = [0, 0]); q[0] += sign * x.d.d[k][0]; q[1] += sign * x.d.d[k][1]; if (q[0] <= 0) delete m.d[k]; }
   }
-  function add(st, x) { if (!x.o.d) return; st.games.push(x.o); while (st.games.length > MAX) st.games.shift(); put(st, x, 1); }
-  function drop(st, x) { const i = st.games.findLastIndex ? st.games.findLastIndex((g) => g.t === x.o.t) : st.games.map((g) => g.t).lastIndexOf(x.o.t); if (i < 0) return; st.games.splice(i, 1); put(st, x, -1); }
+  // Siege pro Bot, damit die Haken auch bleiben, wenn ganz alte Spiele aus der Liste fallen
+  function siege(st, x, sign) { if (Number.isInteger(x.o.b)) st.bots = Object.assign({}, st.bots), mix(st.bots, { [x.o.b]: 1 }, sign); }
+  const besiegt = (st, wer) => !!(st.bots && st.bots[wer] > 0);
+  function add(st, x) { if (!x.o.d) return; st.games.push(x.o); while (st.games.length > MAX) st.games.shift(); put(st, x, 1); siege(st, x, 1); }
+  function drop(st, x) { const i = st.games.findLastIndex ? st.games.findLastIndex((g) => g.t === x.o.t) : st.games.map((g) => g.t).lastIndexOf(x.o.t); if (i < 0) return; st.games.splice(i, 1); put(st, x, -1); siege(st, x, -1); }
 
   // ---------- Auswerten ----------
   const DAY = 864e5;
@@ -128,6 +133,6 @@
   }
   const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
-  root.Statistik = { neu, read, add, drop, total, since, series, kurve, maps, heat, ORDER, CELL, SIDE, ok: (s) => !!s && s.v === 1 && Array.isArray(s.games) && s.games.every((g) => g && Number.isFinite(g.t) && Number.isFinite(g.p) && Number.isFinite(g.d) && Array.isArray(g.f) && Array.isArray(g.n)) && !!s.map && typeof s.map === 'object' && Object.values(s.map).every((m) => m && m.f && m.g && m.d && Array.isArray(m.a)) };
+  root.Statistik = { neu, besiegt, read, add, drop, total, since, series, kurve, maps, heat, ORDER, CELL, SIDE, ok: (s) => !!s && s.v === 1 && Array.isArray(s.games) && s.games.every((g) => g && Number.isFinite(g.t) && Number.isFinite(g.p) && Number.isFinite(g.d) && Array.isArray(g.f) && Array.isArray(g.n)) && !!s.map && typeof s.map === 'object' && Object.values(s.map).every((m) => m && m.f && m.g && m.d && Array.isArray(m.a)) };
   if (typeof module !== 'undefined') module.exports = root.Statistik;
 })(typeof self !== 'undefined' ? self : globalThis);

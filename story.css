@@ -131,3 +131,4 @@
  .st-weg{margin-bottom:calc(var(--b)*.6 + 12*var(--u));padding:calc(6*var(--u))}.st-weg li{height:max(42px,calc(60*var(--u)))}.st-weg i{width:calc(36*var(--u));height:calc(36*var(--u))}.st-weg{border-radius:calc(22*var(--u))}
  .st-rang>header{padding-block:calc(var(--t) + 12*var(--u)) calc(10*var(--u))}.st-rang>header h1{font-size:calc(40*var(--u))}.st-podest svg{height:calc(140*var(--u))}.st-podest i{height:calc(180*var(--u))}.st-podest .p1 i{height:calc(230*var(--u))}.st-podest .p3 i{height:calc(140*var(--u))}.st-podest strong{font-size:calc(48*var(--u))}.st-reihen{gap:calc(8*var(--u))}.st-reihen button{min-height:max(44px,calc(64*var(--u)))}.st-tip{padding-block:calc(10*var(--u));margin-bottom:calc(var(--b)*.6 + 14*var(--u))}
 }
+@media(orientation:landscape){.st-verlauf .o-bar{display:none}} /* dort steht „Alle Spiele“ */

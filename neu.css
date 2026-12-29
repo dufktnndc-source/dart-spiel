@@ -546,3 +546,21 @@ dialog .schalter small{font-size:max(14px,calc(15.5*var(--u)))}
 @media(orientation:portrait) and (max-width:699px){.tv.l2.zwei .nm:not(.mit) b,.tv.l2.zwei .on .nm:not(.mit) b,.tv.l2 .on .nm b{font-size:clamp(16px,calc(50vw/var(--n)),29px)}}
 @media(max-width:345px){.tv.l2 .tk{font-size:12px;letter-spacing:-.03em}.tv.l2 .tk span:first-child{padding-left:12px}}
 @media(max-width:345px){.tv.l1 .on .nm i{display:none}.tv.l1 .on .nm u{display:inline}}
+
+/* ---------- Knapp am Rekord, besiegte Bots, Regler bei den Spielregeln ---------- */
+.n-nah{display:block;width:max-content;max-width:100%;margin:calc(14*var(--u)) auto 0;padding:calc(9*var(--u)) calc(18*var(--u));border-radius:99px;background:#ffd23f;color:#070c2b;font-size:max(15px,calc(18*var(--u)));font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.n-siege{display:flex;align-items:center;gap:calc(9*var(--u));margin-right:calc(14*var(--u));font-weight:600;font-size:max(15px,calc(19*var(--u)));white-space:nowrap}
+.n-siege i,.n-ok{display:grid;place-items:center;border-radius:50%;background:#35d07f;color:#070c2b;width:calc(23*var(--u));height:calc(23*var(--u))}
+.n-siege svg,.n-ok svg{width:66%;height:66%;stroke-width:3.6}
+.n-treppe .n-ok{position:absolute;z-index:1;left:calc(88*var(--u) + var(--l));bottom:calc(8*var(--u));width:calc(28*var(--u));height:calc(28*var(--u));box-shadow:0 0 0 calc(3*var(--u)) var(--f)}
+.n-allein .n-chips button{min-height:calc(48*var(--u))}
+.n-chips .n-regler{display:grid;place-items:center;padding:0;width:calc(48*var(--u))}
+.n-chips .n-regler svg{width:calc(26*var(--u));height:calc(26*var(--u))}
+.n-sohle>:first-child{display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u))}
+.n-sohle>:first-child svg{width:calc(24*var(--u));height:calc(24*var(--u));flex:none}
+@media(orientation:portrait) and (min-aspect-ratio:1/2){.n-allein .n-chips button{min-height:calc(44*var(--u))}}
+@media(orientation:landscape){.n-nah{margin-left:0;font-size:max(15px,calc(22*var(--u)))}.n-siege{font-size:max(15px,calc(24*var(--u)));margin-right:calc(18*var(--u))}.n-siege i{width:calc(28*var(--u));height:calc(28*var(--u))}.n-treppe .n-ok{position:static;margin-top:calc(20*var(--u));width:calc(38*var(--u));height:calc(38*var(--u))}.n-allein .n-chips{gap:calc(8*var(--u))}.n-allein .n-chips button:not(.n-regler){padding:0 calc(10*var(--u))}}
+.n-sohle .n-lgs{white-space:normal;min-width:0}
+@media(orientation:portrait) and (min-aspect-ratio:1/2){.n-erg h1:has(.n-nah) small{display:none}.n-nah{margin-top:calc(10*var(--u))}.n-erg:has(.n-nah) .n-saeule .bild{height:min(calc(200*var(--u)),48cqh,calc(100cqh - 192*var(--u)))}}
+@media(orientation:landscape) and (max-height:599px){.n-treppe .n-ok{position:absolute;left:auto;right:calc(6*var(--u));bottom:auto;top:calc(-16*var(--u));margin:0;width:calc(32*var(--u));height:calc(32*var(--u))}}
+@media(orientation:portrait){.n-dazu .n-chips:has(>:nth-child(5)){gap:calc(5*var(--u))}.n-dazu .n-chips:has(>:nth-child(5))>*{padding:0 calc(8*var(--u))}.n-dazu .n-chips:has(>:nth-child(5))>.n-regler{width:calc(30*var(--u));padding:0;background:none}}
