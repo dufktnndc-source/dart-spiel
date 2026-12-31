@@ -29,6 +29,7 @@
 .q-start .a,.q-start .f{--bd:calc(86*var(--u));--gn:calc(34*var(--u));--gs:calc(16*var(--u));grid-column:auto}
 .q-start .f{background:#1c2a80}
 .q-ort .k-welt{--w:max(168cqw,125cqh);width:var(--w);height:auto;aspect-ratio:1180/820;left:calc(50cqw - .6966*var(--w));top:calc(41cqh - .3490*var(--w))}
+@media(orientation:landscape){.q-ort .o-bar{transform:translate(996px,104px) scale(.72)}} /* sonst ist das Schild im schmalen Plakat angeschnitten */
 .q-dunkel{position:absolute;inset:0;background:linear-gradient(#0000 40%,#1a0c05 80%)}
 .q-start .k .q-fig{--h:min(74cqw,68cqh);height:var(--h);width:calc(.8092*var(--h));bottom:calc(var(--bd) - .16*var(--h))}
 .q-start .k .li{right:50%;margin-right:calc(-.065*var(--h))}
