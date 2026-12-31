@@ -493,6 +493,8 @@
     app.addEventListener('input', (e) => { if (e.target.id === 'ktitel') draft.titel = e.target.value; if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
 
     return {
+      // Für das Plakat auf dem Startbildschirm: das nächste Spiel der zuletzt gespielten Karriere
+      jetzt: () => { const k = X.K, m = C.match(k), t = turnier(k); return { ich: ich(k), er: m.p.look, ort: t.o, name: t.n, gegen: vorname(m.p.n), runde: t.art === 'liga' ? `Spieltag ${t.i + 1}` : t.art === 'ko' ? t.r : 'Ein Spiel' }; },
       views: { karrieren: viewKarrieren, kneu: viewNew, kintro: viewIntro, karriere, kstory: ST.viewStory, kvs: ST.versus, kverlauf: ST.verlauf, kstand: ST.rang, kbericht: feier, kchar: viewChar, kpokal: viewCup },
       // Ergebnisbildschirm eines Karrierespiels, solange es noch nicht verbucht ist
       ende: (r) => { torEnde = Tor.an(X.K); if (torEnde) { rep = null; return TU.ende(r); } rechne(r); return nachher(false); },
@@ -506,6 +508,7 @@
       },
       ortEnde: () => (torEnde ? 'still' : rep ? rep.wo.o : null),
       actions: {
+        kweiter: () => { rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
         karriere: () => (karrieren().length ? X.go('karrieren') : begin()),
         kwahl: (i) => { const e = X.alleK()[i]; if (!X.holeK(e.k, e.g)) return voll(); rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
         kmehr: (i) => openMehr(karrieren()[i]),

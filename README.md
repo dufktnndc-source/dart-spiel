@@ -10,7 +10,7 @@ Seite öffnen und auswählen, ob das Gerät filmt, das Scoreboard ist oder beide
 
 Kamerabilder werden nur auf dem Gerät ausgewertet, nicht gespeichert und nicht verschickt. Einzige Ausnahme: Wer freiwillig ein Sammelwort eingibt, lädt nach jeder Aufnahme ein Bild fürs Training hoch. Spieler, Spiele und Rekorde bleiben im Browser.
 
-**Online spielen:** Unter „Mit Freunden“ eine Lobby erstellen und den sechsstelligen Code oder den Link verschicken. Die Geräte verbinden sich direkt miteinander, es gibt kein Konto und keine öffentliche Liste. Übertragen werden Name, Darts und Punkte. Ein Live-Bild der Scheibe sehen die anderen nur, wenn man es selbst einschaltet; es zeigt nur die Scheibe, ohne Ton, und wird nicht gespeichert.
+**Online spielen:** Unter „Freunde“, dann „Online“ eine Lobby erstellen und den sechsstelligen Code oder den Link verschicken. Die Geräte verbinden sich direkt miteinander, es gibt kein Konto und keine öffentliche Liste. Übertragen werden Name, Darts und Punkte. Ein Live-Bild der Scheibe sehen die anderen nur, wenn man es selbst einschaltet; es zeigt nur die Scheibe, ohne Ton, und wird nicht gespeichert.
 
 **Sicherung:** Unter „Statistik“ lassen sich Spieler, Rekorde, Statistik und Karriere als Datei sichern und auf einem anderen Gerät einspielen.
 
@@ -23,6 +23,7 @@ Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http
 - `disc.js`: gezeichnete Dartscheibe; `flights.js`: alle Flights; `rules.js`: Regeln; `train.js`: Trainingsspiele; `bot.js`: Bots; `voice.js`, `caller/`: Ansagen
 - `camera.js`, `board.js`, `engine.js`, `worker.js`: Kamera, Geometrie der Scheibe, Modell
 - `link.js`: Verbindung zweier Geräte über WebRTC, vermittelt vom öffentlichen PeerJS-Dienst
+- `plakat.js`, `plakat.css`: Plakate für Start, Alleine, Freunde und Lobby; `sieg.js`: Siegesbild mit dem letzten Dart und Siegerfoto zum Teilen
 - `online.js`, `online-ui.js`: Online-Lobby. Wer sie erstellt, hält den Spielstand, alle anderen schicken ihre Aufnahmen dorthin
 - `karriere.js`: Ablauf der Karriere ohne Oberfläche; `karriere-daten.js`, `karriere-texte.js`: Gegner, Turniere, Laden, Nachrichten; `karriere-figur.js`: Figuren und Baukasten; `karriere-oberteile.js`: die Oberteile aus dem Shop und die Andenken; `karriere-pokale.js`: Pokale; `karriere-bild.js`: Bühnen, Konfetti, Logos; `karriere-ui.js`: Bildschirme; `story-ui.js` und `story.css`: Story, vor und nach dem Spiel, Turnierverlauf, Rangliste. Alle Personen, Turniere und Firmen darin sind erfunden
 - `tor.js`, `tor-ui.js`: „Tor 3“, geheime Geldspiele neben dem Turnier, höchstens einmal pro Turnier; berührt Rangliste und Bilanz nicht

@@ -88,7 +88,7 @@
     d.list.forEach((p, i) => { if (!Number.isInteger(p.f) || p.f < 0 || p.f > 9) p.f = i % 10; });
     const t = d.train || {};
     P = { ...d, list: d.list.slice(0, 10), train: { uhr: Train.ok('uhr', t.uhr) ? t.uhr : 'all', finish: Train.ok('finish', t.finish) ? t.finish : '100' }, name: typeof d.name === 'string' ? d.name.slice(0, 16) : '', online: Online.rulesOf(d.online || { legs: 2 }), live: !!d.live };
-    if (['solo', 'friends'].includes(screen) && !sheet.open) render();
+    if (['home', 'solo', 'treff', 'friends'].includes(screen) && !sheet.open) render();
   });
   running.get().then((v) => {
     const g = v && v.value;
@@ -143,47 +143,18 @@
       <div class="n-unten"><button class="n-zu gr" data-a="resume">Weiterspielen${I.next}</button><button class="n-zu" data-a="fresh">Neues Spiel${I.next}</button></div></div>`;
   }
 
-  // Platz eines Spielers: Nummer, Name, Zeile darunter und Figur. Die Flächen werden nach und nach heller
-  const TON = ['#0d1444', '#1c2a80', '#2a3db0', '#3a55d6'];
-  const ton = (t) => { const x = t * (TON.length - 1), i = Math.min(TON.length - 2, Math.floor(x)), q = (k) => [1, 3, 5].map((j) => parseInt(TON[k].slice(j, j + 2), 16)), a = q(i), b = q(i + 1); return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * (x - i)))})`; };
-  const platz = (p, i, hell, x, unter) => `<button class="n-pl" ${x} style="--f:${ton(hell)};--s:${Bilder.farbe(p, i)};--n:${Math.max(6, p.name.length)}"><i>${i + 1}</i><span><b>${esc(p.name)}</b><small>${unter}</small></span><span class="n-kopfb">${Bilder.figur(Bilder.look(p, i))}</span></button>`;
-
   const V = {
     role: () => `<div class="scr n-menu role">${Bilder.licht()}<h1 class="n-gross" aria-hidden="true">Dieses Gerät ist</h1>
       ${flaeche('role:cam', '#0a1036', 'g-film', Bilder.geraet('film'), 'nur zum Filmen', 'Handy an der Scheibe', 'Dieses Gerät ist')}${flaeche('role:board', '#1c2a80', 'g-tab', Bilder.geraet('tab'), 'das Scoreboard', 'Tablet, ein Handy filmt')}${flaeche('role:both', '#5b7cff', 'g-both', Bilder.geraet('both'), 'beides', 'Alles auf einem Handy')}
       <button class="n-ob" data-a="go:about">Über</button></div>`,
-
-    home: () => `<div class="scr n-menu home">${Bilder.licht()}${btn('go:role', 'Zurück', I.back, 'back')}
-      ${flaeche('go:solo', '#0a1036', 'brett', Disc.svg({ nums: false, darts: BRETT }), 'Ich spiele<br>alleine')}${flaeche('karriere', '#1c2a80', 'cup', Bilder.pokal(), 'Ich spiele<br>Karriere')}${flaeche('go:friends', '#5b7cff', 'leute', Bilder.leute(), 'Ich spiele<br>mit Freunden')}</div>`,
 
     resume: () => offen(),
 
     oback: () => `<div class="scr n-menu n-zwei">${Bilder.licht()}
       ${flaeche('oback', '#5b7cff', 'leute', Bilder.leute(), 'Zurück in<br>die Lobby', 'Du warst eben noch dabei')}${flaeche('oforget', '#0a1036', 'brett', Disc.svg({ nums: false, darts: BRETT }), 'Neues Spiel')}</div>`,
 
-    solo: () => {
-      const s = P.solo, w = s.wer, b = Bot.BOTS[w], spanne = `${b.lo} bis ${b.hi}`;
-      return `<div class="scr n-menu n-allein">${Bilder.licht()}${btn('go:home', 'Zurück', I.back, 'back')}${btn('stats', 'Statistik', I.chart, 'n-re')}
-      ${flaeche('free', '#0a1036', 'brett', Disc.svg({ nums: wide.matches, darts: BRETT }), 'Einfach werfen', 'Mit Ansager').replace('n-fl', 'n-fl eins')}${flaeche('go:train', '#1c2a80', 'kreis', Bilder.spiel('bob'), 'Trainieren', 'Vier Spiele mit Rekord')}
-      <section class="n-bot"><button class="n-wer" data-a="go:bots"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[w])}</span><span class="n-na"><small>Gegen einen Bot</small><b>${b.name}</b></span><span class="n-av"><small>Average</small><b>${spanne}</b><small>${b.wort}</small></span></button>
-        <div class="n-pf2">${btn('bot:-1', 'Schwächerer Bot', I.left, '', w ? '' : 'disabled')}${btn('bot:1', 'Stärkerer Bot', I.right, '', w < Bot.BOTS.length - 1 ? '' : 'disabled')}</div>
-        <div class="n-chips"><button class="n-regler" data-a="rules:solo" aria-label="Spielregeln ändern">${I.gear}</button>${[s.start, ...(s.in === 'single' ? [] : [IN[s.in]]), OUT[s.out], ...(s.sets > 1 ? [sets(s.sets)] : []), legs(s.legs)].map((t) => `<button data-a="rules:solo">${t}</button>`).join('')}</div>
-        <button class="n-wahl w" data-a="startbot">Spiel starten${I.next}</button></section></div>`;
-    },
-
-    // Alle acht Bots: hochkant als Liste, quer als Treppe
-    bots: () => { const sieg = Bot.BOTS.map((b, i) => Statistik.besiegt(St, i)), zahl = sieg.filter(Boolean).length; return `<div class="scr n-bots">${Bilder.licht()}<header class="n-zeile frei">${btn('go:solo', 'Zurück', I.back)}<h1>Gegen wen?</h1><span class="n-siege">${zahl ? `<i>${I.check}</i>` : ''}${zahl} von ${Bot.BOTS.length} besiegt</span></header><div class="n-treppe">${Bot.BOTS.map((b, i) => `<button data-a="wahl:${i}" ${i === P.solo.wer ? 'aria-current="true"' : ''} style="--i:${i};--f:${['#0a1036', '#141d5c', '#1c2a80', '#24349a', '#2f46c0', '#3f5bea', '#5b7cff', '#ffd23f'][i]}${i > 5 ? ';--c:#070c2b' : ''}"><span class="n-kopfb">${Bilder.figur(Bilder.BOTS[i])}</span><span><b>${b.name}</b><small>${b.wort}</small></span><strong>${b.lo} bis ${b.hi}</strong>${sieg[i] ? `<span class="n-ok">${I.check}<span class="vh">besiegt</span></span>` : ''}</button>`).join('')}</div></div>`; },
-
     train: () => `<div class="scr n-menu n-tr" style="--n:4">${Bilder.licht()}<header class="n-zeile">${btn('go:solo', 'Zurück', I.back)}<h1>Trainieren</h1></header>
       ${Object.entries(Train.KINDS).map(([k, t], i) => { const best = R[Train.key({ kind: k, v: P.train[k] })]; return flaeche(`drill:${k}`, ['#0a1036', '#18226c', '#24349a', '#5b7cff'][i], 'kreis', Bilder.spiel(k), zwei(t.name), best == null ? t.short : `Rekord <b>${amount(k, best)}</b>`).replace('<small>Rekord', '<small class="rk">Rekord'); }).join('')}</div>`,
-
-    // Aufstellung: hochkant Zeilen, quer stehen alle auf der Bühne
-    friends: () => {
-      const n = P.list.length;
-      return `<div class="scr n-fr ${n > 5 ? 'eng' : ''}">${Bilder.licht()}<header class="n-zeile frei">${btn('go:home', 'Zurück', I.back)}<h1>Mit Freunden</h1></header>${OU.tabs('hier')}
-      <div class="n-auf">${P.list.map((p, i) => platz(p, i, i / (Math.max(n, 4) - 1), `data-a="player:${i}"`, `${p.start}<em>, ${p.in === 'single' ? '' : IN[p.in] + ', '}${OUT[p.out]}</em>`)).join('')}${n < 10 ? `<button class="n-pl neu" data-a="add">${I.plus}<span>Spieler<em> hinzufügen</em></span></button>` : ''}</div>
-      <footer class="n-sohle"><button data-a="rules:match">${I.gear}<span class="n-lgs">${P.match.sets > 1 ? `<span>${sets(P.match.sets)},</span> ` : ''}<span>${legs(P.match.legs)}</span></span></button><button class="n-wahl w" data-a="startfriends" ${n < 2 ? 'disabled' : ''}>Spiel starten${I.next}</button></footer></div>`;
-    },
 
     code: () => `<div class="scr n-verb ein">${btn('go:role', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('tab')}</div>
       <section class="n-tx"><h1>Scoreboard verbinden</h1><p>Wähle auf dem anderen Gerät „das Scoreboard“ und tippe hier den Code ein, der dort steht.</p></section>
@@ -215,12 +186,14 @@
     get K() { return K; }, set K(v) { K = v; }, get KG() { return KG; }, set KG(v) { KG = v; if (!v) kgame.set(null); }, get O() { return O; }, set O(v) { O = v; },
     change: (o, then) => change(o, then), ruleFields: (r) => ruleFields(r), matchFields: (m) => matchFields(m), seg: (...a) => seg(...a),
     onRoom: (w) => onRoom(w), leaveOnline: () => leaveOnline(),
-    flaeche, sechs, platz, get wide() { return wide; }, seite: (...a) => seite(...a),
+    flaeche, sechs, karriere: () => (K ? KU.jetzt() : null), get wide() { return wide; }, seite: (...a) => seite(...a),
     // beendetes, aber noch nicht verbuchtes Karrierespiel, etwa nach dem Neuladen auf dem Ergebnisbildschirm
     replayDone() { game = { ...KG, manual: false }; S = replay(game.cfg, game.visits); if (S.winner === null) { game = null; KG.done = false; return go('karriere'); } final = null; rids = new Map(); cur = fresh(); last = null; go('end'); },
   };
-  const SU = StatistikUI(ctx), KU = KarriereUI(ctx), OU = OnlineUI(ctx);
-  Object.assign(V, SU.views, KU.views, OU.views);
+  const SU = StatistikUI(ctx), KU = KarriereUI(ctx), PU = PlakatUI(ctx);
+  ctx.plakat = PU;
+  const OU = OnlineUI(ctx);
+  Object.assign(V, SU.views, KU.views, PU.views, OU.views);
 
   let shown = '';
   function render() {
@@ -229,14 +202,14 @@
     if (html === shown && app.dataset.s === screen) return; // sonst ginge ein Tippen verloren, das gerade läuft
     shown = html;
     const f = document.activeElement && app.contains(document.activeElement) ? document.activeElement.dataset.a : '';
-    const l = app.querySelector('.list,.rows,.cards,.n-auf'), top = l ? l.scrollTop : 0, was = app.dataset.s;
+    const l = app.querySelector('.list,.rows,.cards,.n-auf,.s-platz'), top = l ? l.scrollTop : 0, was = app.dataset.s;
     stage.hidden = true;
     document.body.append(stage);
     app.innerHTML = html;
     app.dataset.s = screen;
     const pic = app.querySelector('.pic');
     if (pic) { stage.hidden = false; pic.append(stage); }
-    const m = app.querySelector('.list,.rows,.cards,.n-auf');
+    const m = app.querySelector('.list,.rows,.cards,.n-auf,.s-platz');
     if (m && was === screen) m.scrollTop = top;
     const again = f && was === screen && app.querySelector(`[data-a="${f}"]`);
     if (again) again.focus({ preventScroll: true });
@@ -398,7 +371,7 @@
     game = { ...g, visits: g.visits || [], spots: g.spots || {}, done: false, manual: !!manual };
     rids = new Map(); last = null; skip = C.rid; empty = false; cur = fresh(); // was jetzt schon steckt, zählt nicht
     S = replay(game.cfg, game.visits);
-    badSince = 0; final = null; view = {};
+    badSince = 0; final = null; view = {}; werte = false; seit = 0;
     if (!g.visits && !['karriere', 'online'].includes(game.mode)) resume = null;
     save();
     go('game');
@@ -649,6 +622,7 @@
     let i = game.visits.length - 1;
     while (i >= 0 && !human(i)) i--;
     if (i < 0) return;
+    werte = false;
     const was = game.visits[i];
     if (game.beat) { R = { ...R }; if (game.beat.was == null) delete R[game.beat.key]; else R[game.beat.key] = game.beat.was; records.set(R); game.beat = null; } // Rekord gilt erst wieder, wenn das Spiel zu Ende ist
     unstat();
@@ -881,7 +855,7 @@
   // ---------- Besondere Momente füllen kurz den ganzen Bildschirm ----------
   const moment = $('moment');
   let gone = 0;
-  function hush() { clearTimeout(gone); moment.hidden = true; moment.innerHTML = ''; }
+  function hush() { clearTimeout(gone); moment.hidden = true; moment.innerHTML = ''; moment.setAttribute('aria-hidden', 'true'); }
   function celebrate(v, text) {
     const free = game.mode === 'free' || drill(), n = me().name;
     hush();
@@ -904,22 +878,65 @@
   const SCHNIPSEL = `<div class="schnipsel">${Array.from({ length: 48 }, (_, i) => { const z = (k) => ((Math.sin((i + 1) * k) * 9999) % 1 + 1) % 1; return `<i style="left:${(z(12.9) * 100).toFixed(1)}%;--d:${(z(78.2) * 1.4).toFixed(2)}s;--w:${(z(37.7) * 160 - 80).toFixed(0)}px;--q:${(z(4.1) * 900 - 450).toFixed(0)}deg;background:${['#ffd23f', '#5b7cff', '#8ea4ff', '#ff7a5c'][i % 4]}"></i>`; }).join('')}</div>`;
   const KEGEL = LICHT.replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ');
   const stand = (win) => S.players.map((p, i) => i).sort((a, b) => (b === win) - (a === win) || S.players[b].sets - S.players[a].sets || S.players[b].won - S.players[a].won || S.players[a].rest - S.players[b].rest);
-  // order: Reihenfolge der Plätze, unter: Zeile unter der Platzzahl, kopf: steht der Name des Siegers schon groß darüber?
+  // order: Reihenfolge der Plätze, unter: Zeile unter der Platzzahl
   // Auf dem Tablet stehen ab drei Leuten die Figuren selbst oben, sonst der Pokal
-  function podest(order, unter, kopf) {
-    const wer = order.length > 2 && gross.matches && !kopf;
+  function podest(order, unter) {
+    const wer = order.length > 2 && gross.matches;
     const step = (i, k) => { const p = game.cfg.players[i], l = Bilder.look(p, i), name = `<b class="pn" style="--n:${Math.max(4, p.name.length)}">${wer ? '' : Bilder.rund(l)}${esc(p.name)}</b>`;
-      return `<div class="pd pd${k + 1}">${wer ? `<span class="n-steht" aria-hidden="true">${Bilder.figur(l)}</span>` : k ? name : Bilder.pokal()}<div class="stufe"><strong>${k + 1}</strong>${(k && !wer) || kopf ? '' : name}${unter(i) ? `<small>${unter(i)}</small>` : ''}</div></div>`; };
+      return `<div class="pd pd${k + 1}">${wer ? `<span class="n-steht" aria-hidden="true">${Bilder.figur(l)}</span>` : k ? name : Bilder.pokal()}<div class="stufe"><strong>${k + 1}</strong>${k && !wer ? '' : name}${unter(i) ? `<small>${unter(i)}</small>` : ''}</div></div>`; };
     return `<div class="podest m${Math.min(3, order.length)} ${wer ? 'wer' : ''}">${order.slice(0, 3).map(step).join('')}</div>`;
   }
+  // Sieg im normalen Spiel: erst über dem Spiel, solange die Darts noch stecken, danach als eigener Bildschirm
+  let seit = 0, werte = false; // seit = Beginn der Animation, werte = statt des Siegs die Tabelle zeigen
+  const sekunden = () => Math.min(Sieg.FERTIG, (Date.now() - seit) / 1000);
+  const letzter = (list) => { const d = list[list.length - 1]; return d && d.f !== 'Aus' ? { feld: d.f, p: d.p || Disc.spot(d.f, 0) } : { feld: 'Bull', p: [0, 0] }; };
+  // w = Gewinner, sum = Checkout, unten = Knöpfe, extra = Zeile statt des Checkouts
+  function siegbild(w, wurf, sum, unten, extra = '') {
+    const c = game.cfg, bot = 'bot' in c.players[w], n = c.players[w].name, viele = c.legs * c.sets > 1, sz = c.sets > 1, rest = S.players.map((q) => q.rest);
+    const plus = (i) => (i === w && S.winner === null ? 1 : 0), hat = (i) => (sz ? S.players[i].sets : S.players[i].won) + plus(i);
+    const andere = stand(w).slice(1), ich = bot ? andere.find((i) => !('bot' in c.players[i])) ?? andere[0] : w, q = S.players[ich] || S.players[w], mein = bot ? 'Dein Average' : 'Average';
+    const lauf = S.winner === null && !bot, darts = q.darts + (lauf ? wurf.length : 0), avg = lauf ? (3 * (q.pts + sum)) / darts : q.avg;
+    const reihe = andere.length > 1
+      ? `<ol class="s-platz">${andere.map((i, k) => `<li>${Bilder.rund(Bilder.look(c.players[i], i))}<span><b>${k + 2}. ${esc(c.players[i].name)}</b><small>${viele ? (sz ? sets : legs)(hat(i)) : `Rest ${rest[i]}`}</small></span></li>`).join('')}</ol>`
+      : `<dl class="s-werte">${[[mein, num(avg)], ['Höchste', Math.max(q.high, lauf ? sum : 0)], viele && andere.length ? [sz ? 'Sätze' : 'Legs', `${hat(ich)}:${hat(ich === w ? andere[0] : w)}`] : bot ? ['Dein Rest', q.rest] : ['Darts', darts]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+    const d = letzter(wurf), titel = `${n} ${isDu(n) ? 'gewinnst' : 'gewinnt'}`;
+    return Sieg.bild({ ...d, ruhig: bot, seit: sekunden(), klasse: andere.length > 1 ? 'viele' : '', text: `<section class="s-text"><strong class="s-zahl" data-l="${String(sum).length}">${sum}</strong><div class="s-wer" style="--n:${titel.length}"><h1>${esc(titel)}</h1><p>${extra || `Checkout mit ${d.feld}`}</p></div>${reihe}<div class="s-knopf">${unten}</div></section>` });
+  }
   function siegen(v) {
-    const c = game.cfg, w = S.turn, n = me().name;
-    const unter = (i) => { const q = S.players[i], plus = i === w ? 1 : 0; return c.legs * c.sets === 1 ? (plus ? '' : `${q.rest} Rest`) : c.sets > 1 ? sets(q.sets + plus) : legs(q.won + plus); };
+    seit = Date.now();
+    const l = spots(darts()), nur = away();
     moment.style.cssText = '';
-    moment.className = 'win feier';
-    moment.innerHTML = `${KEGEL}${SCHNIPSEL}<div class="wort"><strong style="--n:${Math.max(4, n.length)}">${esc(n)}</strong><p>${isDu(n) ? 'gewinnst' : 'gewinnt'} das Spiel</p><small>Checkout ${v.sum}</small></div>${podest(stand(w), unter, true)}`;
-    moment.hidden = false;
-    gone = setTimeout(hush, 4000);
+    moment.className = 'win sieg';
+    moment.innerHTML = siegbild(S.turn, l, v.sum, nur ? '' : '<button class="q-los" data-a="next">Weiter</button><button class="q-neben" data-a="siegkorr">Korrigieren</button>');
+    moment.hidden = false; moment.removeAttribute('aria-hidden');
+  }
+  function siegView({ on, note, frei }) {
+    const i = game.visits.length - 1, l = Rules.split(game.visits[i]).map((f, k) => { const p = game.spots && game.spots[i] && game.spots[i][k]; return { f, p }; });
+    const wurf = spots(l), sum = l.reduce((a, d) => a + Rules.pts(d.f), 0);
+    if (final && wurf.length && final.f === wurf[wurf.length - 1].f && final.p) wurf[wurf.length - 1].p = final.p;
+    const haupt = !on ? '<button class="q-los" data-a="rematch">Nochmal spielen</button>' : O.host ? `<button class="q-los" data-a="oagain" ${frei ? '' : 'disabled'}>Revanche</button>` : `<p class="s-wart" role="status">${esc((O.room.players.find((q) => q.pid === O.room.host) || {}).name || '')} startet die nächste Runde.</p>`;
+    const knopf = `${haupt}${on && O.host ? '<button class="q-neben" data-a="olobby">Lobby</button>' : ''}<button class="q-neben" data-a="werte:1">Alle Werte</button><button class="q-neben" data-a="teilen">Teilen</button>`;
+    return `<div class="scr s-scr">${siegbild(S.winner, wurf, sum, knopf, note)}<header class="s-oben">${on ? btn('oask', 'Lobby verlassen', I.x) : btn('home', 'Fertig', I.x)}${game.done && (!on || canUndo()) ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo) : ''}</header></div>`;
+  }
+  // Siegerfoto: erst ansehen, dann selbst verschicken oder sichern
+  async function teilen() {
+    const w = S.winner, p = game.cfg.players[w], q = S.players[w], g = game;
+    let bild = '', datei = null, note = 'Einen Moment';
+    const kann = () => datei && navigator.canShare && navigator.canShare({ files: [datei] });
+    open({ draw: () => `<div class="in s-foto">${X}<h2>Siegerfoto</h2>${bild ? `<img alt="Siegerfoto von ${esc(p.name)}" src="${bild}"><button class="big" data-a="fotolos">${kann() ? 'Bild teilen' : 'Bild sichern'}</button>` : `<p role="status">${note}</p>`}</div>`,
+      act: async ([k]) => {
+        if (k !== 'fotolos') return;
+        if (kann()) { try { await navigator.share({ files: [datei] }); } catch { /* abgebrochen */ } return; }
+        const a = document.createElement('a'); a.href = bild; a.download = datei.name; a.click();
+      } });
+    const mein = S2;
+    try {
+      const c = await Sieg.foto({ titel: [p.name, isDu(p.name) ? 'gewinnst' : 'gewinnt'], look: Bilder.look(p, w), werte: [[num(q.avg), 'Average'], [q.high, 'Höchste'], [q.best, 'Checkout']], ruhig: 'bot' in p });
+      bild = c.toDataURL('image/jpeg', 0.92);
+      const roh = atob(bild.split(',')[1]);
+      datei = new File([Uint8Array.from(roh, (x) => x.charCodeAt(0))], 'autoscore-sieg.jpg', { type: 'image/jpeg' });
+    } catch { note = 'Das Foto lässt sich auf diesem Gerät nicht zeichnen.'; }
+    if (S2 === mein && game === g) redraw();
   }
   // Ab 100 leuchtet die Zahl kurz über der Scheibe auf
   function flash(n) {
@@ -930,6 +947,10 @@
     a.onfinish = () => { f.hidden = true; };
   }
   moment.addEventListener('click', hush);
+  // Tippen überspringt die Animation
+  app.addEventListener('click', (e) => { if (screen === 'end' && e.target.closest('.s-sieg') && !e.target.closest('button') && sekunden() < Sieg.FERTIG) { seit = 0; render(); } });
+  let gemessen = 0;
+  addEventListener('resize', () => { clearTimeout(gemessen); gemessen = setTimeout(() => { if (screen === 'end' && app.querySelector('.s-sieg')) render(); }, 120); });
 
   // Ergebnis ohne Gegner: Pokal oder Scheibe auf der weißen Säule, daneben die Werte
   const einzel = ({ titel, name, wert, einheit, werte, pokal, fest, nah }) => `<div class="scr n-erg">${game.done && S.winner !== null ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back') : ''}${Bilder.licht(wide.matches ? 27 : 50)}${fest ? SCHNIPSEL : ''}
@@ -955,7 +976,7 @@
       ? `<table class="werte ${order.length < 2 ? 'einer' : ''}"><thead><tr>${order.length < 2 ? `<td></td><th scope="col">${name(order[0])}</th>` : `<th scope="col" ${lang(order[0])}>${kopf(order[0])}${name(order[0])}</th><td>${score}</td><th scope="col" ${lang(order[1])}>${name(order[1])}${kopf(order[1])}</th>`}</tr></thead><tbody>${werte.map(([t, f]) => `<tr>${order.length < 2 ? '' : `<td>${f(P[order[0]])}</td>`}<th scope="row">${t}</th><td>${f(P[order[order.length - 1]])}</td></tr>`).join('')}</tbody></table>`
       : `<table class="werte liste"><thead><tr><th scope="col">Endstand</th>${viele ? `<th scope="col">${sz ? 'Sätze' : 'Legs'}</th>` : ''}<th scope="col">Average</th><th scope="col">Checkout</th></tr></thead><tbody>${order.map((i, k) => `<tr><th scope="row"><i>${k + 1}</i>${kopf(i)}${name(i)}</th>${viele ? `<td>${zahl(P[i])}</td>` : ''}<td>${num(P[i].avg)}</td><td>${quote(P[i])}</td></tr>`).join('')}</tbody></table>`;
     const undo = game.done && w && (!on || canUndo());
-    return `<div class="scr pod ${w ? '' : 'ohne'} ${order.length > 6 ? 'eng' : ''}">${on ? btn('oask', 'Lobby verlassen', I.x, 'back') : ''}${undo ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, on ? 'back zwei' : 'back') : ''}
+    return `<div class="scr pod ${w ? '' : 'ohne'} ${order.length > 6 ? 'eng' : ''}">${w ? btn('werte:0', 'Zurück zum Sieg', I.back, 'back') : on ? btn('oask', 'Lobby verlassen', I.x, 'back') : ''}${undo ? btn('undo', 'Letzte Aufnahme zurückholen', I.undo, 'back zwei') : ''}
       <div class="oben">${KEGEL}<h1 class="${w ? 'vh' : 't1'}">${w ? `${esc(w)} ${isDu(w) ? 'gewinnst' : 'gewinnt'}` : 'Beendet'}</h1>${w ? podest(order, () => '') : ''}${score && w ? `<div class="erg" style="--n:${score.length}">${score}</div>` : ''}</div>
       <section><div class="tw">${tafel}</div>${note ? `<p class="sub">${note}</p>` : ''}<footer>${foot}</footer></section></div>`;
   }
@@ -968,6 +989,7 @@
     const on = online(), R1 = on && O.room, wins = R1 && R1.players.some((q) => q.wins) ? R1.players.filter((q) => c.players.some((x) => x.pid === q.pid)).map((q) => `${esc(q.name)}: ${q.wins}`).join(', ') : '';
     const foot = on ? (O.host ? `<button class="big" data-a="oagain" ${R1.players.filter((q) => q.on).length < 2 ? 'disabled' : ''}>Revanche</button><button class="big line" data-a="olobby">Lobby</button>` : `<p class="sub" role="status">${esc((R1.players.find((q) => q.pid === R1.host) || {}).name || '')} startet die nächste Runde.</p>`)
       : '<button class="big" data-a="rematch">Nochmal spielen</button><button class="big line" data-a="home">Fertig</button>';
+    if (w && !werte) return siegView({ on, note: wins ? `Siege: ${wins}` : on && R1.phase === 'ende' ? 'Die anderen haben die Runde verlassen' : '', frei: on && R1.players.filter((q) => q.on).length > 1 });
     return ergebnis({ order, foot, w, on, note: wins ? `Siege in dieser Lobby: ${wins}` : on && R1.phase === 'ende' ? 'Die anderen haben die Runde verlassen.' : '' });
   }
 
@@ -1121,8 +1143,6 @@
     free: () => start({ mode: 'free', cfg: { legs: 1, sets: 1, players: [{ name: 'Du', free: true, start: 0, in: 'single', out: 'single' }] } }),
     drill: openDrill,
     startdrill: (k) => { close(); start({ mode: 'train', cfg: Train.make(k, P.train[k]) }); },
-    bot: (d) => { P.solo.wer = Math.min(Bot.BOTS.length - 1, Math.max(0, P.solo.wer + Number(d))); keepP(); render(); },
-    wahl: (i) => { P.solo.wer = Number(i); keepP(); go('solo'); },
     startbot: () => {
       const { start: s, in: i, out, legs: l, sets: t, first, wer } = P.solo, r = { start: s, in: i, out };
       const ich = P.list.find(isMe) || P.list[0], two = [{ name: 'Du', ...r, f: ich.f, look: ich.look }, { name: Bot.BOTS[wer].name, ...r, bot: Bot.neu(wer) }];
@@ -1163,11 +1183,13 @@
       const c = game.cfg, n = c.players.length;
       start({ mode: game.mode, cfg: { ...c, players: c.players.map((_, i) => c.players[(i + 1) % n]).map((p) => (Bot.ok(p.bot) ? { ...p, bot: Bot.neu(p.bot.wer) } : p)) } }); // der Nächste beginnt
     },
-    next, undo,
+    next, undo, teilen,
+    siegkorr: hush,
+    werte: (n) => { werte = n === '1'; render(); },
     dart: (i) => fixCurrent(Number(i)),
     visit: (i) => fixVisit(Number(i)),
   };
-  Object.assign(A, SU.actions, KU.actions, OU.actions);
+  Object.assign(A, SU.actions, KU.actions, PU.actions, OU.actions);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-a]');
     if (!b || b.disabled) return;

@@ -9,17 +9,12 @@
     const W = { raus: 'Du wurdest aus der Lobby entfernt.', zu: 'Die Lobby wurde geschlossen.', laeuft: 'Dort läuft schon ein Spiel. Lass dich zur nächsten Runde einladen.', alt: 'Ihr habt verschiedene Versionen der App. Ladet beide die Seite neu.', voll: 'Die Lobby ist voll. Ich versuche es weiter.', code: 'Diesen Code gibt es gerade nicht. Stimmt er? Ich versuche es weiter.' };
     const rules = (r) => [r.start, ...(r.in === 'single' ? [] : [X.IN[r.in]]), X.OUT[r.out], ...(r.sets > 1 ? [r.sets + ' Sätze'] : []), r.legs + (r.legs === 1 ? ' Leg' : ' Legs')];
 
-    const tabs = (on) => `<div class="n-ums"><button data-a="go:friends" aria-pressed="${on === 'hier'}">Hier an der Scheibe</button><button data-a="online" aria-pressed="${on === 'online'}">Online</button></div>`;
-
     // ---------- Einstieg ----------
     function entry() {
-      const l = X.P.list, i = Math.max(0, l.findIndex((p) => p.ich)), ich = Bilder.look(l[i], i), er = l.length > 1 ? Bilder.look(l[i ? 0 : 1], i ? 0 : 1) : Bilder.SPIELER[1];
-      const brett = () => Disc.svg({ nums: false });
-      return `<div class="scr n-fr n-on">${Bilder.licht()}<header class="n-zeile frei">${btn('go:home', 'Zurück', I.back)}<h1>Mit Freunden</h1></header>${tabs('online')}
-        <section class="n-held"><h2>Jeder an seiner Scheibe</h2><div aria-hidden="true"><span>${brett()}${Bilder.figur(ich)}</span><span>${brett()}${Bilder.figur(er)}</span></div></section>
-        <section class="n-dein"><p role="status" id="onote" class="${note ? 'hin' : ''}">${note || 'Bis zu vier können mitspielen, ganz ohne Konto.'}</p><label><input id="oname" class="n-nam" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(X.P.name)}" placeholder="Name"><span>Dein Name</span></label></section>
-        <button class="n-wahl w" data-a="ohost">Lobby erstellen${I.next}</button>
-        <form id="oform"><div class="n-hast"><h2 role="status">${falsch || 'Du hast einen Code?'}${old ? '<button type="button" class="link" data-a="oback">Letzte Lobby</button>' : ''}</h2>${X.sechs('ocode', 'Code der Lobby', code)}</div><button class="n-wahl zu">Beitreten${I.next}</button></form></div>`;
+      const l = X.P.list, i = Math.max(0, l.findIndex((p) => p.ich)), PU = X.plakat;
+      return `<div class="scr q-scr q-on">${PU.kopf('go:treff', 'Online', `<label class="q-ich">${Bilder.rund(Bilder.look(l[i], i))}<span class="vh">Dein Name</span><input id="oname" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="${esc(X.P.name)}" placeholder="Dein Name">${I.edit}</label>`)}
+        <button class="q-pk neu" data-a="ohost" style="--f:#fff"><span class="q-b" aria-hidden="true">${PU.zwei()}</span><span class="q-band" style="--n:15"><b>Lobby erstellen</b><small role="status" id="onote" class="${note ? 'hin' : ''}">${note || 'Bis zu vier spielen mit'}</small></span></button>
+        <form id="oform" class="q-code"><h2>Code eingeben</h2><p role="status" class="${falsch ? 'hin' : ''}">${falsch || 'Deine Freunde schicken ihn dir'}</p>${X.sechs('ocode', 'Code der Lobby', code)}<div class="q-paar"><button class="q-bei">Beitreten</button>${old ? '<button type="button" class="q-alt" data-a="oback">Letzte Lobby</button>' : ''}</div></form></div>`;
     }
 
     // ---------- Lobby ----------
@@ -31,16 +26,18 @@
         return `<div class="scr n-verb">${btn('oleave', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b leute">${Bilder.leute()}</div><section class="n-tx"><h1 role="status">Verbinde mit der Lobby</h1><p>${W[O.net.wrong] || (O.net.tries > 2 ? 'Das dauert länger als sonst. Manche WLANs sperren direkte Verbindungen, zum Beispiel in Schulen oder Hotels. Mit mobilen Daten klappt es dann oft.' : `Code ${spaced(O.code || '')}`)}</p></section><div class="n-band"><div class="wait"></div></div></div>`;
       }
       const n = r.players.filter((p) => p.on).length, played = r.players.some((p) => p.wins), hostName = (r.players.find((p) => p.pid === r.host) || {}).name || 'der Gastgeber';
-      const plaetze = r.players.map((p, i) => { const own = p.pid === O.me.pid, wer = own ? 'Das bist du' : p.on ? 'ist bereit' : 'gerade nicht verbunden';
-        return `<div class="n-pz ${p.on ? '' : 'off'}">${X.platz(p, i, 0.34 + i * 0.22, own ? 'data-a="oname" title="Namen ändern"' : 'disabled', `<u></u>${wer}${played ? `, ${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}` : ''}${p.cam ? ', live' : ''}`)}${O.host && !own ? btn('okick:' + p.pid, esc(p.name) + ' entfernen', I.x) : ''}</div>`; });
-      for (let i = r.players.length; i < 4; i++) plaetze.push(`<button class="n-pl neu frei" data-a="oshare" style="--f:${i % 2 ? '#0d1444' : '#0a1036'}"><span>Freier Platz</span>${I.plus}<span class="n-kopfb" aria-hidden="true">${Bilder.figur(Bilder.SPIELER[i])}</span></button>`);
-      const oben = O.host && !O.net.up ? (O.net.tries ? 'Der Vermittlungsdienst ist gerade nicht erreichbar. Ich versuche es weiter.' : 'Der Code kommt sofort.') : !O.host && !O.net.up ? 'Verbindung weg, ich versuche es weiter.' : 'Schick deinen Freunden diesen Code:';
-      return `<div class="scr n-fr n-lob">${Bilder.licht()}<header class="n-zeile frei">${btn('oask', 'Lobby verlassen', I.back)}<h1>Lobby</h1></header>
-        <section class="n-karte"><p role="status">${oben}</p><b aria-label="Code ${[...r.code].join(' ')}">${O.host && !O.net.up ? '··· ···' : spaced(r.code)}</b><button data-a="oshare" aria-label="Freunde einladen">${I.share}</button></section>
-        <div class="n-auf">${plaetze.join('')}</div>
-        <section class="n-dazu"><div class="n-chips">${O.host ? `<button class="n-regler" data-a="orules" aria-label="Spielregeln ändern">${I.gear}</button>` : ''}${rules(r.rules).map((t) => (O.host ? `<button data-a="orules">${t}</button>` : `<span>${t}</span>`)).join('')}</div>
-          <button class="schalter" data-a="olive" role="switch" aria-checked="${X.P.live}"><span>Meine Scheibe live zeigen<small>Nur die Scheibe, nicht den Raum, ohne Ton.</small></span><i></i></button></section>
-        ${O.host ? `<button class="n-wahl" data-a="ostart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Warte auf Mitspieler' : 'Spiel starten'}${I.next}</button>` : `<p class="n-wahl warte" role="status">${esc(hostName)} startet das Spiel</p>`}</div>`;
+      const PU = X.plakat, voll = r.players.length;
+      const plaetze = r.players.map((p, i) => { const own = p.pid === O.me.pid, wer = own ? 'Das bist du' : p.on ? 'Ist bereit' : 'Nicht verbunden';
+        return `<div class="q-platz ${p.on ? '' : 'off'}">${PU.spieler(p, i, own ? 'data-a="oname" title="Namen ändern"' : 'disabled', `${wer}${played ? `, ${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'}` : ''}${p.cam ? ', live' : ''}`, false)}${O.host && !own ? btn('okick:' + p.pid, esc(p.name) + ' entfernen', I.x) : ''}</div>`; });
+      for (let i = voll; i < 4; i++) plaetze.push(PU.neu('oshare', 'Freier Platz'));
+      const oben = O.host && !O.net.up ? (O.net.tries ? 'Der Vermittlungsdienst ist gerade nicht erreichbar. Ich versuche es weiter.' : 'Der Code kommt sofort') : !O.host && !O.net.up ? 'Verbindung weg, ich versuche es weiter' : 'Dein Code für Freunde';
+      const text = rules(r.rules).join(', ');
+      return `<div class="scr q-scr q-lob">${PU.kopf('oask', 'Lobby')}
+        <section class="q-gelb"><p role="status">${oben}</p><b aria-label="Code ${[...r.code].join(' ')}">${O.host && !O.net.up ? '··· ···' : spaced(r.code)}</b><button data-a="oshare" aria-label="Freunde einladen">${I.share}<span>Einladen</span></button></section>
+        <div class="q-wand ${voll < 3 ? 'halb' : ''}">${plaetze.join('')}</div>
+        ${O.host ? `<button class="q-regel" data-a="orules" aria-label="Spielregeln ändern: ${text}">${I.gear}<span>${text}</span></button>` : `<p class="q-regel"><span>${text}</span></p>`}
+        <button class="schalter q-live" data-a="olive" role="switch" aria-checked="${X.P.live}"><span>Meine Scheibe live zeigen<small>Nur die Scheibe, ohne Ton</small></span><i></i></button>
+        ${O.host ? `<button class="q-los" data-a="ostart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Warte auf Mitspieler' : 'Spiel starten'}</button>` : `<p class="q-los warte" role="status">${esc(hostName)} startet das Spiel</p>`}</div>`;
     }
 
     // ---------- Verbinden ----------
@@ -85,7 +82,7 @@
     X.app.addEventListener('input', (e) => { if (e.target.id === 'oname') X.P.name = e.target.value.trim(); if (e.target.id === 'ocode') code = e.target.value.replace(/\D/g, '').slice(0, 6); });
 
     return {
-      tabs, W,
+      W,
       views: { online: entry, lobby },
       get invited() { return fromLink(); },
       get old() { return old; },
