@@ -564,3 +564,16 @@ dialog .schalter small{font-size:max(14px,calc(15.5*var(--u)))}
 @media(orientation:portrait) and (min-aspect-ratio:1/2){.n-erg h1:has(.n-nah) small{display:none}.n-nah{margin-top:calc(10*var(--u))}.n-erg:has(.n-nah) .n-saeule .bild{height:min(calc(200*var(--u)),48cqh,calc(100cqh - 192*var(--u)))}}
 @media(orientation:landscape) and (max-height:599px){.n-treppe .n-ok{position:absolute;left:auto;right:calc(6*var(--u));bottom:auto;top:calc(-16*var(--u));margin:0;width:calc(32*var(--u));height:calc(32*var(--u))}}
 @media(orientation:portrait){.n-dazu .n-chips:has(>:nth-child(5)){gap:calc(5*var(--u))}.n-dazu .n-chips:has(>:nth-child(5))>*{padding:0 calc(8*var(--u))}.n-dazu .n-chips:has(>:nth-child(5))>.n-regler{width:calc(30*var(--u));padding:0;background:none}}
+
+/* Aufbauhilfe: ein Hinweis, groß genug für zwei Meter Abstand */
+.h-cam .n-inf{gap:calc(14*var(--u));min-height:calc(262*var(--u));padding-top:calc(24*var(--u))}
+.h-cam .n-inf h1{font-size:calc(56*var(--u));line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+.h-ic{flex:none;width:calc(62*var(--u));height:calc(62*var(--u));border-radius:50%;display:grid;place-items:center;background:#ffd23f;color:#070c2b}
+.h-ic svg{width:58%;height:58%}
+.h-gut .n-inf{background:#39d98a;color:#070c2b}.h-gut .n-inf .sub{color:#070c2b}.h-gut .h-ic{background:#070c2b;color:#39d98a}
+.h-auf{flex:none;display:block;width:100%;height:calc(190*var(--u));border-radius:calc(22*var(--u));overflow:hidden}
+.h-lang .n-inf{max-height:72%;gap:calc(11*var(--u))}.h-lang .n-inf h1{font-size:calc(40*var(--u))}
+.h-lang .n-inf .big{background:#fff;color:#070c2b;margin:calc(4*var(--u)) 0 0;flex:none}
+@media(orientation:landscape){.h-cam .n-inf{gap:calc(22*var(--u))}.h-cam .n-inf h1{font-size:calc(82*var(--u))}.h-ic{width:calc(92*var(--u));height:calc(92*var(--u))}
+.h-lang .n-inf{max-height:none;gap:calc(18*var(--u))}.h-lang .n-inf h1{font-size:calc(54*var(--u))}.h-auf{height:calc(270*var(--u))}}
+@media(orientation:landscape) and (max-height:599px){.h-cam .n-inf{gap:calc(14*var(--u))}.h-cam .n-inf h1{font-size:calc(64*var(--u))}.h-ic{width:calc(70*var(--u));height:calc(70*var(--u))}.h-lang .n-inf h1{font-size:calc(44*var(--u))}.h-auf{height:calc(200*var(--u))}}

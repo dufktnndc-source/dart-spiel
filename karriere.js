@@ -215,6 +215,7 @@
   function format(K, ev) {
     const g = K.long === 'kurz' ? -1 : K.long === 'lang' ? 1 : 0, left = ev.type === 'ko' ? ev.cur.length : 0;
     let start = 501, legs = 2, sets = 1;
+    if (K.einstieg && ev.k === 'runde') return { start: 301, legs: 1, sets: 1 }; // allererster Start: kurz und schmerzlos
     if (K.ch === 0) { start = 301; legs = ev.type === 'einzel' || left === 2 ? 2 : 1; }
     else if (K.ch === 1) { start = 301; legs = ev.k === 'releg' ? 3 : 2; }
     else if (ev.k === 'wm') { legs = 3; if (left === 2) { legs = 2; sets = g < 0 ? 1 : 2 + g; if (g < 0) legs = 4; } }
@@ -234,7 +235,7 @@
     // grob geschätzte Dauer: Aufnahmen beider Seiten, dazu Werfen und Ziehen
     const visits = (x) => ((f.start === 301 ? 1.12 : 1) * f.start) / x, sure = f.legs * f.sets * 1.45, min = Math.round((sure * Math.min(visits(a), visits(K.form)) * 1.1 * (24 + 8)) / 60);
     const lines = p.vor || ['Mal sehen, was du kannst.', 'Schönes Spiel. Für mich, meine ich.', 'Ich hab von dir gehört. Glaube ich.', 'Möge das ruhigere Händchen gewinnen.', 'Ich bin bereit. Du auch?'];
-    return { id, p, ev, label, f, a, h, min: Math.max(3, min), line: lines[Math.floor(hash(`${K.seed}|${K.mid}`) * lines.length)], first: hash(`${K.seed}-${K.mid}`) < 0.5 ? 0 : 1 };
+    return { id, p, ev, label, f, a, h, min: Math.max(3, min), line: lines[Math.floor(hash(`${K.seed}|${K.mid}`) * lines.length)], first: K.einstieg || hash(`${K.seed}-${K.mid}`) < 0.5 ? 0 : 1 };
   }
   function game(K) {
     const m = match(K), r = { start: m.f.start, in: 'single', out: K.out };

@@ -377,3 +377,4 @@ dialog[style*='#0d0d0e']::backdrop{background:#000d}
 }
 .k-zielz{display:flex;align-items:baseline;gap:10px;margin:0;text-align:left}.k-zielz b{font-weight:600}
 .k-tage{list-style:none;margin:0;padding:0;text-align:left}.k-tage li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:46px;border-top:1px solid #ffffff1f}.k-tage li:first-child{border:0}.k-tage i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 2px #ffffff45}.k-tage b{font-weight:500;opacity:.75}.k-tage .ok i,.k-tage .nun i{background:var(--a);color:var(--on2);box-shadow:none}.k-tage .nun b{opacity:1;color:var(--a);font-weight:600}
+.kneu>.k-los,.k-anfang>.k-los{background:#ffd23f;color:#070c2b}

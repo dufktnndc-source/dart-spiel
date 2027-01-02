@@ -75,6 +75,7 @@
     if (screen === 'train') render();
   });
   const drill = () => game && game.cfg.drill;
+  const probe = () => !!game && game.mode === 'probe'; // neun Darts bei Manni, der allererste Karriere-Start
   const replay = (cfg, visits) => (cfg.drill ? Train : Rules).replay(cfg, visits);
   const keepP = () => people.set(P);
 
@@ -161,7 +162,7 @@
       <form id="codeform"><div class="n-feld">${sechs('code', 'Code', Link.lastCode())}</div><p class="n-hin" role="status" id="codebad"></p><button class="n-wahl">Verbinden${I.next}</button></form></div>`,
 
     about: () => `<div class="scr about"><header>${btn('go:role', 'Zurück', I.back)}<h1 class="t3">Über diese App</h1></header><div class="text">
-      <p>Eine kostenlose Dart-App für zu Hause. Keine Werbung, kein Konto, keine kommerzielle Nutzung.</p>
+      <p>Dein Handy zählt mit. Eine kostenlose Dart-App für zu Hause. Keine Werbung, kein Konto, keine kommerzielle Nutzung.</p>
       <h2>Erkennung</h2>
       <p>Die Darts erkennt <a href="https://github.com/bnww/dart-sense">Dart Sense</a> von Ben Willshaw, vielen Dank! Das Modell steht unter <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.de">CC BY-NC 4.0</a> und wurde für diese App umgewandelt und mit eigenen Fotos nachtrainiert. Es baut auf <a href="https://github.com/ultralytics/ultralytics">YOLOv8 von Ultralytics</a> auf (AGPL-3.0).</p>
       <h2>Caller</h2>
@@ -175,6 +176,7 @@
       ${Sammeln.da ? '<p><b>Bilder sammeln</b> ist freiwillig und geht nur mit einem Sammelwort. Dann lädt das filmende Handy nach jeder Aufnahme ein Bild der Scheibe mit den gezählten Feldern und einer Zufallsnummer für das Gerät hoch. Gespeichert wird es bei Supabase in der EU, benutzt nur zum Trainieren der Erkennung. Ausschalten geht jederzeit auf dem Kamerabildschirm. Sollen Bilder gelöscht werden, melde dich bei der Person, die dir das Wort gegeben hat.</p>' : ''}
       <p>Es gibt keine Cookies und keine Auswertung deines Verhaltens.</p></div></div>`,
 
+    kanfang: () => KStart.start({ quer: wide.matches, gross: gross.matches }),
     cam: camView,
     game: gameView,
     end: endView,
@@ -185,7 +187,7 @@
     get St() { return St; }, get P() { return P; }, get screen() { return screen; }, get X() { return X; },
     get K() { return K; }, set K(v) { K = v; }, get KG() { return KG; }, set KG(v) { KG = v; if (!v) kgame.set(null); }, get O() { return O; }, set O(v) { O = v; },
     change: (o, then) => change(o, then), ruleFields: (r) => ruleFields(r), matchFields: (m) => matchFields(m), seg: (...a) => seg(...a),
-    onRoom: (w) => onRoom(w), leaveOnline: () => leaveOnline(),
+    onRoom: (w) => onRoom(w), einstieg: () => einstieg(), leaveOnline: () => leaveOnline(),
     flaeche, sechs, karriere: () => (K ? KU.jetzt() : null), get wide() { return wide; }, seite: (...a) => seite(...a),
     // beendetes, aber noch nicht verbuchtes Karrierespiel, etwa nach dem Neuladen auf dem Ergebnisbildschirm
     replayDone() { game = { ...KG, manual: false }; S = replay(game.cfg, game.visits); if (S.winner === null) { game = null; KG.done = false; return go('karriere'); } final = null; rids = new Map(); cur = fresh(); last = null; go('end'); },
@@ -280,6 +282,24 @@
     });
   }
 
+  // Aufbauhilfe auf dem Kamera-Bildschirm: nur solange die Scheibe nicht erkannt wird
+  const Tipp = new Hilfe.Anzeige();
+  let rat = null, tippUhr = 0;
+  function tipp() {
+    const neu = Tipp.stand(role === 'board' ? 'aus' : C.status, rat, Date.now());
+    if (neu && Tipp.letztes === 'gut' && cam) cam.gruen();
+    if (neu && screen === 'cam') render();
+    clearTimeout(tippUhr);
+    if (C.status === 'suchen' || Tipp.letztes) tippUhr = setTimeout(tipp, 500);
+  }
+  function tippView(t, manual, leitung, knoepfe) {
+    const k = t.replace('+', ''), lang = t.endsWith('+');
+    return `<div class="scr cam n-cam h-cam ${k === 'gut' ? 'h-gut' : ''} ${lang ? 'h-lang' : ''}"><div class="pic">${knoepfe}</div>
+      <section class="n-inf">${lang ? Hilfe.aufbau() : Hilfe.zeichen(k)}<h1 role="status">${Hilfe.text(k, gross.matches)}</h1>
+      ${lang ? `<p class="sub">Stell ${gross.matches ? 'das Gerät' : 'das Handy'} seitlich neben die Scheibe, etwa einen Meter weg.</p>` : k === 'gut' ? '<p class="sub">Jetzt nicht mehr bewegen.</p>' : ''}${leitung}
+      ${k === 'gut' ? '' : lang ? manual.replace('class="link"', 'class="big"') : manual}</section>${k === 'gut' && pending ? `<button class="n-wahl" data-a="play">Los geht’s${I.next}</button>` : ''}</div>`;
+  }
+
   function camView() {
     const alone = role === 'cam', [t, s] = role === 'board' ? ['', ''] : status();
     const manual = pending ? '<button class="link" data-a="nocam">Ohne Kamera spielen</button>' : '';
@@ -294,9 +314,13 @@
       return `<div class="scr n-verb">${btn('camback', 'Zurück', I.back, 'back')}${Bilder.licht()}<div class="n-b">${Bilder.geraet('film')}</div>
         <section class="n-tx"><h1 role="status">${head}</h1><p>${text}</p></section><div class="n-band">${band}</div>${manual}</div>`;
     }
-    return `<div class="scr cam n-cam"><div class="pic">${btn(alone ? 'go:role' : 'camback', 'Zurück', I.back, 'back')}${cam && cam.many ? `<button class="ib back swap" data-a="swap" aria-label="Andere Kamera">${I.cam}</button>` : ''}</div>
+    const knoepfe = `${btn(alone ? 'go:role' : 'camback', 'Zurück', I.back, 'back')}${cam && cam.many ? `<button class="ib back swap" data-a="swap" aria-label="Andere Kamera">${I.cam}</button>` : ''}`;
+    const leitung = alone ? `<p class="sub" role="status">${net.joined ? 'Scoreboard verbunden' : { code: 'Diesen Code gibt es gerade nicht.', voll: 'Dort filmt schon ein anderes Handy.' }[net.wrong] || (net.off ? 'Keine Verbindung zum Scoreboard. Ich versuche es weiter.' : 'Verbinde mit dem Scoreboard')}</p>${net.joined ? '' : '<button class="link" data-a="go:code">Code ändern</button>'}` : '';
+    const hinweis = Tipp.bild(Date.now());
+    if (hinweis) return tippView(hinweis, manual, leitung, knoepfe);
+    return `<div class="scr cam n-cam"><div class="pic">${knoepfe}</div>
       <section class="n-inf"><h1 role="status">${t}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}
-      ${alone ? `<p class="sub" role="status">${net.joined ? 'Scoreboard verbunden' : { code: 'Diesen Code gibt es gerade nicht.', voll: 'Dort filmt schon ein anderes Handy.' }[net.wrong] || (net.off ? 'Keine Verbindung zum Scoreboard. Ich versuche es weiter.' : 'Verbinde mit dem Scoreboard')}</p>${net.joined ? '' : '<button class="link" data-a="go:code">Code ändern</button>'}` : ''}
+      ${leitung}
       ${C.status === 'fehler' ? '<button class="big" data-a="again">Noch einmal versuchen</button>' : ''}
       ${ready() ? '' : manual}${gather()}<small>${CREDIT()}</small></section>${pending && C.status !== 'fehler' ? `<button class="n-wahl" data-a="play" ${ready() ? '' : 'disabled'}>Los geht’s${I.next}</button>` : ''}</div>`;
   }
@@ -304,16 +328,18 @@
   function onCam(s) {
     const was = C.status, since = was === 'ok' && s.status === 'ok' ? C.since : Date.now();
     C = { ...s, since };
+    if (s.status !== 'suchen') rat = null;
     if (role === 'cam' && link) link.send(s);
+    if (was !== C.status) tipp();
     if (screen === 'cam') {
       // kurz warten: Was jetzt schon in der Scheibe steckt, soll nicht mitzählen
-      if (role === 'board' && pending && ready() && !soon) soon = setTimeout(() => { soon = 0; if (screen === 'cam' && pending && ready()) begin(); }, 1800);
+      if ((role === 'board' || (pending && pending.mode === 'probe')) && pending && ready() && !soon) soon = setTimeout(() => { soon = 0; if (screen === 'cam' && pending && ready()) begin(); }, 1800);
       if (was !== C.status || C.status === 'laden') render();
     }
     if (game && !game.done) feed();
   }
   let soon = 0;
-  const makeCam = () => { cam = Camera.create(stage, onCam); return cam; };
+  const makeCam = () => { cam = Camera.create(stage, onCam, (r) => { rat = r; }); return cam; };
 
   function setRole(r) {
     leave();
@@ -350,6 +376,7 @@
     if (cam) cam.stop();
     if (link) link.close();
     cam = link = pending = null;
+    rat = null; Tipp.neu(); clearTimeout(tippUhr);
     C = { status: 'aus', text: '', pct: 0, rid: null, darts: [], cid: null };
     net = { off: false, code: '', cam: null, joined: false, wrong: '' };
   }
@@ -357,12 +384,46 @@
   // ---------- Spiel starten ----------
   const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  // ---------- Der allererste Karriere-Start ----------
+  const anfang = Store.keep('karrierestart'), PROBE = { legs: 1, sets: 1, players: [{ name: 'Du', free: true, start: 0, in: 'single', out: 'single' }] };
+  let PG = null, vonHand = false, wartet = 0, vsUhr = 0; // PG = schon geworfene Aufnahmen bei Manni
+  anfang.get().then((v) => { const g = v && v.value; if (g && Array.isArray(g.visits) && g.visits.length < 3 && g.visits.every((x) => typeof x === 'string')) PG = { visits: g.visits, spots: g.spots || {} }; });
+  const zuManni = () => start({ mode: 'probe', cfg: PROBE, ...(PG || {}) });
+  const einstieg = () => (role === 'both' && !(cam && cam.on) ? go('kanfang') : zuManni());
+  function nachManni() {
+    const avg = S.players[0].avg, gleich = vsDa, hand = game.manual;
+    calm(); game = null; PG = null; anfang.set(null);
+    vonHand = hand;
+    if (!KU.ausProbe(avg)) return go('home');
+    if (gleich) return KU.actions.kspiel(); // Kalle stand schon da, die Darts sind raus
+    go('karriere');
+  }
+  // Nach den letzten drei Darts tritt Kalle an, solange sie noch stecken
+  let vsDa = false;
+  function kalleKommt() {
+    clearTimeout(vsUhr);
+    if (!probe() || game.manual || game.visits.length !== 2) return;
+    const mine = cur;
+    vsUhr = setTimeout(() => {
+      if (!probe() || cur !== mine || vsDa || !cur.settled || darts().length < 3) return;
+      if (sheet.open) return kalleKommt();
+      vsDa = true; draw();
+    }, 4500);
+  }
+  function probeView() {
+    const list = darts(), l = list.map((d) => d.f), n = Math.min(2, game.visits.length), bad = trouble(), stuck = skip && C.rid === skip, o = { quer: wide.matches, gross: gross.matches };
+    if (vsDa && l.length) { const s = replay(game.cfg, [...game.visits, l.join(' ')]).players[0].avg; return KStart.gegen({ ...o, fehlt: bad && esc(bad), ich: { ...KFigur.sauber({}), kleid: 'tshirt', m: 'start', kette: false }, er: KDaten.CAST.kalle.look, out: KStart.out(s), zur: 'kaweg' }); }
+    return KStart.werfen({ ...o, n, l, darts: spots(list), fertig: l.length === 3 && !!cur.settled, hand: game.manual, kamera: !!bad, fehlt: bad ? esc(bad) : stuck ? 'Zieh zuerst die Darts raus.' : '', lange: Date.now() - wartet > 20000 });
+  }
+
   function start(g) {
+    if (g.mode === 'karriere' && K && K.einstieg && vonHand) { pending = g; return begin(true); }
     pending = g;
     if (ready() && C.since && Date.now() - C.since > 1800) return begin();
     if (role === 'both' && !cam.on) cam.start(); // noch im Tippen, sonst fragt der Browser nicht
     go('cam');
     if (role === 'board' && net.cam) onCam(net.cam);
+    if (g.mode === 'probe' && role === 'both' && ready()) onCam(C); // Scheibe ist schon erkannt: gleich geht es von selbst weiter
   }
   function begin(manual) {
     const g = pending;
@@ -372,7 +433,8 @@
     rids = new Map(); last = null; skip = C.rid; empty = false; cur = fresh(); // was jetzt schon steckt, zählt nicht
     S = replay(game.cfg, game.visits);
     badSince = 0; final = null; view = {}; werte = false; seit = 0;
-    if (!g.visits && !['karriere', 'online'].includes(game.mode)) resume = null;
+    if (!g.visits && !['karriere', 'online', 'probe'].includes(game.mode)) resume = null;
+    vsDa = false;
     save();
     go('game');
     turn();
@@ -380,7 +442,7 @@
   const save = () => {
     if (!game || online()) return; // den Stand einer Online-Runde hält der Gastgeber
     const g = { mode: game.mode, cfg: game.cfg, visits: game.visits, spots: game.spots, done: game.done, stat: game.stat };
-    if (game.mode === 'karriere') { KG = g; kgame.set(g); } else running.set(g);
+    if (probe()) { PG = { visits: g.visits, spots: g.spots }; anfang.set(PG); } else if (game.mode === 'karriere') { KG = g; kgame.set(g); } else running.set(g);
   };
 
   // ---------- Spielablauf ----------
@@ -455,7 +517,7 @@
   function changed() {
     clearTimeout(settle);
     const list = darts(), v = count(list), sig = list.map((d) => d.f).join(' ');
-    if (full(list, v)) { if (cur.settled !== sig) settle = setTimeout(() => { cur.settled = sig; draw(); announce(v); }, 900); } else { cur.settled = ''; hush(); }
+    if (full(list, v)) { if (cur.settled !== sig) settle = setTimeout(() => { cur.settled = sig; draw(); announce(v); kalleKommt(); }, 900); } else { cur.settled = ''; hush(); }
     if (online() && !away()) O.show({ g: game.id, at: game.visits.length, d: list.map((d) => ({ i: d.i || 0, f: d.f, p: d.p || null })) });
     draw();
   }
@@ -506,8 +568,12 @@
   function turn() {
     S = replay(game.cfg, game.visits);
     if (S.winner !== null) return finish();
+    if (probe()) {
+      if (game.visits.length > 2) return nachManni();
+      wartet = Date.now(); vsDa = false; later(draw, 20100);
+    }
     draw();
-    const real = game.mode !== 'free' && !drill();
+    const real = game.mode !== 'free' && !probe() && !drill();
     if (real && !S.inLeg) Voice.say('game on');
     if (isBot()) return botTurn();
     if (away()) return onLive();
@@ -789,6 +855,7 @@
   }
 
   function gameView() {
+    if (probe()) return probeView();
     if (drill()) return drillView();
     if (game.mode === 'free') return freiView();
     const list = darts(), v = count(list), p = S.players[S.turn], c = game.cfg, n = c.players.length, free = game.mode === 'free', far = away();
@@ -829,6 +896,7 @@
   let view = {}, roll = 0, final = null;
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   function liven() {
+    if (probe()) return;
     const el = app.querySelector('.num b,.n-num:not(.ruhig) b'), v = Number(el.dataset.v), turnKey = game.visits.length, had = view.keys || [], same = view.turn === turnKey;
     const now = [...app.querySelectorAll('.dart')];
     cancelAnimationFrame(roll);
@@ -857,7 +925,7 @@
   let gone = 0;
   function hush() { clearTimeout(gone); moment.hidden = true; moment.innerHTML = ''; moment.setAttribute('aria-hidden', 'true'); }
   function celebrate(v, text) {
-    const free = game.mode === 'free' || drill(), n = me().name;
+    const free = game.mode === 'free' || probe() || drill(), n = me().name;
     hush();
     if (!v.bust && !v.win && v.sum !== 180) { if (v.sum >= 100) flash(v.sum); return; }
     const near = spots(darts()).pop(), [x, y] = (near && near.p) || [0, 0];
@@ -934,7 +1002,7 @@
       const c = await Sieg.foto({ titel: [p.name, isDu(p.name) ? 'gewinnst' : 'gewinnt'], look: Bilder.look(p, w), werte: [[num(q.avg), 'Average'], [q.high, 'Höchste'], [q.best, 'Checkout']], ruhig: 'bot' in p });
       bild = c.toDataURL('image/jpeg', 0.92);
       const roh = atob(bild.split(',')[1]);
-      datei = new File([Uint8Array.from(roh, (x) => x.charCodeAt(0))], 'autoscore-sieg.jpg', { type: 'image/jpeg' });
+      datei = new File([Uint8Array.from(roh, (x) => x.charCodeAt(0))], 'dartiverse-sieg.jpg', { type: 'image/jpeg' });
     } catch { note = 'Das Foto lässt sich auf diesem Gerät nicht zeichnen.'; }
     if (S2 === mein && game === g) redraw();
   }
@@ -1111,7 +1179,7 @@
     const who = replay(game.cfg, game.visits.slice(0, i)).turn, l = Rules.split(game.visits[i]);
     let touched = false;
     openFix({
-      title: game.mode === 'free' || drill() ? `Aufnahme ${i + 1}` : `${game.cfg.players[who].name}, ${i === S.players[who].last?.i ? 'letzte' : 'frühere'} Aufnahme`, list: () => l,
+      title: game.mode === 'free' || probe() || drill() ? `Aufnahme ${i + 1}` : `${game.cfg.players[who].name}, ${i === S.players[who].last?.i ? 'letzte' : 'frühere'} Aufnahme`, list: () => l,
       put(k, f) { if (f) l[k] = f; else l.splice(k, 1); touched = true; },
       end() {
         if (!touched || !game || game.done || i >= game.visits.length) return;
@@ -1164,7 +1232,9 @@
     },
     del: (i) => { P.list.splice(Number(i), 1); close(); },
     close,
-    camback: () => { if (pending && pending.mode === 'online') return OU.ask(); if (pending) { const t = pending.cfg.drill, k = pending.mode === 'karriere'; pending = null; if (role === 'both') cam.stop(); go(k ? 'karriere' : t ? 'train' : 'home'); } else { go('game'); feed(); } },
+    camback: () => { if (pending && pending.mode === 'online') return OU.ask(); if (pending) { const t = pending.cfg.drill, k = pending.mode === 'karriere', m = pending.mode === 'probe'; pending = null; if (role === 'both') cam.stop(); go(m && role === 'both' ? 'kanfang' : k ? 'karriere' : t ? 'train' : 'home'); } else { go('game'); feed(); } },
+    kakamera: () => zuManni(),
+    kaweg: () => { close(); calm(); hush(); clearTimeout(vsUhr); game = null; go('home'); },
     camopen: () => { if (game.manual) game.manual = false; if (role === 'both' && !cam.on) cam.start(); go('cam'); },
     swap: () => cam.swap(),
     again: () => cam.again(),

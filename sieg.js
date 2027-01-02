@@ -42,7 +42,7 @@
     g.save(); g.beginPath(); g.rect(0, 0, W, H - tief); g.clip(); g.drawImage(await laden(bildchen), (W - 800) / 2, H - tief - 800, 800, 989); g.restore();
     g.fillStyle = '#070c2b'; g.fillRect(0, H - tief, W, tief);
     o.werte.forEach(([a, b], i) => { const x = [64, 440, 760][i]; wort(String(a), x, H - 148, i ? 104 : 128, [340, 290, 270][i], '#fff'); wort(b, x + 4, H - 92, 38, 280, '#c4cefb', 500); });
-    wort('AutoScore 180', 64, H - 34, 30, 400, o.ruhig ? '#8fb0ff' : GOLD);
+    wort('Dartiverse', 64, H - 34, 30, 400, o.ruhig ? '#8fb0ff' : GOLD);
     return c;
   }
   root.Sieg = { bild, foto, FERTIG };

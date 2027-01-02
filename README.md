@@ -1,6 +1,6 @@
-# AutoScore 180
+# Dartiverse
 
-Kostenlose Dart-App im Browser: Das Handy filmt die Scheibe, erkennt die Darts und zählt von selbst. Alleine, gegen Bots, mit bis zu zehn Spielern oder in vier Trainingsspielen. Dazu eine Karriere von der Kneipe bis zur Nummer 1 der Welt, eine Online-Lobby für bis zu vier Freunde und eine Statistik mit Trefferkarte. Ein zweites Gerät kann das Scoreboard sein.
+**Dein Handy zählt mit.** Kostenlose Dart-App im Browser: Das Handy filmt die Scheibe, erkennt die Darts und zählt von selbst. Alleine, gegen Bots, mit bis zu zehn Spielern oder in vier Trainingsspielen. Dazu eine Karriere von der Kneipe bis zur Nummer 1 der Welt, eine Online-Lobby für bis zu vier Freunde und eine Statistik mit Trefferkarte. Ein zweites Gerät kann das Scoreboard sein.
 
 *Free, non-commercial darts scoring web app. Your phone films the board and the score is counted automatically, right in the browser. UI in German.*
 
@@ -16,16 +16,16 @@ Kamerabilder werden nur auf dem Gerät ausgewertet, nicht gespeichert und nicht 
 
 ## Aufbau
 
-Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen. Nach Änderungen in `index.html` überall `?v=` hochzählen, damit Browser keine alten Dateien mischen.
+Kein Build-Schritt, alles sind einfache Dateien. Lokal starten: `python3 -m http.server`, dann http://localhost:8000 öffnen. Nach Änderungen in `index.html` und `manifest.webmanifest` überall `?v=` hochzählen, damit Browser keine alten Dateien mischen.
 
 - `manifest.webmanifest`, `icons/`: Name und Symbol für den Home-Bildschirm
 - `index.html`, `style.css`, `app.js`: Bildschirme und Spielablauf
 - `disc.js`: gezeichnete Dartscheibe; `flights.js`: alle Flights; `rules.js`: Regeln; `train.js`: Trainingsspiele; `bot.js`: Bots; `voice.js`, `caller/`: Ansagen
-- `camera.js`, `board.js`, `engine.js`, `worker.js`: Kamera, Geometrie der Scheibe, Modell
+- `camera.js`, `board.js`, `engine.js`, `worker.js`: Kamera, Geometrie der Scheibe, Modell; `hilfe.js`: Aufbauhilfe, wenn die Scheibe nicht erkannt wird
 - `link.js`: Verbindung zweier Geräte über WebRTC, vermittelt vom öffentlichen PeerJS-Dienst
 - `plakat.js`, `plakat.css`: Plakate für Start, Alleine, Freunde und Lobby; `sieg.js`: Siegesbild mit dem letzten Dart und Siegerfoto zum Teilen
 - `online.js`, `online-ui.js`: Online-Lobby. Wer sie erstellt, hält den Spielstand, alle anderen schicken ihre Aufnahmen dorthin
-- `karriere.js`: Ablauf der Karriere ohne Oberfläche; `karriere-daten.js`, `karriere-texte.js`: Gegner, Turniere, Laden, Nachrichten; `karriere-figur.js`: Figuren und Baukasten; `karriere-oberteile.js`: die Oberteile aus dem Shop und die Andenken; `karriere-pokale.js`: Pokale; `karriere-bild.js`: Bühnen, Konfetti, Logos; `karriere-ui.js`: Bildschirme; `story-ui.js` und `story.css`: Story, vor und nach dem Spiel, Turnierverlauf, Rangliste. Alle Personen, Turniere und Firmen darin sind erfunden
+- `karriere.js`: Ablauf der Karriere ohne Oberfläche; `karriere-daten.js`, `karriere-texte.js`: Gegner, Turniere, Laden, Nachrichten; `karriere-figur.js`: Figuren und Baukasten; `karriere-oberteile.js`: die Oberteile aus dem Shop und die Andenken; `karriere-pokale.js`: Pokale; `karriere-bild.js`: Bühnen, Konfetti, Logos; `karriere-ui.js`: Bildschirme; `kstart.js` und `kstart.css`: der allererste Karriere-Start; `story-ui.js` und `story.css`: Story, vor und nach dem Spiel, Turnierverlauf, Rangliste. Alle Personen, Turniere und Firmen darin sind erfunden
 - `tor.js`, `tor-ui.js`: „Tor 3“, geheime Geldspiele neben dem Turnier, höchstens einmal pro Turnier; berührt Rangliste und Bilanz nicht
 - `orte.js`: die zehn Spielorte der Karriere (Bühne, Farben, Publikum)
 - `statistik.js`, `statistik-ui.js`: Entwicklung, Trefferkarte, Sicherung

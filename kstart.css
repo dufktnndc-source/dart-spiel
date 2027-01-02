@@ -1,0 +1,41 @@
+/* Der allererste Karriere-Start */
+.scr.ka{--kb:max(var(--b),calc(16*var(--u)));padding:0;background:#070c2b;color:#fff;line-height:1.1;letter-spacing:-.02em}
+.ka *{box-sizing:border-box;margin:0}.ka svg{display:block}
+.ka h1{font-weight:600;letter-spacing:-.045em;line-height:1;font-size:calc(46*var(--u));text-wrap:balance}.ka p{text-wrap:balance}
+.ka-zur{position:absolute;z-index:9;left:max(var(--l),calc(14*var(--u)));top:max(var(--t),calc(14*var(--u)));width:max(44px,calc(48*var(--u)));height:max(44px,calc(48*var(--u)));border-radius:50%;background:#070c2bcc;color:#fff;display:grid;place-items:center}.ka-zur svg{width:52%;height:52%}
+.ka-kn{display:flex;align-items:center;justify-content:center;width:100%;height:max(52px,calc(74*var(--u)));border-radius:calc(22*var(--u));background:#ffd23f;color:#070c2b;font-weight:600;font-size:calc(28*var(--u));letter-spacing:-.035em}
+.ka-kl{display:block;min-height:44px;width:100%;font-weight:500;font-size:max(15px,calc(17.5*var(--u)));letter-spacing:-.01em;text-align:center;text-decoration:underline;text-underline-offset:.25em;color:#c4cefb}
+.ka-start{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.ka-bild{position:relative;overflow:hidden}.ka-bild svg{position:absolute;inset:0;width:100%;height:100%}
+.ka-tx{padding:calc(20*var(--u)) calc(22*var(--u)) var(--kb);background:#070c2b;display:grid;gap:calc(12*var(--u))}
+.ka-tx p{font-size:max(15px,calc(19*var(--u)));line-height:1.3;letter-spacing:-.01em;color:#c4cefb;margin:calc(12*var(--u)) 0 calc(8*var(--u))}
+.ka-man{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#1b2521!important}
+.ka-ort{position:relative;overflow:hidden;container-type:size}.ka-ort .k-welt,.ka-ort>svg{position:absolute}
+.ka-ort::after{content:"";position:absolute;inset:0;background:linear-gradient(#1b252133 50%,#1b2521e0)}
+.ka-fig{position:absolute;z-index:2;bottom:-4%;left:50%;translate:-50% 0;height:66%}.ka-fig svg{height:100%;width:auto}
+.ka-bl{position:absolute;z-index:3;left:calc(20*var(--u));right:calc(20*var(--u));top:calc(max(var(--t),14*var(--u)) + max(44px,48*var(--u)) + 12*var(--u));background:#fff;color:#1a1733;border-radius:calc(24*var(--u));padding:calc(16*var(--u)) calc(20*var(--u));font-weight:600;font-size:calc(27*var(--u));line-height:1.12;letter-spacing:-.035em;text-align:center}
+.ka-bl::after{content:"";position:absolute;left:50%;bottom:calc(-13*var(--u));margin-left:calc(-14*var(--u));border:calc(14*var(--u)) solid #0000;border-top-color:#fff;border-bottom:0}
+.ka-un{background:#1b2521;padding:calc(18*var(--u)) calc(20*var(--u)) var(--kb);display:grid;gap:calc(14*var(--u))}
+.ka-un .ka-kl{color:#c3cfc4}
+.ka-zi{display:flex;align-items:center;gap:calc(16*var(--u))}.ka-di{width:calc(150*var(--u));height:calc(150*var(--u));flex:none}.ka-di svg,.ka-br svg{width:100%;height:100%}.ka-zi h1{font-size:calc(54*var(--u))}.ka-zi p{font-size:max(15px,calc(19*var(--u)));color:#c3cfc4;margin-top:calc(8*var(--u));line-height:1.25}
+.ka-br{width:calc(300*var(--u));height:calc(300*var(--u));margin:auto}
+.ka-dr{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--u))}.ka-dr button{height:calc(86*var(--u));min-height:52px;border-radius:calc(18*var(--u));background:#26332d;box-shadow:inset 0 0 0 calc(2.5*var(--u)) #4b5d53;font-weight:600;font-size:calc(46*var(--u));letter-spacing:-.05em}.ka-dr .da{background:#fdf6e3;color:#2a1608;box-shadow:none}
+.ka-neun{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--u))}.ka-neun span{display:flex;gap:calc(5*var(--u))}.ka-neun i{flex:1;height:calc(8*var(--u));border-radius:9px;background:#3a4b42}.ka-neun .an{background:#ffd23f}
+.ka-hin{font-size:max(15px,calc(18.5*var(--u)));color:#c3cfc4;text-align:center;line-height:1.3;letter-spacing:-.01em}
+.ka-hin.los{color:#ffd23f;font-weight:600;font-size:calc(23*var(--u));padding:calc(10*var(--u)) 0}
+.ka-vs .ka-fig{left:0;translate:none;height:60%}.ka-vs .du{left:calc(50cqw - 53cqh*.8)}.ka-vs .er{left:calc(50cqw - 6cqh)}
+.ka-vs h1{font-size:calc(50*var(--u));text-align:center}.ka-fa{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--u))}.ka-fa div{background:#26332d;border-radius:calc(18*var(--u));padding:calc(12*var(--u)) 0;text-align:center;font-weight:600;font-size:calc(27*var(--u));letter-spacing:-.04em}.ka-fa small{display:block;font-weight:500;font-size:max(13px,calc(15*var(--u)));color:#c3cfc4;letter-spacing:0;margin-top:calc(4*var(--u))}
+.ka-name label{display:block;font-size:max(13px,calc(16*var(--u)));color:#c3cfc4;font-weight:500;letter-spacing:0;padding-left:calc(4*var(--u))}
+.ka-name input{display:block;width:calc(100% + 4*var(--u));margin:calc(7*var(--u)) 0 0 calc(-4*var(--u));height:max(50px,calc(72*var(--u)));border:0;border-radius:calc(20*var(--u));background:#0f1613;color:#fff;box-shadow:inset 0 0 0 calc(3*var(--u)) #ffd23f;padding:0 calc(20*var(--u));font-weight:600;font-size:max(18px,calc(30*var(--u)));letter-spacing:-.03em;outline-offset:2px}.ka-name input::placeholder{color:#8fa097}
+.ka-nb{height:max(44px,calc(60*var(--u)));border-radius:calc(18*var(--u));background:#26332d;font-weight:600;font-size:max(16px,calc(20*var(--u)))}
+@media(orientation:landscape){
+.ka-zur{left:max(var(--l),calc(28*var(--u)));top:max(var(--t),calc(28*var(--u)));width:max(44px,calc(60*var(--u)));height:max(44px,calc(60*var(--u)))}
+.ka-kn{height:max(50px,calc(92*var(--u)));font-size:max(18px,calc(34*var(--u)));border-radius:calc(26*var(--u))}.ka-kl{font-size:max(15px,calc(20*var(--u)))}
+.ka-tx{padding:calc(26*var(--u)) max(var(--r),calc(40*var(--u))) var(--kb) max(var(--l),calc(40*var(--u)))}.ka-start h1{font-size:calc(56*var(--u))}.ka-tx p{font-size:max(15px,calc(24*var(--u)));margin:calc(8*var(--u)) 0 calc(4*var(--u))}
+.ka-man{grid-template:minmax(0,1fr)/minmax(0,1fr) calc(520*var(--u))}.ka-un{align-content:center;gap:calc(26*var(--u));padding:calc(40*var(--u)) max(var(--r),calc(40*var(--u))) max(var(--b),calc(40*var(--u))) calc(40*var(--u))}
+.ka-bl{top:calc(190*var(--u));font-size:calc(36*var(--u));left:calc(50*var(--u));right:calc(50*var(--u));padding:calc(24*var(--u))}
+.ka-zi{flex-direction:column;text-align:center;gap:calc(22*var(--u))}.ka-di{width:calc(330*var(--u));height:calc(330*var(--u))}.ka-zi h1{font-size:calc(72*var(--u))}.ka-zi p,.ka-hin{font-size:max(15px,calc(23*var(--u)))}
+.ka-dr button{height:calc(140*var(--u));font-size:calc(70*var(--u))}.ka-neun i{height:calc(11*var(--u))}
+.ka-vs h1{font-size:calc(72*var(--u))}.ka-fa div{font-size:calc(38*var(--u));padding:calc(20*var(--u)) 0}.ka-fa small{font-size:max(13px,calc(19*var(--u)))}.ka-hin.los{font-size:calc(30*var(--u))}
+.ka-name label{font-size:max(13px,calc(20*var(--u)))}.ka-name input{height:max(48px,calc(96*var(--u)));font-size:max(18px,calc(40*var(--u)))}.ka-nb{height:max(44px,calc(78*var(--u)));font-size:max(16px,calc(25*var(--u)))}}
+@media(orientation:landscape) and (max-height:599px){.ka-un{padding-top:calc(16*var(--u));padding-bottom:max(var(--b),calc(16*var(--u)));gap:calc(16*var(--u))}.ka-bl{top:calc(110*var(--u));padding:calc(16*var(--u))}.ka-di,.ka-br{width:calc(200*var(--u));height:calc(200*var(--u))}.ka-dr button{height:calc(90*var(--u));font-size:calc(50*var(--u))}}

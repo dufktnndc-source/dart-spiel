@@ -32,7 +32,8 @@
     }
   }
 
-  function create(stage, tell) {
+  // rat = Aufbauhilfe: bekommt beim Suchen laufend den passenden Hinweis
+  function create(stage, tell, rat = () => {}) {
     const g = stage.getContext('2d'), video = document.getElementById('video');
     const crop = document.createElement('canvas');
     crop.width = crop.height = SIZE;
@@ -76,7 +77,7 @@
       cg.imageSmoothingQuality = 'high';
       cg.drawImage(src, (-box.x * SIZE) / box.s, (-box.y * SIZE) / box.s, (src.W * SIZE) / box.s, (src.H * SIZE) / box.s);
       const hits = (await detect(cg.getImageData(0, 0, SIZE, SIZE).data)).map((h) => ({ ...h, x: box.x + (h.x * box.s) / SIZE, y: box.y + (h.y * box.s) / SIZE }));
-      return { cal: calibrate(hits), darts: hits.filter((h) => h.c === DART) };
+      return { cal: calibrate(hits), hits, darts: hits.filter((h) => h.c === DART) };
     }
     const boxes = (w, h) => {
       const min = Math.min(w, h), max = Math.max(w, h), mid = (s) => ({ x: (w - s) / 2, y: (h - s) / 2, s });
@@ -95,6 +96,7 @@
       const [dx, dy, k] = SHIFT[n % SHIFT.length], s = b.s * k;
       return { x: b.x + (b.s - s) / 2 + dx * b.s, y: b.y + (b.s - s) / 2 + dy * b.s, s };
     };
+    const engst = (w, h) => { const s = Math.min(w, h) * 0.24; return { x: (w - s) / 2, y: (h - s) / 2, s }; }; // nur für den Hinweis „Näher ran“
     const differs = (a, b) => Math.max(Math.abs(a.s - b.s), Math.abs(a.x + a.s / 2 - b.x - b.s / 2), Math.abs(a.y + a.s / 2 - b.y - b.s / 2)) > 0.05 * b.s;
     const toBoard = (cal, darts) => merge(darts
       .filter((d) => d.p >= SURE)
@@ -119,7 +121,7 @@
       for (let a = 9; a < 360; a += 18) { g.moveTo(...to(polar(R.outer, a))); g.lineTo(...to(polar(R.d2, a))); }
       g.stroke();
       // Ring um die ganze Scheibe: Sie ist erkannt
-      g.strokeStyle = '#5b7cff'; g.lineWidth = 9; g.beginPath();
+      g.strokeStyle = gruen > performance.now() ? '#39d98a' : '#5b7cff'; g.lineWidth = gruen > performance.now() ? 14 : 9; g.beginPath();
       for (let a = 0; a <= 360; a += 4) { const [x, y] = to(polar(R.edge + 4, a)); a ? g.lineTo(x, y) : g.moveTo(x, y); }
       g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -189,6 +191,10 @@
     // ---------- Kamera ----------
     let stream, live = 0, lock, camId, cams = [], wanted = false;
     const st = { box: null, cal: null, miss: 0, tries: 0 };
+    const such = new Hilfe.Sucher(), grau = document.createElement('canvas');
+    grau.width = grau.height = Hilfe.N;
+    const gg = grau.getContext('2d', { willReadFrequently: true });
+    let gruen = 0;
     let watch = new Watch(cid);
     const shot = document.createElement('canvas'), sg = shot.getContext('2d');
     const frame = () => { video.W = video.videoWidth; video.H = video.videoHeight; return video; };
@@ -212,6 +218,7 @@
         camId = track.getSettings().deviceId;
         cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
         Object.assign(st, { box: null, cal: null, miss: 0, tries: 0 });
+        such.neu();
         awake();
         draw(run);
         await load();
@@ -263,16 +270,26 @@
         if (shot.width !== v.W || shot.height !== v.H) { shot.width = v.W; shot.height = v.H; }
         shot.W = v.W; shot.H = v.H;
         sg.drawImage(v, 0, 0, v.W, v.H);
+        const i = st.box ? -1 : st.tries % all.length;
         let res;
-        try { res = await look(shot, st.box ? shifted(st.box, n++) : all[st.tries % all.length]); }
+        try {
+          res = await look(shot, st.box ? shifted(st.box, n++) : all[i]);
+          if (i >= 0 && !res.cal) {
+            gg.drawImage(shot, 0, 0, Hilfe.N, Hilfe.N);
+            such.bild(gg.getImageData(0, 0, Hilfe.N, Hilfe.N).data);
+            such.punkte(i, res.hits);
+            if (i === 3 && such.nichts && run === live) such.punkte(4, (await look(shot, engst(v.W, v.H))).hits);
+          }
+        }
         catch (e) { if (run === live) { halt(); set({ status: 'fehler', text: 'Die Erkennung ist stehen geblieben.' }); } return; }
         if (run !== live) return;
         const now = performance.now(), slow = now - t0 > 450;
         if (res.cal) {
           const next = boxFor(res.cal);
           st.miss = 0;
-          if (!st.box || differs(next, st.box)) { st.box = next; continue; }
+          if (!st.box || differs(next, st.box)) { such.gefunden(!!st.box); rat(such.rat()); st.box = next; continue; }
           st.cal = res.cal;
+          such.neu();
           const before = watch.rid, darts = watch.push(toBoard(res.cal, res.darts), res.darts.length > 0, slow, now, camera(res.cal.inv, v.W, v.H));
           if (before && before !== watch.rid) encode(before, true);
           if (watch.rid) hold(watch.rid, darts, res.cal.inv, now);
@@ -282,6 +299,7 @@
           st.box = st.cal = null;
           st.tries++;
           if (st.miss > 5) set({ status: 'suchen' });
+          rat(such.rat());
         }
         await new Promise((r) => setTimeout(r, 30));
       }
@@ -289,6 +307,7 @@
 
     return {
       load, start, stop, picture, thumb, cid,
+      gruen() { gruen = performance.now() + 1800; if (st.cal) paint(shot, st.box, st.cal, watch.last); }, // Ring kurz grün: passt
       get on() { return !!stream; },
       get many() { return cams.length > 1; },
       swap() { if (cams.length > 1) start(cams[(cams.findIndex((c) => c.deviceId === camId) + 1) % cams.length].deviceId); },

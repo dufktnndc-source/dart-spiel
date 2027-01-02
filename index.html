@@ -2,22 +2,23 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>AutoScore 180</title>
+<title>Dartiverse</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://qmqztdsgsjiwmllsrmou.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Kostenlose Dart-App: Das Handy filmt die Scheibe, erkennt die Darts und zählt. Alleine, gegen Bots oder mit bis zu zehn Spielern.">
+<meta name="description" content="Dein Handy zählt mit: kostenlose Darts-App mit automatischer Erkennung. Alleine, gegen Bots oder mit bis zu zehn Spielern.">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070c2b">
-<meta name="apple-mobile-web-app-title" content="AutoScore">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=20">
-<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=20">
-<link rel="manifest" href="manifest.webmanifest?v=20">
-<link rel="stylesheet" href="style.css?v=20">
-<link rel="stylesheet" href="neu.css?v=20">
-<link rel="stylesheet" href="karriere.css?v=20">
-<link rel="stylesheet" href="story.css?v=20">
-<link rel="stylesheet" href="plakat.css?v=20">
+<meta name="apple-mobile-web-app-title" content="Dartiverse">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=21">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=21">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=21">
+<link rel="manifest" href="manifest.webmanifest?v=21">
+<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="neu.css?v=21">
+<link rel="stylesheet" href="karriere.css?v=21">
+<link rel="stylesheet" href="story.css?v=21">
+<link rel="stylesheet" href="plakat.css?v=21">
+<link rel="stylesheet" href="kstart.css?v=21">
 </head>
 <body>
 <div id="ort" aria-hidden="true" hidden></div>
@@ -27,39 +28,41 @@
 <canvas id="stage" width="900" height="900" role="img" aria-label="Kamerabild mit erkannter Scheibe" hidden></canvas>
 <video id="video" playsinline muted hidden></video>
 <script src="lib/ort.wasm.min.js"></script>
-<script src="board.js?v=20"></script>
-<script src="flights.js?v=20"></script>
-<script src="disc.js?v=20"></script>
-<script src="engine.js?v=20"></script>
-<script src="rules.js?v=20"></script>
-<script src="train.js?v=20"></script>
-<script src="bot.js?v=20"></script>
-<script src="sammeln.js?v=20"></script>
-<script src="camera.js?v=20"></script>
+<script src="board.js?v=21"></script>
+<script src="flights.js?v=21"></script>
+<script src="disc.js?v=21"></script>
+<script src="engine.js?v=21"></script>
+<script src="rules.js?v=21"></script>
+<script src="train.js?v=21"></script>
+<script src="bot.js?v=21"></script>
+<script src="sammeln.js?v=21"></script>
+<script src="hilfe.js?v=21"></script>
+<script src="camera.js?v=21"></script>
 <script src="lib/peerjs.min.js"></script>
-<script src="link.js?v=20"></script>
-<script src="store.js?v=20"></script>
-<script src="voice.js?v=20"></script>
-<script src="statistik.js?v=20"></script>
-<script src="statistik-ui.js?v=20"></script>
-<script src="karriere-daten.js?v=20"></script>
-<script src="karriere-texte.js?v=20"></script>
-<script src="karriere-oberteile.js?v=20"></script>
-<script src="karriere-figur.js?v=20"></script>
-<script src="karriere-pokale.js?v=20"></script>
-<script src="karriere-bild.js?v=20"></script>
-<script src="bilder.js?v=20"></script>
-<script src="orte.js?v=20"></script>
-<script src="karriere.js?v=20"></script>
-<script src="tor.js?v=20"></script>
-<script src="karrieren.js?v=20"></script>
-<script src="tor-ui.js?v=20"></script>
-<script src="story-ui.js?v=20"></script>
-<script src="karriere-ui.js?v=20"></script>
-<script src="online.js?v=20"></script>
-<script src="plakat.js?v=20"></script>
-<script src="sieg.js?v=20"></script>
-<script src="online-ui.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="link.js?v=21"></script>
+<script src="store.js?v=21"></script>
+<script src="voice.js?v=21"></script>
+<script src="statistik.js?v=21"></script>
+<script src="statistik-ui.js?v=21"></script>
+<script src="karriere-daten.js?v=21"></script>
+<script src="karriere-texte.js?v=21"></script>
+<script src="karriere-oberteile.js?v=21"></script>
+<script src="karriere-figur.js?v=21"></script>
+<script src="karriere-pokale.js?v=21"></script>
+<script src="karriere-bild.js?v=21"></script>
+<script src="bilder.js?v=21"></script>
+<script src="orte.js?v=21"></script>
+<script src="karriere.js?v=21"></script>
+<script src="tor.js?v=21"></script>
+<script src="karrieren.js?v=21"></script>
+<script src="tor-ui.js?v=21"></script>
+<script src="story-ui.js?v=21"></script>
+<script src="kstart.js?v=21"></script>
+<script src="karriere-ui.js?v=21"></script>
+<script src="online.js?v=21"></script>
+<script src="plakat.js?v=21"></script>
+<script src="sieg.js?v=21"></script>
+<script src="online-ui.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

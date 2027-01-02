@@ -297,7 +297,31 @@
         ${l.length > 1 ? `<div class="box"><p>${l.length} Mal gewonnen: ${l.map((y) => when(y)).join(', ')}</p></div>` : ''}</div></div>`;
     }
 
+    // ---------- Der allererste Start: erst werfen, dann Kalle, Name und Figur zum Schluss ----------
+    let kaName = null; // was gerade im Namensfeld steht
+    function einstieg() {
+      const k = K(), gross = X.wide.matches, zur = karrieren().length > 1 ? 'go:karrieren' : 'go:home';
+      if (k.mid === 1) return KStart.gegen({ ich: { ...ich(), kette: false }, er: C.person(k, 'kalle').look, out: k.out, gross, zur, knopf: X.KG && X.KG.visits.length ? 'Weiterspielen' : 'Los geht’s' });
+      return KStart.name({ ich: ich(), sieg: k.num.w > 0, gross, zur, name: kaName == null ? X.P.name || '' : kaName });
+    }
+    // Aus den neun Darts wird eine Karriere. Ohne Platz auf dem Gerät bleibt alles, wie es ist
+    function ausProbe(avg) {
+      const look = { ...F.sauber({}), kleid: 'tshirt', kette: false }, l = karrieren();
+      const k = C.neu({ name: 'Du', look, level: 'normal', long: 'normal', out: KStart.out(avg), form: KStart.staerke(avg, known()) }, { ...Karrieren.schrank(l, X.KS), ach: {}, use: null });
+      k.titel = ''; k.nr = Karrieren.nr(l); k.einstieg = 1; C.dressUp(k, look, 'start');
+      if (!X.holeK(k, null)) return false;
+      o1 = null; rep = null; kaName = null; anfang();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      return true;
+    }
+    function getauft() {
+      const k = K(), n = document.getElementById('kaname').value.trim().slice(0, 14) || 'Du';
+      if (n !== 'Du') { for (const x of k.news) { x.t = x.t.replace(/\bDu\b/g, () => n); x.s = x.s.replace(/\bDu\b/g, () => n); } X.P.name = X.P.name || n; X.keepP(); }
+      k.name = n; delete k.einstieg; kaName = null; o1 = null; X.keepK(); anfang(); X.go('karriere');
+    }
+
     function karriere() {
+      if (K().einstieg) return einstieg();
       if (imTor()) return torBild();
       const H = tab === 'karte' && sub ? C.haus(K())[sub.i] : null;
       const inhalt = tab === 'heute' ? (sub ? liste() : heute()) : tab === 'karte' ? (H && !X.wide.matches ? etage(H) : karte()) : { handy, shop, vitrine }[tab]();
@@ -409,16 +433,16 @@
           : tiles('Frisur', 'haar', k1, { x: bare }) + colors('Haarfarbe', 'hf', P.hf) + colors('Strähnen', 'hs', P.hs, 'Keine') + (a === 'mensch' ? tiles('Bart', 'bart', k1, { x: bare }) : '')),
         gesicht: () => (a === 'mensch' ? tiles('Augen', 'auge', k1, { x: bare }) + tiles('Größe der Augen', 'blick', k1, { names: true, x: bare }) : '') + (a === 'zombie' ? '' : colors('Augenfarbe', 'af', P.af)) + (a === 'mensch' ? tiles('Augenbrauen', 'braue', k1, { x: bare }) : '') + (face ? tiles('Nase', 'nase', k1, { x: { ...bare, bart: '' } }) : '') + (a === 'mensch' ? tiles('Mund', 'mund', k1, { x: { ...bare, bart: '' } }) : '') + (face ? tiles('Falten', 'falten', k1, { names: true, x: { ...bare, haar: l.haar === 'pony' ? 'kurz' : l.haar } }) : '') + (face ? tiles('Besonderes', 'extra', k1, { x: bare, names: true }) : '')
           + (a === 'mensch' ? '' : note('Mehr Auswahl fürs Gesicht gibt es für Menschen.')),
-        kleidung: () => { const teile = K() && ed.from !== 'kneu' ? C.oberteile(K()) : [['tshirt', 'start'], ...(K() && C.parts(K()).includes('kleid:koenig') ? [['koenig', null]] : [])], hemd = D.SHOP.shirt, an = ([kl, m]) => l.kleid === kl && (kl !== 'trikot' || ed.m === m);
+        kleidung: () => { const teile = K() && ed.from !== 'kneu' ? C.oberteile(K()) : [['tshirt', 'start'], ...(K() && C.parts(K()).includes('kleid:koenig') ? [['koenig', null]] : [])], hemd = D.SHOP.shirt, neuling = ed.from === 'kneu' || K().einstieg, an = ([kl, m]) => l.kleid === kl && (kl !== 'trikot' || ed.m === m);
           return `<h2>Deine Oberteile</h2><div class="kacheln breit">${teile.map((t) => `<button type="button" data-a="kanzug:${t[0]}:${t[1] || ''}" aria-pressed="${an(t)}"><span>${B.figur(model({ kleid: t[0], m: t[1] || ed.m, kette: false }), { kleid: 1 })}</span><small>${t[1] ? hemd.find((s) => s.k === t[1]).n : F.NAMEN.kleid[t[0]]}</small></button>`).join('')}</div>
-          <div class="k-tipp"><p><b>${l.kleid === 'tshirt' ? 'Ganz schön grau, oder?' : 'Lust auf etwas Neues?'}</b>${ed.from === 'kneu' ? 'Mit deinem Preisgeld kaufst du dir im Shop coole Oberteile.' : 'Coole Oberteile gibt es im Shop.'}</p>${ed.from === 'kneu' ? '' : '<button type="button" data-a="kzumshop">Zum Shop</button>'}</div>`
+          <div class="k-tipp"><p><b>${l.kleid === 'tshirt' ? 'Ganz schön grau, oder?' : 'Lust auf etwas Neues?'}</b>${neuling ? 'Mit deinem Preisgeld kaufst du dir im Shop coole Oberteile.' : 'Coole Oberteile gibt es im Shop.'}</p>${neuling ? '' : '<button type="button" data-a="kzumshop">Zum Shop</button>'}</div>`
           + (l.kleid === 'tshirt' || hemd.some((s) => s.top && s.k === l.kleid) ? '' : colors('Farbe', 'kf', P.kf)) + (['trikot', 'hoodie', 'anzug', 'held'].includes(l.kleid) ? colors('Zweite Farbe', 'kd', P.kd, 'Passend') : '')
           + `<h2>Schmuck</h2><div class="kacheln breit">${[false, true].map((v) => { const no = v && locked('kette', true); return `<button type="button" class="${no ? 'zu' : ''}" data-a="${no ? 'kzu' : 'kteil'}:kette:${v ? 1 : ''}" aria-pressed="${l.kette === v}"><span>${B.figur(model({ kette: v }), { kleid: 1 })}${no ? `<i>${I.lock}</i>` : ''}</span><small>${no ? no.wie : v ? 'Goldkette' : 'Keiner'}</small></button>`; }).join('')}</div>`; },
         extras: () => tiles('Wesen', 'art', k1, { names: true, x: bare }) + tiles('Hüte', 'hut', k1, { names: true }) + (['kappe', 'muetze', 'cowboy', 'zylinder', 'kopfhoerer'].includes(l.hut) || (l.brille === 'maske' && a === 'mensch') ? colors(l.hut ? 'Farbe vom Hut' : 'Farbe der Maske', 'hutf', P.hutf) : '')
           + tiles('Brillen und Masken', 'brille', k1, { names: true, x: { hut: '' }, list: Object.keys(F.NAMEN.brille).filter((v) => v !== 'maske' || a === 'mensch') }),
       }[ed.tab]();
     }
-    const viewChar = () => `<div class="scr kchar k-neu" data-n="${ed.n}" style="${farben(ed.from === 'kneu' ? 'bar' : '')}">${oben2('kraus', 'Dein Charakter', `<button class="ib" data-a="kzurueck" aria-label="Letzte Änderung zurücknehmen" ${ed.undo.length ? '' : 'disabled'}>${I.undo}</button>`)}
+    const viewChar = () => `<div class="scr kchar k-neu${ed.from === 'kneu' ? ' k-anfang' : ''}" data-n="${ed.n}" style="${farben(ed.from === 'kneu' ? 'bar' : '')}">${oben2('kraus', 'Dein Charakter', `<button class="ib" data-a="kzurueck" aria-label="Letzte Änderung zurücknehmen" ${ed.undo.length ? '' : 'disabled'}>${I.undo}</button>`)}
       ${atelier(model(), wuerfel)}
       <div class="etabs" role="group" aria-label="Bereiche">${ETABS.map(([k, t]) => `<button data-a="ketab:${k}" aria-pressed="${k === ed.tab}">${t}</button>`).join('')}</div><div class="list teile">${panel()}</div><button class="k-los" data-a="kfertigchar">Fertig${I.check}</button></div>`;
     const change = (f) => { ed.undo.push(now()); if (ed.undo.length > 60) ed.undo.shift(); f(); X.render(); };
@@ -479,6 +503,7 @@
     const readNews = () => { if (tab === 'handy' && K()) { let n = 0; for (const x of K().news) { n += x.neu ? 1 : 0; x.neu = 0; } if (n) X.keepK(); } };
     const unten = () => { const l = app.querySelector('.k-verlauf'); if (l) l.scrollTop = l.scrollHeight; };
     const oben = () => { const l = app.querySelector('.k-inhalt.n-auf,.k-inhalt .n-auf,.k-story'); if (l) l.scrollTop = 0; };
+    function wahl(i) { const e = X.alleK()[i]; if (!X.holeK(e.k, e.g)) return voll(); rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); }
     function zurueck() {
       if (!sub) { readNews(); return X.go('karrieren'); }
       const war = sub; sub = null; X.render();
@@ -486,11 +511,12 @@
     }
 
     app.addEventListener('submit', (e) => {
+      if (e.target.id === 'kaform') { e.preventDefault(); return getauft(); }
       if (e.target.id !== 'kform') return;
       e.preventDefault();
       draft.titel = document.getElementById('ktitel').value.trim(); draft.name = document.getElementById('kname').value.trim() || 'Du'; draft.nick = document.getElementById('knick').value.trim(); step = 2; X.render();
     });
-    app.addEventListener('input', (e) => { if (e.target.id === 'ktitel') draft.titel = e.target.value; if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
+    app.addEventListener('input', (e) => { if (e.target.id === 'kaname') kaName = e.target.value; if (e.target.id === 'ktitel') draft.titel = e.target.value; if (e.target.id === 'kname') draft.name = e.target.value.slice(0, 14); if (e.target.id === 'knick') draft.nick = e.target.value; });
 
     return {
       // Für das Plakat auf dem Startbildschirm: das nächste Spiel der zuletzt gespielten Karriere
@@ -498,7 +524,7 @@
       views: { karrieren: viewKarrieren, kneu: viewNew, kintro: viewIntro, karriere, kstory: ST.viewStory, kvs: ST.versus, kverlauf: ST.verlauf, kstand: ST.rang, kbericht: feier, kchar: viewChar, kpokal: viewCup },
       // Ergebnisbildschirm eines Karrierespiels, solange es noch nicht verbucht ist
       ende: (r) => { torEnde = Tor.an(X.K); if (torEnde) { rep = null; return TU.ende(r); } rechne(r); return nachher(false); },
-      imTor,
+      imTor, ausProbe,
       // Entscheidung nach einem Spiel hinter Tor 3: weiter, geld oder weg
       torBuch: (r, was) => {
         torEnde = false; X.KG = null; tab = 'heute'; sub = null;
@@ -509,8 +535,14 @@
       ortEnde: () => (torEnde ? 'still' : rep ? rep.wo.o : null),
       actions: {
         kweiter: () => { rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
-        karriere: () => (karrieren().length ? X.go('karrieren') : begin()),
-        kwahl: (i) => { const e = X.alleK()[i]; if (!X.holeK(e.k, e.g)) return voll(); rep = null; o1 = null; anfang(); if (X.KG && X.KG.done) return X.replayDone(); X.go('karriere'); },
+        karriere: () => {
+          const l = karrieren();
+          if (!l.length) return X.KS ? begin() : X.einstieg(); // nur ganz am Anfang, nicht nach einer gelöschten Karriere
+          if (l.length === 1 && l[0].einstieg) return wahl(0);
+          X.go('karrieren');
+        },
+        kaohne: () => begin(),
+        kwahl: wahl,
         kmehr: (i) => openMehr(karrieren()[i]),
         kneue: () => { if (karrieren().length < Karrieren.MAX) begin(); },
         kback: () => { if (step === 2) { step = 1; X.render(); } else X.go(karrieren().length ? 'karrieren' : 'home'); },
